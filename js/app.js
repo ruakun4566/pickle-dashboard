@@ -163,7 +163,6 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "chip " + c.cls;
-      btn.setAttribute("role", "listitem");
       btn.innerHTML =
         '<span class="chip-ico" aria-hidden="true">' + c.ico + "</span>" +
         '<span class="chip-meta"><span class="chip-num">' + c.num + "<small>" + c.unit + "</small></span>" +
@@ -427,11 +426,16 @@
   }
 
   function renderToday(list) {
-    const schedule = (state.data.schedule || []).slice().sort((a, b) =>
+    const all = (state.data.schedule || []).slice().sort((a, b) =>
       String(a.time || "").localeCompare(String(b.time || ""))
     );
-    const day = schedule[0] ? schedule[0].date : null;
-    const todayItems = (state.data.items || []).filter((it) => it.due && String(it.due).slice(0, 10) === day);
+    const schedule = all.filter((ev) =>
+      matchesQuery({ title: ev.title, summary: ev.note, detail: ev.place, tags: [] }, state.q)
+    );
+    const day = all[0] ? all[0].date : null;
+    const todayItems = (state.data.items || [])
+      .filter((it) => it.due && String(it.due).slice(0, 10) === day)
+      .filter((it) => matchesQuery(it, state.q));
 
     const wrap = document.createElement("div");
     wrap.className = "timeline";
@@ -490,7 +494,10 @@
     }
 
     if (!schedule.length && !todayItems.length) {
-      list.innerHTML = '<div class="empty"><div class="empty-emoji">🌤️</div><p>오늘은 잡힌 일정이 없어요.<br>여유로운 하루 보내세요.</p></div>';
+      const msg = state.q
+        ? "검색어에 맞는 오늘 일정이 없어요."
+        : "오늘은 잡힌 일정이 없어요.<br>여유로운 하루 보내세요.";
+      list.innerHTML = '<div class="empty"><div class="empty-emoji">🌤️</div><p>' + msg + "</p></div>";
     }
   }
 
