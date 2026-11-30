@@ -80,6 +80,25 @@ def run(cmd: list[str], cwd: Path | None = None) -> tuple[int, str]:
     return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
 
 
+def dig_events(payload):
+    """gog 응답 봉투({"ok":..,"data":{"result":[...]}})에서 이벤트 배열을 꺼낸다."""
+    if isinstance(payload, list):
+        return payload
+    if not isinstance(payload, dict):
+        return []
+    for key in ("result", "events"):
+        if isinstance(payload.get(key), list):
+            return payload[key]
+    data = payload.get("data")
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        for key in ("result", "events"):
+            if isinstance(data.get(key), list):
+                return data[key]
+    return []
+
+
 def extract_json(text: str):
     """gog 출력에서 첫 JSON 객체/배열을 꺼낸다 (마커·로그가 섞여도 동작)."""
     for opener, closer in (("{", "}"), ("[", "]")):
@@ -96,13 +115,30 @@ def extract_json(text: str):
 # --------------------------------------------------------------------------- #
 # calendar
 # --------------------------------------------------------------------------- #
-def fetch_today_schedule(day: str) -> list[dict]:
+DECOR = "▶◀★☆■□●○◆◇※◎→←·•|\t "
+
+
+def clean_title(title: str) -> str:
+    """캘린더 제목의 장식 문자(▶◀★ 등)를 걷어낸다."""
+    t = str(title).strip()
+    while t and t[0] in DECOR:
+        t = t[1:].strip()
+    while t and t[-1] in DECOR:
+        t = t[:-1].strip()
+    return " ".join(t.split())
+
+
+def normalize(title: str) -> str:
+    return "".join(ch for ch in str(title).lower() if ch.isalnum())
+
+
+def fetch_today_schedule(day: str, previous: list[dict] | None = None) -> list[dict]:
     """구글 캘린더에서 해당 날짜 일정을 가져와 schedule 형식으로 변환."""
     cmd = [
         "gog", "--readonly", "calendar", "events", "primary",
         "--from", f"{day}T00:00:00+09:00",
         "--to", f"{day}T23:59:59+09:00",
-        "--all", "--all-pages",
+        "--all-pages",
         "--results-only",
         "--select", "id,summary,start,end,location",
     ]
@@ -112,19 +148,19 @@ def fetch_today_schedule(day: str) -> list[dict]:
         print(f"[warn] 캘린더 응답을 해석하지 못했습니다 (exit {code}). 기존 schedule 유지.")
         return []
 
-    if isinstance(payload, dict):
-        events = payload.get("result") or payload.get("events") or []
-    else:
-        events = payload
+    if isinstance(payload, dict) and payload.get("ok") is False:
+        print(f"[warn] 캘린더 조회 실패: {payload.get('message')}. 기존 schedule 유지.")
+        return []
+    events = dig_events(payload)
     if not isinstance(events, list):
         print("[warn] 캘린더 이벤트 형식이 예상과 다릅니다. 기존 schedule 유지.")
         return []
 
     rows, seen = [], set()
-    for ev in events:
+    for ev in events:  # 반복 일정은 원본 start 날짜가 아닌 '시각'만 사용한다
         if not isinstance(ev, dict):
             continue
-        summary = (ev.get("summary") or "").strip()
+        summary = clean_title(ev.get("summary") or "")
         if not summary:
             continue
         start = ev.get("start") or {}
@@ -152,6 +188,21 @@ def fetch_today_schedule(day: str) -> list[dict]:
                 "note": "",
             }
         )
+
+    # 기존 항목의 장소·메모·카테고리를 제목 매칭으로 이어받는다
+    prev = previous or []
+    by_norm = {normalize(p.get("title", "")): p for p in prev}
+    for row in rows:
+        match = by_norm.get(normalize(row["title"]))
+        if not match:
+            for key, old_row in by_norm.items():
+                if key and (key in normalize(row["title"]) or normalize(row["title"]) in key):
+                    match = old_row
+                    break
+        if match:
+            row["place"] = row.get("place") or match.get("place", "")
+            row["note"] = match.get("note", "")
+            row["category"] = match.get("category", row["category"])
 
     rows.sort(key=lambda r: (r["time"] == "종일", r["time"]))
     return rows
@@ -255,7 +306,7 @@ def main() -> int:
     meta = data.setdefault("meta", {})
 
     if args.calendar:
-        rows = fetch_today_schedule(today)
+        rows = fetch_today_schedule(today, data.get("schedule"))
         if rows:
             # 캘린더에 잡힌 당일 일정으로 교체 (같은 날짜만)
             data["schedule"] = rows
