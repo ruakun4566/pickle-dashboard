@@ -701,6 +701,9 @@ html[data-theme="dark"] .btn-check[aria-pressed="true"] { color: #a8d4b8; }
 .card[data-done="true"] h3 { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .card[data-done="true"]::before { background: var(--done); }
 
+.card-list.is-today { display: block; }
+.card-list.is-today .card { margin-bottom: 12px; }
+
 /* timeline (today) */
 .timeline { display: flex; flex-direction: column; gap: 2px; }
 .tl-item {

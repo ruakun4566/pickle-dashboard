@@ -297,6 +297,7 @@
     const list = $("#list");
     const empty = $("#empty");
     list.innerHTML = "";
+    list.classList.toggle("is-today", state.cat === "today");
 
     if (state.cat === "today") {
       renderToday(list);
