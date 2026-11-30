@@ -31,7 +31,9 @@ python3 scripts/update_dashboard.py --calendar --push
 - `--dry-run` : 파일을 쓰지 않고 미리보기
 - `--push` : `git add -A && commit && push origin main`
 
-브리핑 액션이 새 마감을 발견하면 `data/inbox.json` 에 아래 형식으로 적어두고 위 명령을 한 번 실행하면 됩니다.
+아침 브리핑 액션(`scheduled-actions/my-day-preparation/action.md`)에 이 명령을 넣어 두어서, 매일 06:28 브리핑이 나간 뒤 대시보드가 자동으로 갱신·배포됩니다.
+
+브리핑이 새 마감을 발견하면 `data/inbox.json` 에 아래 형식으로 적어두고 위 명령을 한 번 실행하면 됩니다.
 
 ```json
 [
