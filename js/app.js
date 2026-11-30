@@ -92,6 +92,11 @@
     const yy = withYear ? d.getFullYear() + "년 " : "";
     return yy + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + days[d.getDay()] + "요일";
   }
+  function fmtShort(value) {
+    const d = value instanceof Date ? value : parseDue(value);
+    if (!d || isNaN(d)) return "";
+    return (d.getMonth() + 1) + "월 " + d.getDate() + "일";
+  }
   function fmtStamp(iso) {
     const d = new Date(iso);
     if (isNaN(d)) return "";
@@ -207,7 +212,7 @@
       top.className = "ucard-top";
       top.innerHTML = '<span class="ucard-rank">' + (rank[i] || "체크") + "</span>" +
         '<span class="dday ' + ddayClass(it, false) + '"><b>' + ddayText(it, false) + "</b>" +
-        (it.due ? " · " + fmtDate(it.due).replace("요일", "").trim() : "") + "</span>";
+        (it.due ? " · " + fmtShort(it.due) : "") + "</span>";
 
       const h3 = document.createElement("h3");
       h3.textContent = it.title;
@@ -230,7 +235,7 @@
       if (dl !== null && dl >= 0) {
         const d = document.createElement("span");
         d.className = "mini-tag";
-        d.textContent = fmtDate(it.due).replace("요일", "").trim() + " 마감";
+        d.textContent = (dl === 0 ? "오늘" : fmtShort(it.due)) + " 마감";
         foot.appendChild(d);
       }
 
