@@ -104,7 +104,10 @@
 
   /* ---------------- item helpers ---------------- */
   function isItemDone(item) {
-    return !!state.done[item.id];
+    if (Object.prototype.hasOwnProperty.call(state.done, item.id)) {
+      return state.done[item.id] === true;
+    }
+    return item.status === "done";
   }
   function effectiveStatus(item) {
     return isItemDone(item) ? "done" : item.status;
@@ -321,7 +324,7 @@
     card.dataset.done = done ? "true" : "false";
     card.style.animationDelay = Math.min(index * 22, 220) + "ms";
     card.tabIndex = 0;
-    card.setAttribute("role", "button");
+    card.setAttribute("role", "group");
     card.setAttribute("aria-expanded", state.open.has(item.id) ? "true" : "false");
 
     const top = document.createElement("div");
@@ -367,8 +370,7 @@
     check.textContent = done ? "✓ 완료됨" : "완료 표시";
     check.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (state.done[item.id]) delete state.done[item.id];
-      else state.done[item.id] = new Date().toISOString().slice(0, 10);
+      state.done[item.id] = !done;
       saveDone();
       renderChips();
       renderUrgent();
