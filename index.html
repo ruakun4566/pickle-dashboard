@@ -3,144 +3,205 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>피클 데일리 · R 님의 오늘 챙길 것</title>
-<meta name="description" content="R 님께 피클이 매일 챙기는 일정·마감·루틴·웹앱을 한눈에 보는 대시보드.">
-<meta property="og:title" content="피클 데일리 · R 님의 오늘 챙길 것">
-<meta property="og:description" content="마감 임박부터 운영 중인 웹앱까지, 피클이 모아 둔 오늘의 체크리스트.">
-<meta property="og:image" content="https://ruakun4566.github.io/pickle-dashboard/assets/isometric-room.jpg">
-<meta property="og:type" content="website">
-<meta name="theme-color" content="#fbf4e8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238fc7e8'/%3E%3Ccircle cx='25' cy='30' r='4' fill='%23fff'/%3E%3Ccircle cx='39' cy='30' r='4' fill='%23fff'/%3E%3Cpath d='M24 40c5 5 11 5 16 0' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=9">
+<meta name="robots" content="noindex, nofollow">
+<title>피클 데일리 · R 님 전용</title>
+<meta name="description" content="R 님 전용 비공개 대시보드입니다.">
+<meta name="theme-color" content="#faf7f2">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
-<div class="page-glow" aria-hidden="true"></div>
 
-<header class="topbar">
-  <a class="brand" href="./" aria-label="피클 데일리 홈">
-    <span class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 48 48" role="img" aria-hidden="true">
-        <ellipse cx="24" cy="27" rx="15" ry="14" fill="#9ad0ec"/>
-        <ellipse cx="24" cy="30" rx="15" ry="11" fill="#8fc7e8"/>
-        <circle cx="19" cy="25" r="1.9" fill="#2f3a4a"/>
-        <circle cx="29" cy="25" r="1.9" fill="#2f3a4a"/>
-        <path d="M20.5 31c2.2 2 4.8 2 7 0" stroke="#2f3a4a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-        <path d="M24 13c0-4 4-6 6-6 0 4-2 6-6 6z" fill="#7fb8a2"/>
+<!-- ── 잠금 화면 ─────────────────────────────────────────── -->
+<div class="lock" id="lockScreen" hidden>
+  <div class="lock-card">
+    <span class="mascot mascot-lg" aria-hidden="true">
+      <svg viewBox="0 0 64 64" role="img">
+        <ellipse cx="32" cy="37" rx="17" ry="18" fill="#b9d6b0"/>
+        <ellipse cx="32" cy="34" rx="15" ry="15" fill="#cfe6c6"/>
+        <circle cx="26" cy="33" r="2.4" fill="#3b3226"/>
+        <circle cx="38" cy="33" r="2.4" fill="#3b3226"/>
+        <path d="M27.5 40c2.8 3 6.2 3 9 0" stroke="#3b3226" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <circle cx="21" cy="38" r="2.6" fill="#f2c4b4" opacity=".75"/>
+        <circle cx="43" cy="38" r="2.6" fill="#f2c4b4" opacity=".75"/>
+        <path d="M33 20c1-5 7-7 9-6 0 4-4 6-9 6z" fill="#8fb38a"/>
       </svg>
     </span>
-    <span class="brand-text">
-      <strong>피클 데일리</strong>
-      <small id="brandSub">R 님의 오늘 챙길 것</small>
-    </span>
-  </a>
-  <div class="topbar-actions">
-    <span class="updated" id="updatedAt" title="데이터 갱신 시각">불러오는 중…</span>
-    <button class="icon-btn" id="themeBtn" type="button" aria-label="다크 모드로 전환" title="다크 모드">
-      <span id="themeIcon">🌙</span>
-    </button>
-  </div>
-</header>
 
-<main class="shell">
+    <h1 id="lockTitle">🔒 비공개 대시보드 · 비밀번호 설정</h1>
+    <p class="lock-sub" id="lockSub">R 님만 보는 화면이에요. 처음 한 번, 쓸 비밀번호를 정해 주세요.</p>
 
-  <!-- HERO -->
-  <section class="hero" aria-labelledby="heroTitle">
-    <div class="hero-art">
-      <div class="art-frame">
-        <img src="assets/isometric-room.jpg" alt="나무 톤의 아이소메트릭 작업실에서 모니터를 보며 일하는 하늘색 피클" width="1254" height="1254" fetchpriority="high">
-      </div>
-      <div class="art-sticker">🍵 피클 작업실 · LIVE</div>
-    </div>
+    <form id="lockForm" autocomplete="off" novalidate>
+      <label class="field" id="pwWrap">
+        <span>비밀번호</span>
+        <input id="pwInput" type="password" inputmode="text" autocomplete="new-password" placeholder="4자 이상">
+      </label>
+      <label class="field" id="pwConfirmWrap">
+        <span>한 번 더 입력</span>
+        <input id="pwConfirm" type="password" autocomplete="new-password" placeholder="같은 비밀번호">
+      </label>
 
-    <div class="hero-side">
-      <p class="eyebrow"><span class="dot"></span><span id="todayLabel">2026년 12월 1일 화요일</span></p>
-      <h1 id="heroTitle">오늘 챙길 것,<br><em>피클이 모아뒀어요</em></h1>
-      <div class="bubble">
-        <p id="briefing">브리핑을 불러오는 중…</p>
-      </div>
-      <div class="chips" id="chips"></div>
-    </div>
-  </section>
+      <label class="keep" id="keepWrap">
+        <input type="checkbox" id="keepSession">
+        <span>이 브라우저에서는 다시 묻지 않기</span>
+      </label>
 
-  <!-- NOW / URGENT -->
-  <section class="urgent" aria-labelledby="urgentTitle">
-    <div class="sec-head">
-      <div>
-        <h2 id="urgentTitle">지금 가장 먼저 볼 것</h2>
-        <p>마감이 코앞인 순서대로 모았어요</p>
-      </div>
-      <button class="ghost-link" type="button" id="toAllBtn">전체 마감순 보기 →</button>
-    </div>
-    <div class="urgent-grid" id="urgentGrid"></div>
-  </section>
+      <p class="lock-error" id="lockError" role="alert" hidden></p>
 
-  <!-- TOOLBAR -->
-  <section class="workspace" aria-labelledby="listTitle">
-    <h2 id="listTitle" class="sr-only">전체 목록</h2>
+      <button class="btn-primary" id="lockSubmit" type="submit">설정하고 열기</button>
 
-    <nav class="tabs" id="tabs" aria-label="카테고리">
-      <button class="tab is-active" type="button" data-cat="all">전체 <span class="tab-count" data-count="all"></span></button>
-      <button class="tab" type="button" data-cat="today">오늘 일정 <span class="tab-count" data-count="today"></span></button>
-      <button class="tab" type="button" data-cat="content">체험단·블로그 <span class="tab-count" data-count="content"></span></button>
-      <button class="tab" type="button" data-cat="finance">금융·보험·청약 <span class="tab-count" data-count="finance"></span></button>
-      <button class="tab" type="button" data-cat="life">관심사·생활 <span class="tab-count" data-count="life"></span></button>
-      <button class="tab" type="button" data-cat="apps">내 웹앱·프로젝트 <span class="tab-count" data-count="apps"></span></button>
-    </nav>
-
-    <div class="controls">
-      <div class="search">
-        <span class="search-icon" aria-hidden="true">⌕</span>
-        <input id="search" type="search" placeholder="검색: 메리츠, 맞점, 연금, 항공권…" aria-label="검색" autocomplete="off">
-        <kbd>/</kbd>
-      </div>
-      <div class="filters" id="filters" aria-label="상태 필터">
-        <button class="pill is-active" type="button" data-status="all">전체</button>
-        <button class="pill" type="button" data-status="urgent"><i class="sw sw-urgent"></i>긴급</button>
-        <button class="pill" type="button" data-status="active"><i class="sw sw-active"></i>진행중</button>
-        <button class="pill" type="button" data-status="waiting"><i class="sw sw-waiting"></i>대기</button>
-        <button class="pill" type="button" data-status="done"><i class="sw sw-done"></i>완료</button>
-      </div>
-    </div>
-
-    <div class="progress-wrap" id="progressWrap" hidden>
-      <div class="progress-text"><span id="progressText"></span><span id="progressPct"></span></div>
-      <div class="progress-bar"><span id="progressFill"></span></div>
-    </div>
-
-    <div class="card-list" id="list"></div>
-    <div class="empty" id="empty" hidden>
-      <div class="empty-emoji">🥒</div>
-      <p>조건에 맞는 항목이 없어요.<br>검색어나 필터를 바꿔보세요.</p>
-      <button class="btn-soft" type="button" id="resetBtn">필터 초기화</button>
-    </div>
-  </section>
-
-  <footer class="foot">
-    <div class="foot-left">
-      <span class="foot-mark">🥒</span>
-      <p>피클이 매일 아침 브리핑 때 자동으로 갱신해요.<br><span id="footStamp"></span></p>
-    </div>
-    <div class="foot-right">
-      <a href="https://github.com/ruakun4566/pickle-dashboard" target="_blank" rel="noopener">GitHub 저장소</a>
-      <span>완료 표시는 이 브라우저에만 저장됩니다</span>
-    </div>
-  </footer>
-</main>
-
-<!-- 자동화 루틴 모달 -->
-<div class="modal" id="modal" hidden>
-  <div class="modal-backdrop" data-close></div>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-head">
-      <h3 id="modalTitle">가동 중인 자동화 루틴</h3>
-      <button class="icon-btn" type="button" data-close aria-label="닫기">✕</button>
-    </div>
-    <p class="modal-sub" id="modalSub"></p>
-    <ul class="routine-list" id="routineList"></ul>
-    <p class="modal-note">지금 돌고 있는 정기 액션이에요. 추가하거나 멈추고 싶은 게 있으면 피클에게 말해주세요.</p>
+      <p class="lock-foot">비밀번호는 이 기기에 해시로만 저장되고 밖으로 나가지 않아요.</p>
+      <button class="link-btn" id="forgotBtn" type="button" hidden>비밀번호를 잊으셨나요?</button>
+      <p class="lock-foot lock-help" id="forgotHelp" hidden>
+        브라우저 설정 → 이 사이트의 저장 데이터 삭제로 초기화할 수 있어요.<br>(완료 표시도 함께 지워집니다)
+      </p>
+    </form>
   </div>
 </div>
 
-<script src="js/app.js?v=9"></script>
+<!-- ── 대시보드 ─────────────────────────────────────────── -->
+<div class="app" id="app" hidden>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mascot" aria-hidden="true">
+        <svg viewBox="0 0 64 64" role="img">
+          <ellipse cx="32" cy="37" rx="17" ry="18" fill="#b9d6b0"/>
+          <ellipse cx="32" cy="34" rx="15" ry="15" fill="#cfe6c6"/>
+          <circle cx="26" cy="33" r="2.4" fill="#3b3226"/>
+          <circle cx="38" cy="33" r="2.4" fill="#3b3226"/>
+          <path d="M27.5 40c2.8 3 6.2 3 9 0" stroke="#3b3226" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <circle cx="21" cy="38" r="2.6" fill="#f2c4b4" opacity=".75"/>
+          <circle cx="43" cy="38" r="2.6" fill="#f2c4b4" opacity=".75"/>
+          <path d="M33 20c1-5 7-7 9-6 0 4-4 6-9 6z" fill="#8fb38a"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>피클 데일리</strong>
+        <small>R 님 전용</small>
+      </span>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="비밀번호 설정" title="비밀번호 설정">🔒</button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="다크 모드로 전환" title="다크 모드"><span id="themeIcon">🌙</span></button>
+    </div>
+  </header>
+
+  <main class="shell">
+
+    <!-- 인사 카드 -->
+    <section class="hello" aria-labelledby="todayLabel">
+      <div class="hello-top">
+        <p class="hello-date" id="todayLabel">오늘</p>
+        <p class="hello-note" id="dataNote"></p>
+      </div>
+      <p class="hello-brief" id="briefing">브리핑을 불러오는 중…</p>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <!-- 지금 먼저 볼 것 -->
+    <section class="block" id="urgentBlock" hidden>
+      <div class="block-head">
+        <h2>지금 먼저 볼 것</h2>
+        <span class="block-sub">마감 임박</span>
+      </div>
+      <div class="list" id="urgentList"></div>
+    </section>
+
+    <!-- 전체 목록 -->
+    <section class="block">
+      <div class="block-head">
+        <h2>전체 목록</h2>
+        <button class="link-btn" id="doneToggle" type="button">완료 보기</button>
+      </div>
+
+      <nav class="tabs" id="tabs" aria-label="카테고리">
+        <button class="tab is-active" type="button" data-cat="all">전체 <b data-count="all"></b></button>
+        <button class="tab" type="button" data-cat="today">오늘 일정 <b data-count="today"></b></button>
+        <button class="tab" type="button" data-cat="content">체험단·블로그 <b data-count="content"></b></button>
+        <button class="tab" type="button" data-cat="finance">금융·보험·청약 <b data-count="finance"></b></button>
+        <button class="tab" type="button" data-cat="life">관심사·생활 <b data-count="life"></b></button>
+        <button class="tab" type="button" data-cat="apps">내 웹앱 <b data-count="apps"></b></button>
+      </nav>
+
+      <div class="searchbar">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="검색: 메리츠, 연금, 항공권…" aria-label="검색" autocomplete="off">
+      </div>
+
+      <div class="list" id="list"></div>
+
+      <div class="empty" id="empty" hidden>
+        <p class="empty-emoji">🥒</p>
+        <p>조건에 맞는 항목이 없어요.<br>검색어나 탭을 바꿔 보세요.</p>
+        <button class="btn-soft" type="button" id="emptyReset">필터 초기화</button>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p>피클이 매일 아침 브리핑 때 자동으로 갱신해요.<br><span id="footStamp"></span></p>
+      <div class="foot-links">
+        <button class="link-btn" id="routineBtn" type="button">🔁 자동화 루틴 <b id="routineCount">0</b>개 보기</button>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<!-- ── 비밀번호 설정 모달 ───────────────────────────────── -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h3 id="settingsTitle">🔒 비밀번호 설정</h3>
+      <button class="icon-btn" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+
+    <div class="seg" id="settingsSeg">
+      <button type="button" data-panel="change" class="is-active">비밀번호 변경</button>
+      <button type="button" data-panel="lock">지금 잠그기</button>
+      <button type="button" data-panel="reset">초기화</button>
+    </div>
+
+    <form class="settings-panel" id="changeForm" data-panel="change" autocomplete="off" novalidate>
+      <label class="field"><span>현재 비밀번호</span><input id="curPw" type="password" autocomplete="current-password"></label>
+      <label class="field"><span>새 비밀번호</span><input id="newPw" type="password" autocomplete="new-password" placeholder="4자 이상"></label>
+      <label class="field"><span>새 비밀번호 확인</span><input id="newPw2" type="password" autocomplete="new-password"></label>
+      <p class="lock-error" id="changeError" role="alert" hidden></p>
+      <button class="btn-primary" type="submit">변경 저장</button>
+    </form>
+
+    <div class="settings-panel" data-panel="lock" hidden>
+      <p class="settings-text">지금 바로 잠그고 화면을 닫을게요.<br>다시 열려면 비밀번호가 필요해요.</p>
+      <button class="btn-primary" id="lockNowBtn" type="button">지금 잠그기</button>
+    </div>
+
+    <div class="settings-panel" data-panel="reset" hidden>
+      <p class="settings-text">저장된 비밀번호를 지우고 처음 설정 화면으로 돌아갑니다.<br>완료 표시는 그대로 남아요.</p>
+      <label class="field"><span>현재 비밀번호</span><input id="resetPw" type="password" autocomplete="current-password"></label>
+      <p class="lock-error" id="resetError" role="alert" hidden></p>
+      <button class="btn-danger" id="resetBtn" type="button">비밀번호 초기화</button>
+      <p class="hint">비밀번호를 잊었다면 브라우저 설정에서 이 사이트의 저장 데이터를 지우면 초기화됩니다.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── 자동화 루틴 모달 ────────────────────────────────── -->
+<div class="modal" id="routineModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="routineTitle">
+    <div class="modal-head">
+      <h3 id="routineTitle">🔁 가동 중인 자동화 루틴</h3>
+      <button class="icon-btn" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <p class="modal-sub" id="routineSub"></p>
+    <ul class="routine-list" id="routineList"></ul>
+    <p class="hint">추가하거나 멈추고 싶은 게 있으면 피클에게 말해 주세요.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/app.js?v=11"></script>
 </body>
 </html>
