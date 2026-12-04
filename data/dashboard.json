@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-01T04:18:51+09:00",
-    "generated_date": "2026-12-01",
+    "generated_at": "2026-12-05T06:37:28+09:00",
+    "generated_date": "2026-12-05",
     "owner": "R",
-    "briefing": "12월 첫날이에요. 오늘은 09시 원수사 수납과 08:15 인카 회신, 저녁 6시 장자크 상페 전시회가 있어요. 메리츠 보험료 출금만 확인하면 마음이 놓여요.",
-    "version": 4
+    "briefing": "12/5 토 · 오전 10시부터 밤까지 비(15~16시 폭우) · 업비트 DNT·HBD 12/7 마감 · 레뷰 연장 문의 답변 도착 · 치아 DB 시트 11/20 이후 미기록",
+    "version": 5
   },
   "schedule": [
     {
@@ -402,6 +402,47 @@
         "대시보드"
       ],
       "link": "https://ruakun4566.github.io/pickle-dashboard/"
+    },
+    {
+      "id": "upbit-dnt-hbd-end",
+      "title": "업비트 DNT·HBD(BTC) 거래지원 종료",
+      "category": "finance",
+      "status": "urgent",
+      "due": "2026-12-07",
+      "summary": "12/7(월) 15:00 KST 거래 종료 · 출금 1/6까지",
+      "detail": "보유 중이면 주말 중 정리 필요 (미체결 주문 일괄 취소)",
+      "tags": [
+        "업비트",
+        "상폐"
+      ],
+      "pin": 1
+    },
+    {
+      "id": "revu-inquiry-reply",
+      "title": "레뷰 1:1 문의 답변 확인 (연장 신청)",
+      "category": "content",
+      "status": "urgent",
+      "due": "2026-12-06",
+      "summary": "12/4 답변 완료 도착 · 사주나루 D-1 마감 전 확인",
+      "detail": "레뷰 1:1 문의 페이지에서 연장 승인 여부 확인 필요",
+      "tags": [
+        "레뷰",
+        "체험단"
+      ],
+      "pin": 2
+    },
+    {
+      "id": "sempe-exhibition-magok",
+      "title": "장자크 상페 전시회 (마곡 원그로브)",
+      "category": "life",
+      "status": "active",
+      "due": "2026-12-16",
+      "summary": "U+one 당첨 1인 2매 · 12/16 종료 임박",
+      "detail": "관람 10:30~20:00 (입장마감 19:00), 매표소 지류 티켓 수령",
+      "tags": [
+        "전시회",
+        "초대권"
+      ]
     }
   ],
   "automations": [
