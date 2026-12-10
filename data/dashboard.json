@@ -1,54 +1,118 @@
 {
   "meta": {
-    "generated_at": "2026-12-11T06:38:09+09:00",
+    "generated_at": "2026-12-11T06:38:20+09:00",
     "generated_date": "2026-12-11",
     "owner": "R",
     "briefing": "오늘은 DIVEROID 3.0 다이빙 계획 등록 마감일이고, 15시에 김상협님 미팅과 수원 명리학모임이 겹쳐 있어요.",
-    "version": 11
+    "version": 12
   },
   "schedule": [
     {
-      "date": "2026-12-10",
+      "date": "2026-12-11",
+      "time": "01:00",
+      "title": "시원스쿨 리뷰 작성",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-11",
       "time": "01:30",
-      "title": "오지는 체크카드",
-      "category": "finance",
+      "title": "다이브로이드 3.0 베타",
+      "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-10",
+      "date": "2026-12-11",
       "time": "02:30",
-      "title": "안승규님 미팅 언제 할지?",
+      "title": "메타 광고 / 단체문자 발송 2건",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-10",
-      "time": "04:00",
-      "title": "조아라님 자동차보험 갱신 시점 (*조아라님 199버1445 차량 만기 20260116~20270116신데 현재 산출불가시점이라 일주일정도 뒤에 재요청부탁드립니다^^)",
-      "category": "finance",
+      "date": "2026-12-11",
+      "time": "03:00",
+      "title": "페이스북 광고 돌릴거 세팅해볼것",
+      "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-10",
+      "date": "2026-12-11",
+      "time": "03:30",
+      "title": "수술비플랜 + 건강검진",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-11",
+      "time": "04:45",
+      "title": "엠코글로벌 대표전화 : 02-545-9395 l 이메일 : service@amkoadvisor.com",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-11",
+      "time": "05:30",
+      "title": "박호득 통화",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-11",
       "time": "06:00",
-      "title": "매월 10일 국민연금 / 건강보험료 출금 (그랑블루체크카드)",
+      "title": "프라임에셋 보증보험 삭제 통화 070-7788-3139",
       "category": "finance",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-10",
-      "time": "08:00",
-      "title": "주이사님 - 온보딩 자료 / 프로필 뒷 이미지 (카톡 배경) 설정 관련 문의",
+      "date": "2026-12-11",
+      "time": "07:30",
+      "title": "원소스 멀티유즈 - 텔레[그램 체크",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-10",
+      "date": "2026-12-11",
+      "time": "09:15",
+      "title": "치아 미진행건 리스트업 -> 정리해서 단체로 메시지 보내보자!",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-11",
+      "time": "12:15",
+      "title": "치아 - 최유희 체크",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-11",
+      "time": "12:45",
+      "title": "조경아. 황현문. 임주희. 체크",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-11",
+      "time": "13:15",
+      "title": "임부겸님 딸 민번 다시 체크 (고등)",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-11",
       "time": "18:00",
       "title": "장자크 상페 전시회 - 마곡원그로브",
       "category": "life",
