@@ -1,123 +1,99 @@
 {
   "meta": {
-    "generated_at": "2026-12-11T06:38:20+09:00",
-    "generated_date": "2026-12-11",
+    "generated_at": "2026-12-12T06:33:32+09:00",
+    "generated_date": "2026-12-12",
     "owner": "R",
-    "briefing": "오늘은 DIVEROID 3.0 다이빙 계획 등록 마감일이고, 15시에 김상협님 미팅과 수원 명리학모임이 겹쳐 있어요.",
-    "version": 12
+    "briefing": "토요일(12/12) 레뷰 시원스쿨 마감 D-DAY · 08:30 마라톤 · DIVEROID 3.0 등록 완료",
+    "version": 13
   },
   "schedule": [
     {
-      "date": "2026-12-11",
+      "date": "2026-12-12",
+      "time": "00:00",
+      "title": "https://www.instagram.com/decomi_kr?hvrq=MWJpZmlyZmVnNjgxYg==",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-12",
       "time": "01:00",
+      "title": "건강검진DM 발송",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-12",
+      "time": "01:45",
       "title": "시원스쿨 리뷰 작성",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-11",
-      "time": "01:30",
-      "title": "다이브로이드 3.0 베타",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-11",
-      "time": "02:30",
-      "title": "메타 광고 / 단체문자 발송 2건",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-11",
-      "time": "03:00",
-      "title": "페이스북 광고 돌릴거 세팅해볼것",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-11",
-      "time": "03:30",
-      "title": "수술비플랜 + 건강검진",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-11",
-      "time": "04:45",
+      "date": "2026-12-12",
+      "time": "03:45",
       "title": "엠코글로벌 대표전화 : 02-545-9395 l 이메일 : service@amkoadvisor.com",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-11",
-      "time": "05:30",
-      "title": "박호득 통화",
+      "date": "2026-12-12",
+      "time": "05:00",
+      "title": "다이브로이드 접수 완료",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-11",
-      "time": "06:00",
-      "title": "프라임에셋 보증보험 삭제 통화 070-7788-3139",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-11",
-      "time": "07:30",
-      "title": "원소스 멀티유즈 - 텔레[그램 체크",
+      "date": "2026-12-12",
+      "time": "06:30",
+      "title": "어플 개발 https://www.threads.com/share/BAdeA3-eBm",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-11",
-      "time": "09:15",
-      "title": "치아 미진행건 리스트업 -> 정리해서 단체로 메시지 보내보자!",
+      "date": "2026-12-12",
+      "time": "07:00",
+      "title": "데코미 https://www.instagram.com/decomi_kr?hvrq=MWJpZmlyZmVnNjgxYg==",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-11",
-      "time": "12:15",
-      "title": "치아 - 최유희 체크",
+      "date": "2026-12-12",
+      "time": "08:00",
+      "title": "마라톤으로 8:30까지 도착 필요",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-11",
-      "time": "12:45",
-      "title": "조경아. 황현문. 임주희. 체크",
+      "date": "2026-12-12",
+      "time": "09:00",
+      "title": "YAT1 - 9.7 (2)",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-11",
-      "time": "13:15",
-      "title": "임부겸님 딸 민번 다시 체크 (고등)",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-11",
+      "date": "2026-12-12",
       "time": "18:00",
       "title": "장자크 상페 전시회 - 마곡원그로브",
       "category": "life",
       "place": "마곡원그로브",
       "note": "전시 관람"
+    },
+    {
+      "date": "2026-12-12",
+      "time": "21:00",
+      "title": "치아보험 단체 문자 보내주기",
+      "category": "finance",
+      "place": "",
+      "note": ""
     }
   ],
   "items": [
@@ -587,7 +563,7 @@
       "id": "diveroid-beta-plan",
       "title": "DIVEROID 3.0 베타 백업 및 다이빙 계획 등록",
       "category": "life",
-      "status": "urgent",
+      "status": "done",
       "due": "2026-12-11",
       "summary": "설치 전 2.0 다이브 로그·사진·영상 백업 필수 · 12-11(금) 마감",
       "detail": "다이빙 계획 등록(3분) 완료 시 맞춤 미션 및 오픈채팅 초대 발송",
@@ -595,7 +571,9 @@
         "다이빙",
         "마감임박"
       ],
-      "pin": 1
+      "pin": 1,
+      "prev_status": "urgent",
+      "done_at": "2026-12-12"
     },
     {
       "id": "sandoll-login",
@@ -649,6 +627,19 @@
         "코인",
         "업비트",
         "마감"
+      ]
+    },
+    {
+      "id": "tradingview-delete-dec18",
+      "title": "TradingView 계정 삭제 예고 확인 (~12/18)",
+      "category": "life",
+      "status": "waiting",
+      "due": "2026-12-18",
+      "summary": "7일 내 계정 삭제 안내(스팸함) · 유지 시 로그인 필요",
+      "detail": "12/11 21:51 스팸함 수신. 계정을 유지하려면 기한 전 1회 로그인 필요",
+      "tags": [
+        "계정",
+        "TradingView"
       ]
     }
   ],
