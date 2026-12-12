@@ -1,86 +1,110 @@
 {
   "meta": {
-    "generated_at": "2026-12-13T06:35:28+09:00",
+    "generated_at": "2026-12-13T06:35:34+09:00",
     "generated_date": "2026-12-13",
     "owner": "R",
     "briefing": "12/13(일) 흐림 2~8°C · 14:00 FDD김진성 2차PC, 20:00 전천우 강사 줌강의 · 장자크 상페 전시 D-3(12/16) · 치아DB 미착수 37건(당일 콜백 0)",
-    "version": 14
+    "version": 15
   },
   "schedule": [
     {
-      "date": "2026-12-12",
-      "time": "00:00",
+      "date": "2026-12-13",
+      "time": "00:45",
       "title": "https://www.instagram.com/decomi_kr?hvrq=MWJpZmlyZmVnNjgxYg==",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-12",
-      "time": "01:00",
+      "date": "2026-12-13",
+      "time": "01:45",
       "title": "건강검진DM 발송",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-12",
-      "time": "01:45",
-      "title": "시원스쿨 리뷰 작성",
+      "date": "2026-12-13",
+      "time": "02:15",
+      "title": "치아보험 단체 문자 보내주기",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-13",
+      "time": "03:15",
+      "title": "https://youtube.com/shorts/ffUD61ps4LY?si=pGkCcdhN_YrKDdnF",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-12",
+      "date": "2026-12-13",
       "time": "03:45",
+      "title": "https://www.youtube.com/shorts/tKshvV8x51U?feature=share",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-13",
+      "time": "04:15",
+      "title": "https://www.youtube.com/shorts/XG6NEBdsn_4?feature=share",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-13",
+      "time": "04:45",
+      "title": "https://youtu.be/hMhd9D2GsiI",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-13",
+      "time": "06:00",
       "title": "엠코글로벌 대표전화 : 02-545-9395 l 이메일 : service@amkoadvisor.com",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-12",
-      "time": "05:00",
-      "title": "다이브로이드 접수 완료",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-12",
-      "time": "06:30",
+      "date": "2026-12-13",
+      "time": "06:45",
       "title": "어플 개발 https://www.threads.com/share/BAdeA3-eBm",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-12",
-      "time": "07:00",
+      "date": "2026-12-13",
+      "time": "07:15",
       "title": "데코미 https://www.instagram.com/decomi_kr?hvrq=MWJpZmlyZmVnNjgxYg==",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-12",
+      "date": "2026-12-13",
       "time": "08:00",
-      "title": "마라톤으로 8:30까지 도착 필요",
+      "title": "매주 - 빨래",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-12",
-      "time": "09:00",
-      "title": "YAT1 - 9.7 (2)",
+      "date": "2026-12-13",
+      "time": "09:30",
+      "title": "해야 할 일",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-12",
+      "date": "2026-12-13",
       "time": "18:00",
       "title": "장자크 상페 전시회 - 마곡원그로브",
       "category": "life",
@@ -88,10 +112,18 @@
       "note": "전시 관람"
     },
     {
-      "date": "2026-12-12",
-      "time": "21:00",
-      "title": "치아보험 단체 문자 보내주기",
-      "category": "finance",
+      "date": "2026-12-13",
+      "time": "20:00",
+      "title": "전천우 강사 교육 줌강의",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-13",
+      "time": "22:00",
+      "title": "매주 - 환수",
+      "category": "life",
       "place": "",
       "note": ""
     }
