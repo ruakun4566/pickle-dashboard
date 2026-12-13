@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 
@@ -98,6 +98,53 @@
       </div>
       <p class="hello-brief" id="briefing">브리핑을 불러오는 중…</p>
       <div class="chips" id="chips"></div>
+    </section>
+
+    <!-- 내 웹앱 바로가기 · 고정 영역 ---------------------------------
+         data/dashboard.json 을 갱신해도 지워지지 않도록 index.html 에 직접 적어 둡니다.
+         새 웹앱이 배포되면 아래 목록에 카드를 하나 더 추가하세요. -->
+    <section class="block apps-shortcuts" id="appsShortcuts" aria-labelledby="appsShortcutsTitle">
+      <div class="block-head">
+        <h2 id="appsShortcutsTitle">내 웹앱 바로가기</h2>
+        <span class="block-sub">라이브 4개 · 새 탭</span>
+      </div>
+      <div class="apps-grid">
+        <a class="app-card" href="https://ruakun4566.github.io/pension-comparison-app/" target="_blank" rel="noopener noreferrer">
+          <span class="app-ico" aria-hidden="true">📊</span>
+          <span class="app-body">
+            <strong>연금 비교 웹앱</strong>
+            <small>국내·해외 연금 한눈 비교</small>
+          </span>
+          <span class="app-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="app-card" href="https://ruakun4566.github.io/retirement-calculator/" target="_blank" rel="noopener noreferrer">
+          <span class="app-ico" aria-hidden="true">🧮</span>
+          <span class="app-body">
+            <strong>은퇴자산계산기</strong>
+            <small>은퇴 시점·생활비 부족액</small>
+          </span>
+          <span class="app-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="app-card" href="https://ruakun4566.github.io/haru-pension/" target="_blank" rel="noopener noreferrer">
+          <span class="app-ico" aria-hidden="true">⏳</span>
+          <span class="app-body">
+            <strong>하루연금</strong>
+            <small>시간 기록 → 노후 자산 장부</small>
+          </span>
+          <span class="app-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="app-card" href="https://ruakun4566.github.io/pickle-dashboard/" target="_blank" rel="noopener noreferrer">
+          <span class="app-ico" aria-hidden="true">🥒</span>
+          <span class="app-body">
+            <strong>피클 데일리</strong>
+            <small>지금 보고 있는 이 화면</small>
+          </span>
+          <span class="app-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <p class="apps-soon">
+        <b>준비 중</b> 영어 학습 웹앱 · 든든한금융파트너스 사이트 · 든든파트너스 전산 — 아직 공개 링크가 없어요
+      </p>
     </section>
 
     <!-- 지금 먼저 볼 것 -->

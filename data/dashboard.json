@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-13T06:35:34+09:00",
+    "generated_at": "2026-12-13T12:46:44+09:00",
     "generated_date": "2026-12-13",
     "owner": "R",
     "briefing": "12/13(일) 흐림 2~8°C · 14:00 FDD김진성 2차PC, 20:00 전천우 강사 줌강의 · 장자크 상페 전시 D-3(12/16) · 치아DB 미착수 37건(당일 콜백 0)",
-    "version": 15
+    "version": 17
   },
   "schedule": [
     {
@@ -455,15 +455,14 @@
       "id": "app-english",
       "title": "영어 학습 웹앱 (english-study-app)",
       "category": "apps",
-      "status": "active",
-      "summary": "GitHub Pages 배포 · 초급 일상/여행 영어 + 게임형 복습",
-      "detail": "초급 일상·여행 영어 학습과 게임형 복습을 합친 웹앱입니다. 매일 밤 10시 영어 스피킹 연습 알람과 함께 써요.",
+      "status": "waiting",
+      "summary": "React+Vite 빌드 앱 · 저장소가 비공개이고 Pages 빌드가 없어 공개 링크 없음",
+      "detail": "코드: work/english-study-app (private repo ruakun4566/english-study-app). Vercel 등 비공개 배포 경로가 정해지면 링크를 붙입니다.",
       "tags": [
         "웹앱",
-        "영어",
-        "Vercel"
+        "미배포"
       ],
-      "link": "https://ruakun4566.github.io/english-study-app/"
+      "link": ""
     },
     {
       "id": "app-crm",
@@ -483,8 +482,8 @@
       "title": "피클 데일리 대시보드 (지금 이 화면)",
       "category": "apps",
       "status": "active",
-      "summary": "GitHub Pages · 매일 아침 브리핑 때 자동 갱신",
-      "detail": "매일 아침 브리핑이 돌 때 data/dashboard.json을 최신 일정과 마감으로 갱신하고 자동으로 푸시합니다.",
+      "summary": "매일 아침 브리핑 후 자동 갱신 · '내 웹앱 바로가기' 고정 영역 포함",
+      "detail": "https://ruakun4566.github.io/pickle-dashboard/ — 오늘 일정·마감·루틴과 내 웹앱 링크를 한 화면에.",
       "tags": [
         "웹앱",
         "대시보드"
@@ -672,6 +671,20 @@
       "tags": [
         "계정",
         "TradingView"
+      ]
+    },
+    {
+      "id": "app-haru",
+      "title": "하루연금 (노후 시간·자산 장부)",
+      "category": "apps",
+      "status": "active",
+      "summary": "시간 기록 → 노후 자산 장부 · 무료 7일 체험 두들플래너 구조 참고",
+      "detail": "https://ruakun4566.github.io/haru-pension/ — 시간기록·포트폴리오·타임박스·레포트. '내 웹앱 바로가기'에 고정 링크로도 표시됩니다.",
+      "link": "https://ruakun4566.github.io/haru-pension/",
+      "tags": [
+        "웹앱",
+        "연금",
+        "배포됨"
       ]
     }
   ],

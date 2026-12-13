@@ -436,6 +436,84 @@ p { margin: 0; }
 .block-head h2 { font-size: 15.5px; }
 .block-sub { font-size: 11.5px; color: var(--muted); }
 
+/* 내 웹앱 바로가기 · 항시 고정 영역 */
+.apps-shortcuts { margin-top: 22px; }
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.app-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 12px 13px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  color: var(--ink);
+  min-width: 0;
+  transition: border-color .15s ease, background .15s ease, transform .12s ease;
+}
+.app-card:hover {
+  border-color: var(--line-strong);
+  background: var(--card-soft);
+  transform: translateY(-1px);
+}
+.app-card:active { transform: scale(.99); }
+.app-ico {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 15px;
+  line-height: 1;
+}
+.app-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; width: 100%; }
+.app-body strong {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+.app-body small {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  word-break: keep-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.app-arrow {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--muted);
+  transition: color .15s ease;
+}
+.app-card:hover .app-arrow { color: var(--accent-ink); }
+.apps-soon {
+  margin-top: 8px;
+  padding: 0 4px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.apps-soon b { font-weight: 600; color: var(--ink-2); margin-right: 4px; }
+
 /* 탭 */
 .tabs {
   display: flex;
@@ -837,4 +915,10 @@ p { margin: 0; }
   .chip-label { font-size: 11.5px; }
   .item { padding: 16px 18px; }
   .item-title { font-size: 15px; }
+  .apps-grid { gap: 10px; }
+  .app-card { padding: 14px 16px; gap: 8px; }
+  .app-ico { width: 34px; height: 34px; border-radius: 11px; font-size: 16px; }
+  .app-body strong { font-size: 14px; }
+  .app-body small { font-size: 11.5px; }
+  .apps-soon { font-size: 11.5px; }
 }
