@@ -4,7 +4,7 @@
     "generated_date": "2026-12-13",
     "owner": "R",
     "briefing": "12/13(일) 흐림 2~8°C · 14:00 FDD김진성 2차PC, 20:00 전천우 강사 줌강의 · 장자크 상페 전시 D-3(12/16) · 치아DB 미착수 37건(당일 콜백 0)",
-    "version": 18
+    "version": 19
   },
   "schedule": [
     {
@@ -437,7 +437,8 @@
         "상담도구",
         "공개"
       ],
-      "link": "https://ruakun4566.github.io/pension-comparison-app/"
+      "link": "https://ruakun4566.github.io/pension-comparison-app/",
+      "access": "공개"
     },
     {
       "id": "app-dodeunhan",
@@ -451,7 +452,8 @@
         "브랜드",
         "공개"
       ],
-      "link": "https://your-ddpartners.vercel.app/"
+      "link": "https://your-ddpartners.vercel.app/",
+      "access": "공개"
     },
     {
       "id": "app-english",
@@ -465,7 +467,8 @@
         "영어",
         "공개"
       ],
-      "link": "https://english-study-app-livid.vercel.app/"
+      "link": "https://english-study-app-livid.vercel.app/",
+      "access": "공개"
     },
     {
       "id": "app-crm",
@@ -492,7 +495,8 @@
         "대시보드",
         "🔒 비공개"
       ],
-      "link": "https://ruakun4566.github.io/pickle-dashboard/"
+      "link": "https://ruakun4566.github.io/pickle-dashboard/",
+      "access": "비공개"
     },
     {
       "id": "upbit-dnt-hbd-end",
@@ -580,7 +584,8 @@
         "상담도구",
         "공개"
       ],
-      "link": "https://ruakun4566.github.io/retirement-calculator/"
+      "link": "https://ruakun4566.github.io/retirement-calculator/",
+      "access": "공개"
     },
     {
       "id": "app-ddpartners-infra",
@@ -595,7 +600,8 @@
         "보험",
         "🔒 비공개"
       ],
-      "link": "https://ruakun4566.github.io/ddpartners-infra/"
+      "link": "https://ruakun4566.github.io/ddpartners-infra/",
+      "access": "비공개"
     },
     {
       "id": "diveroid-beta-plan",
@@ -692,7 +698,8 @@
         "웹앱",
         "하루연금",
         "🔒 비공개"
-      ]
+      ],
+      "access": "비공개"
     }
   ],
   "automations": [

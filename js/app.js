@@ -587,6 +587,14 @@
 
     const cat = el("div", "item-cat");
     cat.textContent = (opts.lead ? "먼저 볼 것 · " : "") + (CAT_LABEL[item.category] || "기타");
+    if (item.access) {
+      const isOpen = item.access === "공개";
+      cat.append(
+        document.createTextNode(" "),
+        el("span", "app-badge " + (isOpen ? "app-badge--open" : "app-badge--lock"),
+           isOpen ? "공개" : "🔒 비밀번호")
+      );
+    }
     const title = el("h3", "item-title", item.title);
     text.append(cat, title);
     if (item.summary) text.appendChild(el("p", "item-sum", item.summary));
