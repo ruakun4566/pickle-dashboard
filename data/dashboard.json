@@ -1,110 +1,102 @@
 {
   "meta": {
-    "generated_at": "2026-12-14T06:41:15+09:00",
+    "generated_at": "2026-12-14T06:41:41+09:00",
     "generated_date": "2026-12-14",
     "owner": "R",
     "briefing": "업비트 만트라 15시 종료 · 한국갤럽 300P 오늘 마감 · 15:00 역삼 FB 월례회의 · 치아 DB 미착수 37건(콜백 0건)",
-    "version": 20
+    "version": 21
   },
   "schedule": [
     {
-      "date": "2026-12-13",
-      "time": "00:45",
-      "title": "https://www.instagram.com/decomi_kr?hvrq=MWJpZmlyZmVnNjgxYg==",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-13",
-      "time": "01:45",
-      "title": "건강검진DM 발송",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-13",
-      "time": "02:15",
-      "title": "치아보험 단체 문자 보내주기",
+      "date": "2026-12-14",
+      "time": "00:00",
+      "title": "ITA - 10일 전경희님 선납 카드결제",
       "category": "finance",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-13",
+      "date": "2026-12-14",
+      "time": "02:00",
+      "title": "박호득",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-14",
       "time": "03:15",
-      "title": "https://youtube.com/shorts/ffUD61ps4LY?si=pGkCcdhN_YrKDdnF",
+      "title": "https://n.news.naver.com/article/047/0002539307",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-13",
+      "date": "2026-12-14",
       "time": "03:45",
-      "title": "https://www.youtube.com/shorts/tKshvV8x51U?feature=share",
+      "title": "[단독]\"전체 가구 33%가 매물\" '한때 평당 2억' 원베일리에 무슨 일?",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-13",
+      "date": "2026-12-14",
       "time": "04:15",
-      "title": "https://www.youtube.com/shorts/XG6NEBdsn_4?feature=share",
+      "title": "[단독] 글로벌금융판매 해킹…고객 보험계약 정보·설계사 주민번호·계좌정보 유출 정황",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-14",
+      "time": "05:30",
+      "title": "광고",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-13",
-      "time": "04:45",
-      "title": "https://youtu.be/hMhd9D2GsiI",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-13",
+      "date": "2026-12-14",
       "time": "06:00",
-      "title": "엠코글로벌 대표전화 : 02-545-9395 l 이메일 : service@amkoadvisor.com",
+      "title": "김미경님 청약 서포트",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-13",
-      "time": "06:45",
-      "title": "어플 개발 https://www.threads.com/share/BAdeA3-eBm",
+      "date": "2026-12-14",
+      "time": "06:30",
+      "title": "쇼핑리스트",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-13",
-      "time": "07:15",
-      "title": "데코미 https://www.instagram.com/decomi_kr?hvrq=MWJpZmlyZmVnNjgxYg==",
+      "date": "2026-12-14",
+      "time": "07:00",
+      "title": "개인 업무 (해야 되는 일)",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-13",
+      "date": "2026-12-14",
       "time": "08:00",
-      "title": "매주 - 빨래",
+      "title": "모비프렌 개인정보배상책임...12월 20일까지입니다~",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-13",
-      "time": "09:30",
-      "title": "해야 할 일",
+      "date": "2026-12-14",
+      "time": "08:30",
+      "title": "안승규 벽걸이 달력",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-13",
+      "date": "2026-12-14",
       "time": "18:00",
       "title": "장자크 상페 전시회 - 마곡원그로브",
       "category": "life",
@@ -112,17 +104,9 @@
       "note": "전시 관람"
     },
     {
-      "date": "2026-12-13",
-      "time": "20:00",
-      "title": "전천우 강사 교육 줌강의",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-13",
-      "time": "22:00",
-      "title": "매주 - 환수",
+      "date": "2026-12-14",
+      "time": "23:30",
+      "title": "정성호 지점장 디비업체",
       "category": "life",
       "place": "",
       "note": ""
