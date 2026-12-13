@@ -4,7 +4,7 @@
     "generated_date": "2026-12-13",
     "owner": "R",
     "briefing": "12/13(일) 흐림 2~8°C · 14:00 FDD김진성 2차PC, 20:00 전천우 강사 줌강의 · 장자크 상페 전시 D-3(12/16) · 치아DB 미착수 37건(당일 콜백 0)",
-    "version": 17
+    "version": 18
   },
   "schedule": [
     {
@@ -429,12 +429,13 @@
       "title": "연금 비교 통합 웹앱",
       "category": "apps",
       "status": "active",
-      "summary": "GitHub Pages 공개 · 6탭 운영 중",
+      "summary": "GitHub Pages 공개 · 6탭 운영 중 · 공개",
       "detail": "IRP·연금보험·달러 유배당·단기납 4개 플랜을 한눈에 비교하는 상담 도구입니다. 6개 탭이 서로 연동되고 국내 3사 프리셋을 자동 수집해요.",
       "tags": [
         "웹앱",
         "연금",
-        "상담도구"
+        "상담도구",
+        "공개"
       ],
       "link": "https://ruakun4566.github.io/pension-comparison-app/"
     },
@@ -442,27 +443,29 @@
       "id": "app-dodeunhan",
       "title": "든든한금융파트너스 웹사이트",
       "category": "apps",
-      "status": "waiting",
-      "summary": "개편 완료 · Vercel 2FA 배포 대기",
-      "detail": "정적 페이지 + Vercel Functions + 관리자 페이지 구성으로 개편을 마쳤습니다. Vercel 2단계 인증만 통과하면 배포됩니다.",
+      "status": "active",
+      "summary": "https://your-ddpartners.vercel.app/ · 공개 배포 중",
+      "detail": "든든한금융파트너스 브랜드 공식 사이트(정적 페이지 + Vercel Functions + 관리자 페이지). 공개 주소로 열립니다.",
       "tags": [
         "웹사이트",
-        "Vercel",
-        "대기"
-      ]
+        "브랜드",
+        "공개"
+      ],
+      "link": "https://your-ddpartners.vercel.app/"
     },
     {
       "id": "app-english",
       "title": "영어 학습 웹앱 (english-study-app)",
       "category": "apps",
-      "status": "waiting",
-      "summary": "React+Vite 빌드 앱 · 저장소가 비공개이고 Pages 빌드가 없어 공개 링크 없음",
-      "detail": "코드: work/english-study-app (private repo ruakun4566/english-study-app). Vercel 등 비공개 배포 경로가 정해지면 링크를 붙입니다.",
+      "status": "active",
+      "summary": "https://english-study-app-livid.vercel.app/ · 공개 배포 완료",
+      "detail": "React 18 + Vite + Tailwind로 만든 초급 일상·여행 영어 학습 앱(플래시카드 + 듀오링고 스타일 게임). Vercel에 공개 배포되어 누구나 열 수 있습니다. 코드는 비공개 저장소 ruakun4566/english-study-app.",
       "tags": [
         "웹앱",
-        "미배포"
+        "영어",
+        "공개"
       ],
-      "link": ""
+      "link": "https://english-study-app-livid.vercel.app/"
     },
     {
       "id": "app-crm",
@@ -482,11 +485,12 @@
       "title": "피클 데일리 대시보드 (지금 이 화면)",
       "category": "apps",
       "status": "active",
-      "summary": "매일 아침 브리핑 후 자동 갱신 · '내 웹앱 바로가기' 고정 영역 포함",
-      "detail": "https://ruakun4566.github.io/pickle-dashboard/ — 오늘 일정·마감·루틴과 내 웹앱 링크를 한 화면에.",
+      "summary": "https://ruakun4566.github.io/pickle-dashboard/ · 🔒 비밀번호 잠금",
+      "detail": "매일 아침 브리핑 후 자동 갱신되는 R 님 전용 대시보드입니다. '내 웹앱 바로가기'에 배포된 웹앱 7개와 공개/비공개 표시가 들어 있습니다.",
       "tags": [
         "웹앱",
-        "대시보드"
+        "대시보드",
+        "🔒 비공개"
       ],
       "link": "https://ruakun4566.github.io/pickle-dashboard/"
     },
@@ -568,12 +572,13 @@
       "title": "은퇴자산계산기 웹앱",
       "category": "apps",
       "status": "active",
-      "summary": "GitHub Pages 배포 · 유입용/1:1 상담용 2모드 · A4 리포트",
+      "summary": "GitHub Pages 공개 · 유입용/1:1 상담용 2모드 · A4 리포트 · 공개",
       "detail": "3층 연금·주택연금·물가·세금·해외 유배당 저축을 반영한 상담용 웹앱입니다. 해외 유배당 7% 복리 우상향 추이 반영을 준비 중입니다.",
       "tags": [
         "웹앱",
         "은퇴자산",
-        "상담도구"
+        "상담도구",
+        "공개"
       ],
       "link": "https://ruakun4566.github.io/retirement-calculator/"
     },
@@ -582,13 +587,15 @@
       "title": "든든파트너스 전산 미니앱 (v0.1)",
       "category": "apps",
       "status": "active",
-      "summary": "피클 앱 내 미니앱 · 계산기 4종·ToolBoX·보험사 46타일",
-      "detail": "피클 앱 미니앱 탭에서 바로 실행할 수 있는 보험사 전산·계산기 도구입니다.",
+      "summary": "https://ruakun4566.github.io/ddpartners-infra/ · 🔒 비밀번호 잠금",
+      "detail": "GitHub Pages로 배포한 든든파트너스 전산입니다. 계산기 4종·보험·금융 ToolBoX·보험사 46개사 타일. 비밀번호를 입력해야 열리고, 상단 🔒 메뉴에서 변경·잠그기·초기화를 할 수 있습니다.",
       "tags": [
-        "미니앱",
+        "웹앱",
         "전산",
-        "보험"
-      ]
+        "보험",
+        "🔒 비공개"
+      ],
+      "link": "https://ruakun4566.github.io/ddpartners-infra/"
     },
     {
       "id": "diveroid-beta-plan",
@@ -678,13 +685,13 @@
       "title": "하루연금 (노후 시간·자산 장부)",
       "category": "apps",
       "status": "active",
-      "summary": "시간 기록 → 노후 자산 장부 · 무료 7일 체험 두들플래너 구조 참고",
-      "detail": "https://ruakun4566.github.io/haru-pension/ — 시간기록·포트폴리오·타임박스·레포트. '내 웹앱 바로가기'에 고정 링크로도 표시됩니다.",
+      "summary": "https://ruakun4566.github.io/haru-pension/ · 🔒 비밀번호 잠금",
+      "detail": "시간기록·포트폴리오·타임박스·레포트. 처음 접속할 때 정한 비밀번호(SHA-256 해시, 기기 저장)를 입력해야 열립니다. 설정에서 비밀번호 변경·지금 잠그기·초기화가 가능합니다.",
       "link": "https://ruakun4566.github.io/haru-pension/",
       "tags": [
         "웹앱",
-        "연금",
-        "배포됨"
+        "하루연금",
+        "🔒 비공개"
       ]
     }
   ],
