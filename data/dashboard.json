@@ -1,115 +1,99 @@
 {
   "meta": {
-    "generated_at": "2026-12-15T06:53:21+09:00",
+    "generated_at": "2026-12-15T06:53:30+09:00",
     "generated_date": "2026-12-15",
     "owner": "R",
     "briefing": "오늘은 09:30·14:00 일정 충돌 조율과 네이버페이 5천원권·아시아나 기내면세·갤럽 500P 마감을 챙기셔야 합니다.",
-    "version": 22
+    "version": 23
   },
   "schedule": [
     {
-      "date": "2026-12-14",
-      "time": "00:00",
-      "title": "ITA - 10일 전경희님 선납 카드결제",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-14",
-      "time": "02:00",
-      "title": "박호득",
+      "date": "2026-12-15",
+      "time": "01:30",
+      "title": "김지수님 20, 30 일시납 체크 (국내 3사)",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-14",
-      "time": "03:15",
-      "title": "https://n.news.naver.com/article/047/0002539307",
+      "date": "2026-12-15",
+      "time": "02:15",
+      "title": "매몰비용의 오류와 내려야 할 용기",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-14",
-      "time": "03:45",
-      "title": "[단독]\"전체 가구 33%가 매물\" '한때 평당 2억' 원베일리에 무슨 일?",
+      "date": "2026-12-15",
+      "time": "02:30",
+      "title": "잘못 탑승한 기차 = 목적지에서의 여정",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-14",
-      "time": "04:15",
-      "title": "[단독] 글로벌금융판매 해킹…고객 보험계약 정보·설계사 주민번호·계좌정보 유출 정황",
-      "category": "finance",
+      "date": "2026-12-15",
+      "time": "03:30",
+      "title": "해외 금융과 해외 여행",
+      "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-14",
+      "date": "2026-12-15",
+      "time": "04:00",
+      "title": "나낯선 해외 금융, 왜 우리는 시작해야 하는가?",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-15",
       "time": "05:30",
-      "title": "광고",
+      "title": "전경희 -> 개인정보배상책임 -> 수납",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-15",
+      "time": "06:15",
+      "title": "주재원 -> 자산을 한국으로 가져올 수 있도록!",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-14",
-      "time": "06:00",
-      "title": "김미경님 청약 서포트",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-14",
-      "time": "06:30",
-      "title": "쇼핑리스트",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-14",
-      "time": "07:00",
-      "title": "개인 업무 (해야 되는 일)",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-14",
+      "date": "2026-12-15",
       "time": "08:00",
-      "title": "모비프렌 개인정보배상책임...12월 20일까지입니다~",
+      "title": "https://www.instagram.com/reels/Dgg5135h4C0/",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-14",
+      "date": "2026-12-15",
       "time": "08:30",
-      "title": "안승규 벽걸이 달력",
+      "title": "https://www.instagram.com/reels/Dgtx2Coh6pp/",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-14",
+      "date": "2026-12-15",
+      "time": "09:00",
+      "title": "https://xn--989an19aika.com/",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-15",
       "time": "18:00",
       "title": "장자크 상페 전시회 - 마곡원그로브",
       "category": "life",
       "place": "마곡원그로브",
       "note": "전시 관람"
-    },
-    {
-      "date": "2026-12-14",
-      "time": "23:30",
-      "title": "정성호 지점장 디비업체",
-      "category": "life",
-      "place": "",
-      "note": ""
     }
   ],
   "items": [
