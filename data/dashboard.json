@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-14T06:41:41+09:00",
-    "generated_date": "2026-12-14",
+    "generated_at": "2026-12-15T06:53:21+09:00",
+    "generated_date": "2026-12-15",
     "owner": "R",
-    "briefing": "업비트 만트라 15시 종료 · 한국갤럽 300P 오늘 마감 · 15:00 역삼 FB 월례회의 · 치아 DB 미착수 37건(콜백 0건)",
-    "version": 21
+    "briefing": "오늘은 09:30·14:00 일정 충돌 조율과 네이버페이 5천원권·아시아나 기내면세·갤럽 500P 마감을 챙기셔야 합니다.",
+    "version": 22
   },
   "schedule": [
     {
@@ -684,6 +684,34 @@
         "🔒 비공개"
       ],
       "access": "비공개"
+    },
+    {
+      "id": "meritz-contract-notice-1215",
+      "title": "메리츠화재 계약관리안내문 PDF 확인",
+      "category": "finance",
+      "status": "urgent",
+      "due": "2026-12-15",
+      "summary": "12-14 저녁 메일 도착 · 생년월일 잠금 첨부 확인 필요",
+      "detail": "기존 실효 예고 건 관련 여부 확인 필요",
+      "tags": [
+        "보험",
+        "메일"
+      ],
+      "pin": 1
+    },
+    {
+      "id": "kidi-pw-expiry-1229",
+      "title": "보험개발원 보험정보망 비밀번호 변경",
+      "category": "finance",
+      "status": "active",
+      "due": "2026-12-29",
+      "summary": "만료일 12-29 (D-14) · 사전 변경 필요",
+      "detail": "만료 안내 메일 12-15 01:01 수신",
+      "tags": [
+        "보험",
+        "계정"
+      ],
+      "pin": 3
     }
   ],
   "automations": [
