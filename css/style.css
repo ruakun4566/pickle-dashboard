@@ -925,6 +925,12 @@ p { margin: 0; }
   box-shadow: var(--shadow);
 }
 .viewswitch::-webkit-scrollbar { display: none; }
+.viewswitch-btn .vs { display: none; }
+@media (max-width: 520px) {
+  .viewswitch-btn { padding: 8px 11px; font-size: 12px; }
+  .viewswitch-btn .vl { display: none; }
+  .viewswitch-btn .vs { display: inline; }
+}
 .viewswitch-btn {
   flex: none;
   display: inline-flex;
@@ -951,7 +957,6 @@ p { margin: 0; }
 }
 
 .view { animation: fadeIn .25s ease; }
-
 .hero-card {
   background: var(--card);
   border: 1px solid var(--line);

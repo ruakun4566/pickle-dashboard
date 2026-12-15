@@ -1406,7 +1406,8 @@
     const progs = pointPrograms();
     const hist = pointHistory();
     const keys = Object.keys(progs);
-    if (asOf) asOf.textContent = "확인된 잔액 " + hist.length + "회 · " + (d.meta.updated_at ? d.meta.updated_at.slice(0, 10) + " 갱신" : "") + " · 빈칸은 미확인";
+    if (asOf) asOf.textContent = "확인된 잔액 " + hist.length + "개 날짜" +
+      (d.meta.updated_at ? " · 기록 갱신 " + d.meta.updated_at.slice(0, 10) : "") + " · 빈칸은 미확인";
 
     const grid = $("#pointCards");
     grid.innerHTML = "";
