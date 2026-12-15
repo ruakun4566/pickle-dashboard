@@ -28,6 +28,10 @@ data/inbox.json 형식 (브리핑이 새로 발견한 항목을 임시로 적어
    "tags": ["보험"], "pin": null}
 ]
 
+주의: 이 스크립트는 data/dashboard.json 만 읽고 쓴다.
+data/sns-history.json (SNS 누적 기록) · data/gifticons.json · data/points-history.json 은
+별도 파일이라 여기서 덮어쓰지 않는다 — SNS 기록은 scripts/sns_snapshot.py 로 쌓는다.
+
 카테고리: content | finance | life | apps  (today 는 일정 전용)
 상태: urgent | active | waiting | done
 """
@@ -45,6 +49,12 @@ from pathlib import Path
 KST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "dashboard.json"
+# 아래 파일들은 이 스크립트가 건드리지 않는다 (누적 기록·보유 현황은 각자 갱신)
+KEEP_APART = [
+    ROOT / "data" / "sns-history.json",
+    ROOT / "data" / "gifticons.json",
+    ROOT / "data" / "points-history.json",
+]
 INBOX = ROOT / "data" / "inbox.json"
 
 VALID_CATEGORIES = {"content", "finance", "life", "apps", "today"}

@@ -1,0 +1,305 @@
+{
+  "updatedAt": "2026-12-09T10:20:00+09:00",
+  "asOfLabel": "2026-12-09 10:20 주간 전수 점검 기준",
+  "summary": {
+    "totalCount": 25,
+    "totalValueApprox": 156100,
+    "kakaoCount": 17,
+    "kakaoValue": 76100,
+    "teraboxCount": 8,
+    "teraboxValue": 80000,
+    "kakaoStatusNote": "카카오 선물함은 4주 연속 조회가 막혀 있습니다(gift.kakao.com → accounts.kakao.com 로그인 리다이렉트). 17건은 2026-11-11 전수 조사 확정분이라 실제 사용·잔액 변동은 미확인입니다.",
+    "expiredCount": 1,
+    "expiredValueApprox": 5000,
+    "usableCount": 24,
+    "usableValueApprox": 151100,
+    "valueNote": "우지커피 ICE 아메리카노는 가액 미표기라 합계에서 제외했습니다. 2026-12-15에 마감된 네이버페이 포인트 5천원은 사용·전환 여부가 확인되지 않아 '만료'로 표시합니다."
+  },
+  "items": [
+    {
+      "id": "mega-3179167376",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "모바일 금액권 2만원권 (관리형 잔액권)",
+      "value": 1000,
+      "expiresAt": "2026-12-17",
+      "barcodeOrOrder": "주문 …7376",
+      "note": "잔액 1,000원 / 권면 20,000원 · 보낸사람 박철준 업무 보험 BM · 잔액 환불 가능",
+      "status": "in_use"
+    },
+    {
+      "id": "mega-3184687735",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(HOT)아메리카노 2잔",
+      "value": 3400,
+      "expiresAt": "2026-12-23",
+      "barcodeOrOrder": "주문 …7735",
+      "note": "본인 선물 (2025-12-22 받음)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3184687734",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(HOT)아메리카노 2잔",
+      "value": 3400,
+      "expiresAt": "2026-12-23",
+      "barcodeOrOrder": "주문 …7734",
+      "note": "본인 선물 (2025-12-22 받음)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3198448867",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(ICE)아메리카노",
+      "value": 2000,
+      "expiresAt": "2027-01-01",
+      "barcodeOrOrder": "주문 …8867",
+      "note": "본인 선물 (2025-12-31 받음)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3198448868",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(ICE)아메리카노",
+      "value": 2000,
+      "expiresAt": "2027-01-01",
+      "barcodeOrOrder": "주문 …8868",
+      "note": "본인 선물 (2025-12-31 받음)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3198448869",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(ICE)아메리카노",
+      "value": 2000,
+      "expiresAt": "2027-01-01",
+      "barcodeOrOrder": "주문 …8869",
+      "note": "본인 선물 (2025-12-31 받음)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3198448870",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(ICE)아메리카노",
+      "value": 2000,
+      "expiresAt": "2027-01-01",
+      "barcodeOrOrder": "주문 …8870",
+      "note": "본인 선물 (2025-12-31 받음)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3198448871",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(ICE)아메리카노",
+      "value": 2000,
+      "expiresAt": "2027-01-01",
+      "barcodeOrOrder": "주문 …8871",
+      "note": "본인 선물 (2025-12-31 받음)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3249269058",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(HOT)아메리카노 2잔",
+      "value": 3400,
+      "expiresAt": "2027-02-15",
+      "barcodeOrOrder": "주문 …9058",
+      "note": "본인 선물 (2026-02-14 받음)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3249269059",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(HOT)아메리카노 2잔",
+      "value": 3400,
+      "expiresAt": "2027-02-15",
+      "barcodeOrOrder": "주문 …9059",
+      "note": "본인 선물 (2026-02-14 받음)",
+      "status": "available"
+    },
+    {
+      "id": "starbucks-3281966776",
+      "source": "kakao",
+      "brand": "스타벅스",
+      "title": "카페 아메리카노 T + 햄&체다 크루아상 샌드위치",
+      "value": 10600,
+      "expiresAt": "2027-03-17",
+      "barcodeOrOrder": "주문 …6776",
+      "note": "보낸사람 이랑 (2026-03-16 받음)",
+      "status": "available"
+    },
+    {
+      "id": "starbucks-3452340554",
+      "source": "kakao",
+      "brand": "스타벅스 상품권",
+      "title": "e카드 2만원 교환권",
+      "value": 20000,
+      "expiresAt": "2027-09-03",
+      "barcodeOrOrder": "주문 …0554",
+      "note": "보낸사람 W 이정은 (2026-09-02 받음)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3455854566",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "모바일 금액권 5천원권 (관리형 잔액권)",
+      "value": 5000,
+      "expiresAt": "2027-09-07",
+      "barcodeOrOrder": "주문 …4566",
+      "note": "보낸사람 주선영 (2026-09-06 받음)",
+      "status": "available"
+    },
+    {
+      "id": "wooji-3470661764",
+      "source": "kakao",
+      "brand": "우지커피",
+      "title": "ICE 아메리카노 (쿠폰형)",
+      "value": null,
+      "expiresAt": "2027-09-21",
+      "barcodeOrOrder": "주문 …1764",
+      "note": "가액 미표기 · 보낸사람 김미란 (2026-09-20 받음)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3475654193",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(ICE)아메리카노",
+      "value": 2000,
+      "expiresAt": "2027-09-24",
+      "barcodeOrOrder": "주문 …4193",
+      "note": "보낸사람 김국진/파오 (선착순 당첨)",
+      "status": "available"
+    },
+    {
+      "id": "twosome-3505866262",
+      "source": "kakao",
+      "brand": "투썸플레이스",
+      "title": "떠먹는 스트로베리 초콜릿 생크림 + 아메리카노 R",
+      "value": 11900,
+      "expiresAt": "2027-10-24",
+      "barcodeOrOrder": "주문 …6262",
+      "note": "보낸사람 한승우 (랜덤게임)",
+      "status": "available"
+    },
+    {
+      "id": "mega-3509198093",
+      "source": "kakao",
+      "brand": "메가MGC커피",
+      "title": "(ICE)아메리카노",
+      "value": 2000,
+      "expiresAt": "2027-10-28",
+      "barcodeOrOrder": "주문 …8093",
+      "note": "보낸사람 신하영 / 더블유에셋",
+      "status": "available"
+    },
+    {
+      "id": "naverpay-gsmo-9770",
+      "source": "terabox",
+      "brand": "네이버페이",
+      "title": "포인트 5천원 (12-09 신규 발굴)",
+      "value": 5000,
+      "expiresAt": "2026-12-15",
+      "barcodeOrOrder": "GSMO …9770",
+      "note": "GS&쿠폰 · 12-08 09:54 문자 수신 · 12-15 마감 — 사용·전환 여부 미확인",
+      "status": "expired"
+    },
+    {
+      "id": "emart-7089-4850",
+      "source": "terabox",
+      "brand": "이마트",
+      "title": "신세계상품권 1만원",
+      "value": 10000,
+      "expiresAt": "2026-12-18",
+      "barcodeOrOrder": "7089-1944-…4850",
+      "note": "GS&쿠폰 · 이마트 상품권샵 KIOSK 교환",
+      "status": "available"
+    },
+    {
+      "id": "shinsegae-4577",
+      "source": "terabox",
+      "brand": "신세계이마트",
+      "title": "신세계상품권 모바일교환권 1만원 (1)",
+      "value": 10000,
+      "expiresAt": "2026-12-29",
+      "barcodeOrOrder": "9995 6111 …4577",
+      "note": "모바일교환권",
+      "status": "available"
+    },
+    {
+      "id": "shinsegae-4463",
+      "source": "terabox",
+      "brand": "신세계이마트",
+      "title": "신세계상품권 모바일교환권 1만원 (2)",
+      "value": 10000,
+      "expiresAt": "2026-12-29",
+      "barcodeOrOrder": "9995 9218 …4463",
+      "note": "모바일교환권",
+      "status": "available"
+    },
+    {
+      "id": "naverpay-gsmo-9652",
+      "source": "terabox",
+      "brand": "네이버페이",
+      "title": "포인트 5천원",
+      "value": 5000,
+      "expiresAt": "2027-01-15",
+      "barcodeOrOrder": "GSMO …9652",
+      "note": "GS&쿠폰",
+      "status": "available"
+    },
+    {
+      "id": "emart-7083-6297",
+      "source": "terabox",
+      "brand": "이마트",
+      "title": "신세계상품권 1만원",
+      "value": 10000,
+      "expiresAt": "2027-01-18",
+      "barcodeOrOrder": "7083-5852-…6297",
+      "note": "GS&쿠폰 · 이마트 상품권샵 KIOSK 교환",
+      "status": "available"
+    },
+    {
+      "id": "naverpay-gsmo-8901",
+      "source": "terabox",
+      "brand": "네이버페이",
+      "title": "포인트 1만원",
+      "value": 10000,
+      "expiresAt": "2027-01-19",
+      "barcodeOrOrder": "GSMO …8901",
+      "note": "GS&쿠폰",
+      "status": "available"
+    },
+    {
+      "id": "hy-3331-5763",
+      "source": "terabox",
+      "brand": "hy 에치와이 프레딧",
+      "title": "모바일상품권 20,000원권",
+      "value": 20000,
+      "expiresAt": "2027-11-20",
+      "barcodeOrOrder": "3331 2100 …5763",
+      "note": "프레딧 앱/웹에서 적립금 전환 (문의 1566-0123)",
+      "status": "available"
+    }
+  ],
+  "excluded": [
+    {
+      "brand": "스타벅스",
+      "title": "아메리카노(Tall) 1+1",
+      "value": 4500,
+      "expiresAt": "2026-11-19",
+      "status": "used",
+      "note": "2026-11-17 R 님이 직접 사용 완료 — 보유 목록에서 제외"
+    }
+  ]
+}

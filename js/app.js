@@ -24,6 +24,7 @@
 
   const state = {
     data: null,
+    view: "today",
     cat: "all",
     quick: null,      // null | 'urgent' | 'active'
     q: "",
@@ -767,9 +768,851 @@
     openModal("#routineModal");
   }
 
+  /* =========================================================
+     📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트
+     · data/sns-history.json · data/gifticons.json · data/points-history.json
+     · dashboard.json 과 분리된 파일이라 update_dashboard.py 가 건드리지 않는다
+     ========================================================= */
+  const SNS_URL = "data/sns-history.json";
+  const GIFT_URL = "data/gifticons.json";
+  const POINTS_URL = "data/points-history.json";
+
+  const sub = {
+    sns: { loaded: false, data: null, metric: "blog_total" },
+    gifti: { loaded: false, data: null },
+    points: { loaded: false, data: null, metric: "koreanair" },
+  };
+
+  function fmtNum(n) {
+    if (n === null || n === undefined || isNaN(n)) return "—";
+    return Number(n).toLocaleString("ko-KR");
+  }
+  function fmtWon(n) {
+    if (n === null || n === undefined || isNaN(n)) return "—";
+    return fmtNum(n) + "원";
+  }
+  function shortDate(d) {
+    if (!d) return "";
+    const p = String(d).split("-");
+    if (p.length !== 3) return String(d);
+    return p[1].replace(/^0/, "") + "." + p[2];
+  }
+  function ddayOf(dateStr) {
+    const d = parseDue(dateStr);
+    if (!d) return null;
+    return Math.round((startOfDay(d) - startOfDay(new Date())) / 86400000);
+  }
+  function ddayText2(n) {
+    if (n === null) return "—";
+    if (n === 0) return "D-DAY";
+    if (n > 0) return "D-" + n;
+    return "D+" + Math.abs(n);
+  }
+  function diffOf(cur, prev) {
+    if (cur === null || cur === undefined || prev === null || prev === undefined) return null;
+    return Number(cur) - Number(prev);
+  }
+  function deltaChip(d, small) {
+    const s = el("span", "delta" + (small ? " delta-sm" : ""));
+    if (d === null || d === undefined) {
+      s.classList.add("flat");
+      s.textContent = "—";
+      return s;
+    }
+    s.classList.add(d > 0 ? "up" : d < 0 ? "down" : "flat");
+    s.textContent = (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d).toLocaleString("ko-KR");
+    return s;
+  }
+
+  function statCard(cfg) {
+    const card = el("article", "stat-card" + (cfg.tone ? " tone-" + cfg.tone : ""));
+    const head = el("div", "stat-head");
+    head.appendChild(el("span", "stat-ico", cfg.icon || "•"));
+    head.appendChild(el("span", "stat-name", cfg.name || ""));
+    if (cfg.tag) head.appendChild(el("span", "stat-tag", cfg.tag));
+    card.appendChild(head);
+
+    const val = el("div", "stat-value");
+    val.appendChild(document.createTextNode(cfg.value));
+    if (cfg.delta !== undefined && cfg.delta !== null) val.appendChild(deltaChip(cfg.delta));
+    card.appendChild(val);
+    if (cfg.meta) card.appendChild(el("p", "stat-meta", cfg.meta));
+
+    if (cfg.rows && cfg.rows.length) {
+      const ul = el("ul", "stat-rows");
+      cfg.rows.forEach((r) => {
+        const li = el("li");
+        li.appendChild(el("span", "sr-k", r.k));
+        const v = el("span", "sr-v", r.v);
+        if (r.delta !== undefined && r.delta !== null) v.appendChild(deltaChip(r.delta, true));
+        li.appendChild(v);
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+    }
+    return card;
+  }
+
+  /* ── inline SVG 차트 (외부 라이브러리 없이) ─────────── */
+  function drawChart(host, cfg) {
+    if (!host) return;
+    host.innerHTML = "";
+    const labels = (cfg.labels || []).slice();
+    const series = (cfg.series || []).filter((s) => (s.values || []).some((v) => v !== null && v !== undefined));
+
+    if (!labels.length || !series.length) {
+      host.appendChild(el("p", "chart-empty", "표시할 값이 아직 없어요."));
+      return;
+    }
+
+    const W = Math.max(260, Math.floor(host.clientWidth || 320));
+    const H = W < 460 ? 208 : 248;
+    const P = { l: W < 420 ? 48 : 56, r: 14, t: 14, b: 26 };
+    const NS = "http://www.w3.org/2000/svg";
+    const nums = [];
+    series.forEach((s) => s.values.forEach((v) => { if (v !== null && v !== undefined) nums.push(Number(v)); }));
+
+    let lo = Math.min.apply(null, nums);
+    let hi = Math.max.apply(null, nums);
+    if (cfg.zeroBase) lo = 0;
+    if (lo === hi) hi = lo + (Math.abs(lo) * 0.2 || 1);
+    const padY = (hi - lo) * 0.18 || 1;
+    const y0 = cfg.zeroBase ? 0 : Math.max(0, lo - padY);
+    const y1 = hi + padY;
+
+    const N = labels.length;
+    const iw = W - P.l - P.r;
+    const ih = H - P.t - P.b;
+    const isBar = cfg.kind === "bar";
+    const slot = iw / Math.max(N, 1);
+    const xAt = (i) => (isBar
+      ? P.l + slot * (i + 0.5)
+      : N === 1 ? P.l + iw / 2 : P.l + (iw * i) / (N - 1));
+    const yAt = (v) => P.t + ih - ((Number(v) - y0) / (y1 - y0 || 1)) * ih;
+
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", String(H));
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", cfg.title || "추이 차트");
+
+    const ticks = 4;
+    for (let t = 0; t <= ticks; t++) {
+      const v = y0 + ((y1 - y0) * t) / ticks;
+      const y = yAt(v);
+      const gl = document.createElementNS(NS, "line");
+      gl.setAttribute("x1", String(P.l));
+      gl.setAttribute("x2", String(W - P.r));
+      gl.setAttribute("y1", y.toFixed(1));
+      gl.setAttribute("y2", y.toFixed(1));
+      gl.setAttribute("class", "ch-grid");
+      svg.appendChild(gl);
+
+      const tx = document.createElementNS(NS, "text");
+      tx.setAttribute("x", String(P.l - 8));
+      tx.setAttribute("y", (y + 3.6).toFixed(1));
+      tx.setAttribute("text-anchor", "end");
+      tx.setAttribute("class", "ch-tick");
+      tx.textContent = Math.round(v).toLocaleString("ko-KR");
+      svg.appendChild(tx);
+    }
+
+    const everyOther = N > 7;
+    labels.forEach((lb, i) => {
+      if (!lb) return;
+      if (everyOther && i % 2 === 1 && i !== N - 1) return;
+      const tx = document.createElementNS(NS, "text");
+      tx.setAttribute("x", xAt(i).toFixed(1));
+      tx.setAttribute("y", String(H - 8));
+      tx.setAttribute("text-anchor", "middle");
+      tx.setAttribute("class", "ch-tick ch-tick-x");
+      tx.textContent = lb;
+      svg.appendChild(tx);
+    });
+
+    if (isBar) {
+      const per = Math.max(3, (slot * 0.62) / series.length);
+      series.forEach((s, si) => {
+        s.values.forEach((v, i) => {
+          if (v === null || v === undefined) return;
+          const x = xAt(i) - (per * series.length) / 2 + si * per + per * 0.1;
+          const y = yAt(v);
+          const r = document.createElementNS(NS, "rect");
+          r.setAttribute("x", x.toFixed(1));
+          r.setAttribute("y", y.toFixed(1));
+          r.setAttribute("width", Math.max(2, per * 0.8).toFixed(1));
+          r.setAttribute("height", Math.max(1, P.t + ih - y).toFixed(1));
+          r.setAttribute("rx", "2");
+          r.setAttribute("class", "ch-bar");
+          r.style.fill = s.color;
+          const ti = document.createElementNS(NS, "title");
+          ti.textContent = labels[i] + " · " + s.name + " " + Number(v).toLocaleString("ko-KR");
+          r.appendChild(ti);
+          svg.appendChild(r);
+        });
+      });
+    } else {
+      series.forEach((s) => {
+        let d = "";
+        let pen = false;
+        s.values.forEach((v, i) => {
+          if (v === null || v === undefined) { pen = false; return; }
+          d += (pen ? "L" : "M") + xAt(i).toFixed(1) + " " + yAt(v).toFixed(1) + " ";
+          pen = true;
+        });
+        if (d) {
+          const path = document.createElementNS(NS, "path");
+          path.setAttribute("d", d.trim());
+          path.setAttribute("class", "ch-line");
+          path.style.stroke = s.color;
+          svg.appendChild(path);
+        }
+        s.values.forEach((v, i) => {
+          if (v === null || v === undefined) return;
+          const c = document.createElementNS(NS, "circle");
+          c.setAttribute("cx", xAt(i).toFixed(1));
+          c.setAttribute("cy", yAt(v).toFixed(1));
+          c.setAttribute("r", "3.2");
+          c.setAttribute("class", "ch-dot");
+          c.style.fill = s.color;
+          const ti = document.createElementNS(NS, "title");
+          ti.textContent = labels[i] + " · " + s.name + " " + Number(v).toLocaleString("ko-KR");
+          c.appendChild(ti);
+          svg.appendChild(c);
+        });
+      });
+    }
+
+    host.appendChild(svg);
+  }
+
+  function renderLegend(host, series) {
+    if (!host) return;
+    host.innerHTML = "";
+    series.forEach((s) => {
+      if (!(s.values || []).some((v) => v !== null && v !== undefined)) return;
+      const item = el("span", "lg-item");
+      const dot = el("i", "lg-dot");
+      dot.style.background = s.color;
+      item.appendChild(dot);
+      item.appendChild(el("b", null, s.name));
+      if (s.lastText) item.appendChild(el("em", "lg-val", s.lastText));
+      host.appendChild(item);
+    });
+  }
+
+  /* ── 📊 SNS·블로그 ──────────────────────────────────── */
+  const SNS_METRICS = [
+    {
+      key: "blog_total", label: "블로그 누적 방문", kind: "line",
+      series: [
+        { name: "bujalabs", color: "var(--green)", get: (e) => e.bujalabs && e.bujalabs.visitors_total },
+        { name: "tax0story", color: "var(--amber)", get: (e) => e.tax0story && e.tax0story.visitors_total },
+      ],
+    },
+    {
+      key: "blog_today", label: "일일 방문", kind: "bar", zeroBase: true,
+      series: [
+        { name: "bujalabs", color: "var(--green)", get: (e) => e.bujalabs && e.bujalabs.visitors_today },
+        { name: "tax0story", color: "var(--amber)", get: (e) => e.tax0story && e.tax0story.visitors_today },
+      ],
+    },
+    {
+      key: "neighbors", label: "이웃 수", kind: "line",
+      series: [
+        { name: "bujalabs", color: "var(--green)", get: (e) => e.bujalabs && e.bujalabs.neighbors },
+        { name: "tax0story", color: "var(--amber)", get: (e) => e.tax0story && e.tax0story.neighbors },
+      ],
+    },
+    {
+      key: "threads", label: "스레드 팔로워", kind: "line",
+      series: [
+        { name: "@your_ddpartners", color: "var(--blue)", get: (e) => e.threads_ddpartners && e.threads_ddpartners.followers },
+        { name: "@buja.lab", color: "var(--accent)", get: (e) => e.threads_bujalab && e.threads_bujalab.followers },
+      ],
+    },
+    {
+      key: "youtube", label: "유튜브 총 조회", kind: "line",
+      series: [
+        { name: "텍스머니랩", color: "var(--red)", get: (e) => e.youtube && e.youtube.total_views },
+      ],
+    },
+  ];
+
+  function snsHistory() {
+    const d = sub.sns.data;
+    if (!d || !Array.isArray(d.history)) return [];
+    return d.history.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  }
+
+  function prevIndexValue(hist, idx, getter) {
+    for (let i = idx - 1; i >= 0; i--) {
+      const v = getter(hist[i]);
+      if (v !== null && v !== undefined) return v;
+    }
+    return null;
+  }
+
+  function lastWith(hist, getter) {
+    for (let i = hist.length - 1; i >= 0; i--) {
+      const v = getter(hist[i]);
+      if (v !== null && v !== undefined) return { value: v, entry: hist[i] };
+    }
+    return null;
+  }
+
+  function renderSns() {
+    const hist = snsHistory();
+    const asOf = $("#snsAsOf");
+    if (!hist.length) {
+      if (asOf) asOf.textContent = "아직 쌓인 기록이 없어요. 매일 아침 수집이 끝나면 여기에 자동으로 쌓입니다.";
+      return;
+    }
+    const latest = hist[hist.length - 1];
+    const prev = hist.length > 1 ? hist[hist.length - 2] : null;
+    if (asOf) {
+      asOf.textContent = (latest.as_of || latest.date) + " 기준" +
+        (prev ? " · 직전 " + shortDate(prev.date) + " 대비" : "") +
+        " · 기록 " + hist.length + "회";
+    }
+    renderSnsCards(hist, latest, prev);
+    renderSnsMetrics(hist);
+    renderSnsChart(hist);
+    renderSnsTable(hist);
+    renderSnsInsight(latest);
+  }
+
+  function renderSnsCards(hist, latest, prev) {
+    const grid = $("#snsCards");
+    if (!grid) return;
+    grid.innerHTML = "";
+    const sub2 = $("#snsCardSub");
+    if (sub2) sub2.textContent = latest.date + " 기준 · 직전 기록 대비 증감";
+
+    const b = latest.bujalabs || {};
+    const t = latest.tax0story || {};
+    const pb = (prev && prev.bujalabs) || {};
+    const pt = (prev && prev.tax0story) || {};
+
+    grid.appendChild(statCard({
+      icon: "📘", name: "bujalabs", tag: "든든파트너스",
+      value: fmtNum(b.visitors_total), delta: diffOf(b.visitors_total, pb.visitors_total),
+      meta: "누적 방문(명)",
+      rows: [
+        { k: "오늘 방문", v: fmtNum(b.visitors_today) },
+        { k: "이웃", v: fmtNum(b.neighbors), delta: diffOf(b.neighbors, pb.neighbors) },
+        { k: "신규 글", v: b.new_posts === null || b.new_posts === undefined ? "—" : b.new_posts + "건" },
+      ],
+    }));
+
+    grid.appendChild(statCard({
+      icon: "📗", name: "tax0story", tag: "달러파이프라인",
+      value: fmtNum(t.visitors_total), delta: diffOf(t.visitors_total, pt.visitors_total),
+      meta: "누적 방문(명)",
+      rows: [
+        { k: "오늘 방문", v: fmtNum(t.visitors_today) },
+        { k: "이웃", v: fmtNum(t.neighbors), delta: diffOf(t.neighbors, pt.neighbors) },
+        { k: "신규 글", v: t.new_posts === null || t.new_posts === undefined ? "—" : t.new_posts + "건" },
+      ],
+    }));
+
+    const dd = latest.threads_ddpartners || {};
+    const pdd = (prev && prev.threads_ddpartners) || {};
+    grid.appendChild(statCard({
+      icon: "🧵", name: "스레드 @your_ddpartners",
+      value: fmtNum(dd.followers), delta: diffOf(dd.followers, pdd.followers),
+      meta: "팔로워(명) · 최근 조회 " + (dd.recent_views_text || "—"),
+      rows: [
+        { k: "최고 반응 글", v: dd.top_post_likes === null || dd.top_post_likes === undefined ? "—" : "좋아요 " + fmtNum(dd.top_post_likes), delta: diffOf(dd.top_post_likes, pdd.top_post_likes) },
+      ],
+    }));
+
+    const bl = latest.threads_bujalab || {};
+    const pbl = (prev && prev.threads_bujalab) || {};
+    grid.appendChild(statCard({
+      icon: "🧵", name: "스레드 @buja.lab",
+      value: fmtNum(bl.followers), delta: diffOf(bl.followers, pbl.followers),
+      meta: "팔로워(명) · 최근 30일 조회 " + fmtNum(bl.recent_views),
+      rows: [
+        { k: "30일 순 팔로워", v: bl.net_followers_30d === null || bl.net_followers_30d === undefined ? "—" : fmtNum(bl.net_followers_30d) + "명" },
+      ],
+    }));
+
+    const igLast = lastWith(hist, (e) => (e.instagram && e.instagram.bujalab_followers));
+    const igLatest = latest.instagram || {};
+    const igKnown = igLatest.bujalab_followers !== null && igLatest.bujalab_followers !== undefined;
+    grid.appendChild(statCard({
+      icon: "📸", name: "인스타 2계정", tag: igKnown ? null : (igLast ? shortDate(igLast.entry.date) + " 확인" : "미확인"),
+      value: igKnown ? fmtNum(igLatest.bujalab_followers) + " / " + fmtNum(igLatest.ddpartners_followers)
+        : igLast ? fmtNum(igLast.value) + " / " + fmtNum(igLast.entry.instagram.ddpartners_followers) : "—",
+      meta: igKnown ? "@buja.lab / @your_ddpartners 팔로워" : "@buja.lab / @your_ddpartners · 최근 확인치",
+      rows: [{ k: "이번 회차", v: igKnown ? "확인됨" : "로그인 벽" }],
+    }));
+
+    const yt = latest.youtube || {};
+    const pyt = (prev && prev.youtube) || {};
+    grid.appendChild(statCard({
+      icon: "▶️", name: "유튜브 텍스머니랩", tag: "@taxmoneylabs",
+      value: fmtNum(yt.total_views), delta: diffOf(yt.total_views, pyt.total_views),
+      meta: "총 조회수(회)",
+      rows: [
+        { k: "동영상", v: yt.video_count === null || yt.video_count === undefined ? "—" : fmtNum(yt.video_count) + "개" },
+        { k: "신규 업로드", v: yt.new_uploads === null || yt.new_uploads === undefined ? "—" : yt.new_uploads + "건" },
+      ],
+    }));
+  }
+
+  function renderSnsMetrics(hist) {
+    const box = $("#snsMetrics");
+    if (!box) return;
+    box.innerHTML = "";
+    SNS_METRICS.forEach((m) => {
+      const btn = el("button", "metricchip" + (sub.sns.metric === m.key ? " is-active" : ""), m.label);
+      btn.type = "button";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", sub.sns.metric === m.key ? "true" : "false");
+      btn.addEventListener("click", () => {
+        sub.sns.metric = m.key;
+        renderSnsMetrics(hist);
+        renderSnsChart(hist);
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  function renderSnsChart(hist) {
+    const host = $("#snsChart");
+    const legend = $("#snsLegend");
+    if (!host) return;
+    const m = SNS_METRICS.find((x) => x.key === sub.sns.metric) || SNS_METRICS[0];
+    const labels = hist.map((e) => shortDate(e.date));
+    const series = m.series.map((s) => {
+      const values = hist.map((e) => {
+        const v = s.get(e);
+        return v === undefined ? null : v;
+      });
+      let lastText = "";
+      for (let i = values.length - 1; i >= 0; i--) {
+        if (values[i] !== null) { lastText = fmtNum(values[i]); break; }
+      }
+      return { name: s.name, color: s.color, values, lastText };
+    });
+    drawChart(host, { labels, series, kind: m.kind, zeroBase: !!m.zeroBase, title: m.label + " 추이" });
+    renderLegend(legend, series);
+  }
+
+  function renderSnsTable(hist) {
+    const table = $("#snsTable");
+    if (!table) return;
+    table.innerHTML = "";
+    const heads = ["날짜", "bujalabs 누적", "이웃", "tax0story 누적", "이웃", "@your_ddpartners", "@buja.lab", "유튜브 조회", "신규 글(bujalabs/tax0story)"];
+    const thead = el("thead");
+    const hr = el("tr");
+    heads.forEach((h, i) => {
+      const th = el("th", i === 0 ? "stick-col" : null, h);
+      th.scope = "col";
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    const tbody = el("tbody");
+    const asc = hist.slice();
+    for (let i = asc.length - 1; i >= 0; i--) {
+      const e = asc[i];
+      const p = i > 0 ? asc[i - 1] : null;
+      const tr = el("tr");
+
+      const td0 = el("td", "stick-col");
+      td0.appendChild(el("b", null, shortDate(e.date)));
+      td0.appendChild(el("small", "td-sub", String(e.date).slice(2, 4) + "년"));
+      tr.appendChild(td0);
+
+      const cell = (cur, prevV, unit) => {
+        const td = el("td");
+        td.appendChild(document.createTextNode(fmtNum(cur)));
+        const d = diffOf(cur, prevV);
+        if (d !== null) td.appendChild(deltaChip(d, true));
+        return td;
+      };
+
+      tr.appendChild(cell(e.bujalabs && e.bujalabs.visitors_total, p && p.bujalabs && p.bujalabs.visitors_total));
+      tr.appendChild(cell(e.bujalabs && e.bujalabs.neighbors, p && p.bujalabs && p.bujalabs.neighbors));
+      tr.appendChild(cell(e.tax0story && e.tax0story.visitors_total, p && p.tax0story && p.tax0story.visitors_total));
+      tr.appendChild(cell(e.tax0story && e.tax0story.neighbors, p && p.tax0story && p.tax0story.neighbors));
+      tr.appendChild(cell(e.threads_ddpartners && e.threads_ddpartners.followers, p && p.threads_ddpartners && p.threads_ddpartners.followers));
+      tr.appendChild(cell(e.threads_bujalab && e.threads_bujalab.followers, p && p.threads_bujalab && p.threads_bujalab.followers));
+      tr.appendChild(cell(e.youtube && e.youtube.total_views, p && p.youtube && p.youtube.total_views));
+
+      const tdLast = el("td", "td-soft");
+      const np = (e.bujalabs && e.bujalabs.new_posts);
+      const nt = (e.tax0story && e.tax0story.new_posts);
+      tdLast.textContent = (np === null || np === undefined ? "—" : np) + " / " + (nt === null || nt === undefined ? "—" : nt);
+      tr.appendChild(tdLast);
+
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+  }
+
+  function renderSnsInsight(latest) {
+    const box = $("#snsInsight");
+    if (!box) return;
+    box.innerHTML = "";
+    const card = el("div", "insight-card");
+    card.appendChild(el("p", "insight-date", latest.date + " 기준 핵심"));
+    card.appendChild(el("p", "insight-text", latest.highlights || "요약이 아직 없어요."));
+    box.appendChild(card);
+
+    const topics = latest.recommended_topics || [];
+    if (topics.length) {
+      const wrap = el("div", "topic-list");
+      topics.forEach((tp, i) => {
+        const c = el("article", "topic-card");
+        const h = el("h3", "topic-title");
+        h.appendChild(el("span", "topic-no", String(i + 1)));
+        h.appendChild(document.createTextNode(tp.title || ""));
+        c.appendChild(h);
+        if (tp.channel) c.appendChild(el("p", "topic-channel", tp.channel));
+        if (tp.why) c.appendChild(el("p", "topic-line", "왜: " + tp.why));
+        if (tp.format) c.appendChild(el("p", "topic-line", "형식: " + tp.format));
+        wrap.appendChild(c);
+      });
+      box.appendChild(wrap);
+    }
+    if (latest.recommended_note) box.appendChild(el("p", "footnote", latest.recommended_note));
+    const s = $("#snsInsightSub");
+    if (s) s.textContent = shortDate(latest.date) + " 기준";
+  }
+
+  /* ── 🎁 기프티콘 ───────────────────────────────────── */
+  function renderGifti() {
+    const d = sub.gifti.data;
+    const asOf = $("#giftiAsOf");
+    if (!d || !Array.isArray(d.items)) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요.";
+      return;
+    }
+    const s = d.summary || {};
+    if (asOf) {
+      asOf.textContent = (d.asOfLabel || d.updatedAt || "") +
+        (s.usableCount !== undefined ? " · 사용 가능 " + s.usableCount + "건 " + fmtWon(s.usableValueApprox) : "");
+    }
+
+    const grid = $("#giftiSummary");
+    grid.innerHTML = "";
+    grid.appendChild(statCard({
+      icon: "🎁", name: "보유 전체", value: (s.totalCount || 0) + "건", meta: "가액 약 " + fmtWon(s.totalValueApprox),
+    }));
+    grid.appendChild(statCard({
+      icon: "💬", name: "카카오 선물함", value: (s.kakaoCount || 0) + "건", meta: "약 " + fmtWon(s.kakaoValue),
+      rows: [{ k: "조회 상태", v: "4주 연속 막힘" }],
+    }));
+    grid.appendChild(statCard({
+      icon: "📷", name: "테라박스 발굴", value: (s.teraboxCount || 0) + "건", meta: "약 " + fmtWon(s.teraboxValue),
+      rows: [{ k: "만료 지난 건", v: (s.expiredCount || 0) + "건" }],
+    }));
+    grid.appendChild(statCard({
+      icon: "⏳", name: "사용 가능", value: (s.usableCount || 0) + "건",
+      meta: "약 " + fmtWon(s.usableValueApprox),
+      rows: [{ k: "가액 미표기", v: "1건" }],
+    }));
+
+    const items = d.items.slice().sort((a, b) => {
+      const da = ddayOf(a.expiresAt);
+      const db = ddayOf(b.expiresAt);
+      if (da === null && db === null) return 0;
+      if (da === null) return 1;
+      if (db === null) return -1;
+      return da - db;
+    });
+
+    const list = $("#giftList");
+    list.innerHTML = "";
+    let soon = 0;
+    items.forEach((it) => {
+      const n = ddayOf(it.expiresAt);
+      const expired = it.status === "expired" || (n !== null && n < 0);
+      if (!expired && n !== null && n <= 7) soon += 1;
+
+      const row = el("article", "gift-row" + (expired ? " is-expired" : n !== null && n <= 7 ? " is-soon" : ""));
+      const left = el("div", "gift-left");
+      const badge = el("span", "gift-dday" + (expired ? " bad" : n !== null && n <= 7 ? " warn" : ""), expired ? "만료" : ddayText2(n));
+      left.appendChild(badge);
+
+      const body = el("div", "gift-body");
+      const top = el("div", "gift-top");
+      top.appendChild(el("b", null, it.brand || ""));
+      top.appendChild(el("span", "gift-val", it.value === null || it.value === undefined ? "가액 미표기" : fmtWon(it.value)));
+      body.appendChild(top);
+      body.appendChild(el("p", "gift-title", it.title || ""));
+
+      const metaBits = [it.expiresAt + "까지"];
+      metaBits.push(it.source === "kakao" ? "카카오 선물함" : "테라박스");
+      if (it.barcodeOrOrder) metaBits.push(it.barcodeOrOrder);
+      body.appendChild(el("p", "gift-meta", metaBits.join(" · ")));
+      if (it.note) body.appendChild(el("p", "gift-note", it.note));
+
+      left.appendChild(body);
+      row.appendChild(left);
+      list.appendChild(row);
+    });
+
+    const cnt = $("#giftiCountSub");
+    if (cnt) cnt.textContent = items.length + "건 · 임박 " + soon + "건 · 만료 " + (s.expiredCount || 0) + "건";
+    const note = $("#giftiNote");
+    if (note) {
+      note.textContent = [s.kakaoStatusNote, s.valueNote].filter(Boolean).join(" ");
+    }
+  }
+
+  /* ── ✈️ 마일리지·포인트 ────────────────────────────── */
+  function pointPrograms() {
+    const d = sub.points.data;
+    return (d && d.meta && d.meta.programs) || {};
+  }
+  function pointHistory() {
+    const d = sub.points.data;
+    if (!d || !Array.isArray(d.history)) return [];
+    return d.history.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  }
+
+  function renderPoints() {
+    const d = sub.points.data;
+    const asOf = $("#pointsAsOf");
+    if (!d) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요.";
+      return;
+    }
+    const progs = pointPrograms();
+    const hist = pointHistory();
+    const keys = Object.keys(progs);
+    if (asOf) asOf.textContent = "확인된 잔액 " + hist.length + "회 · " + (d.meta.updated_at ? d.meta.updated_at.slice(0, 10) + " 갱신" : "") + " · 빈칸은 미확인";
+
+    const grid = $("#pointCards");
+    grid.innerHTML = "";
+    keys.forEach((k) => {
+      const p = progs[k];
+      const found = lastWith(hist, (e) => e.balances && e.balances[k]);
+      const prevFound = found ? (() => {
+        const idx = hist.indexOf(found.entry);
+        for (let i = idx - 1; i >= 0; i--) {
+          const v = hist[i].balances && hist[i].balances[k];
+          if (v !== null && v !== undefined) return v;
+        }
+        return null;
+      })() : null;
+      const unit = p.unit || "";
+      grid.appendChild(statCard({
+        icon: p.icon || "•",
+        name: p.label || k,
+        tag: p.estimated ? "추정" : (found ? shortDate(found.entry.date) + " 기준" : "미확인"),
+        value: found ? fmtNum(found.value) + (unit === "원" ? "원" : unit === "마일" ? "마일" : "P") : "—",
+        delta: found ? diffOf(found.value, prevFound) : null,
+        meta: p.note || "",
+      }));
+    });
+
+    renderPointMetrics(hist, progs);
+    renderPointChart(hist, progs);
+    renderPointTable(hist, progs);
+    renderPointExpiry(d);
+
+    const note = $("#pointsNote");
+    if (note) note.textContent = d.meta.note || "";
+  }
+
+  function renderPointMetrics(hist, progs) {
+    const box = $("#pointMetrics");
+    if (!box) return;
+    box.innerHTML = "";
+    Object.keys(progs).forEach((k) => {
+      const has = hist.some((e) => e.balances && e.balances[k] !== null && e.balances[k] !== undefined);
+      if (!has) return;
+      const btn = el("button", "metricchip" + (sub.points.metric === k ? " is-active" : ""), progs[k].label || k);
+      btn.type = "button";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", sub.points.metric === k ? "true" : "false");
+      btn.addEventListener("click", () => {
+        sub.points.metric = k;
+        renderPointMetrics(hist, progs);
+        renderPointChart(hist, progs);
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  function renderPointChart(hist, progs) {
+    const host = $("#pointChart");
+    const legend = $("#pointLegend");
+    if (!host) return;
+    let key = sub.points.metric;
+    if (!progs[key]) key = Object.keys(progs)[0];
+    const p = progs[key] || {};
+    const values = hist.map((e) => {
+      const v = e.balances && e.balances[key];
+      return v === undefined ? null : v;
+    });
+    let lastText = "";
+    for (let i = values.length - 1; i >= 0; i--) {
+      if (values[i] !== null) { lastText = fmtNum(values[i]); break; }
+    }
+    const series = [{ name: p.label || key, color: "var(--accent)", values, lastText }];
+    drawChart(host, {
+      labels: hist.map((e) => shortDate(e.date)),
+      series, kind: "line", title: (p.label || key) + " 잔액 추이",
+    });
+    renderLegend(legend, series);
+  }
+
+  function renderPointTable(hist, progs) {
+    const table = $("#pointTable");
+    if (!table) return;
+    table.innerHTML = "";
+    const keys = Object.keys(progs);
+    const thead = el("thead");
+    const hr = el("tr");
+    const th0 = el("th", "stick-col", "날짜");
+    th0.scope = "col";
+    hr.appendChild(th0);
+    keys.forEach((k) => {
+      const th = el("th", null, (progs[k].label || k) + (progs[k].unit ? "(" + progs[k].unit + ")" : ""));
+      th.scope = "col";
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    const tbody = el("tbody");
+    const asc = hist.slice();
+    for (let i = asc.length - 1; i >= 0; i--) {
+      const e = asc[i];
+      const p = i > 0 ? asc[i - 1] : null;
+      const tr = el("tr");
+      const td0 = el("td", "stick-col");
+      td0.appendChild(el("b", null, shortDate(e.date)));
+      tr.appendChild(td0);
+      keys.forEach((k) => {
+        const cur = e.balances && e.balances[k];
+        const prev = p && p.balances ? p.balances[k] : null;
+        const td = el("td");
+        if (cur === null || cur === undefined) {
+          td.textContent = "—";
+          td.className = "td-muted";
+        } else {
+          td.appendChild(document.createTextNode(fmtNum(cur)));
+          const dd = diffOf(cur, prev);
+          if (dd !== null) td.appendChild(deltaChip(dd, true));
+        }
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+  }
+
+  function renderPointExpiry(d) {
+    const box = $("#pointExpiry");
+    if (!box) return;
+    box.innerHTML = "";
+    const progs = d.meta.programs || {};
+    const rows = (d.meta.expirations || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    rows.forEach((r) => {
+      const n = ddayOf(r.date);
+      const item = el("div", "note-row" + (n !== null && n <= 7 ? " is-soon" : ""));
+      const left = el("div", "note-left");
+      left.appendChild(el("b", null, (progs[r.program] && progs[r.program].label) || r.program));
+      left.appendChild(el("p", "note-text", r.note || ""));
+      const right = el("div", "note-right");
+      right.appendChild(el("span", "note-date", r.date + "까지"));
+      right.appendChild(el("span", "gift-dday" + (n !== null && n <= 7 ? " warn" : ""), ddayText2(n)));
+      if (r.amount !== null && r.amount !== undefined) right.appendChild(el("span", "note-amount", fmtNum(r.amount) + "마일"));
+      item.append(left, right);
+      box.appendChild(item);
+    });
+
+    const todo = d.meta.todo || [];
+    if (todo.length) {
+      const wrap = el("div", "todo-card");
+      wrap.appendChild(el("p", "todo-head", "다가오는 확인"));
+      const ul = el("ul", "todo-list");
+      todo.forEach((t) => {
+        const li = el("li");
+        li.appendChild(el("b", null, shortDate(t.date)));
+        li.appendChild(document.createTextNode(t.label));
+        ul.appendChild(li);
+      });
+      wrap.appendChild(ul);
+      box.appendChild(wrap);
+    }
+  }
+
+  /* ── 뷰 전환·불러오기 ──────────────────────────────── */
+  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", gifti: "#viewGifti", points: "#viewPoints" };
+
+  async function loadSub(name, url) {
+    if (sub[name].loaded) return sub[name].data;
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      sub[name].data = await res.json();
+    } catch (err) {
+      sub[name].data = null;
+    }
+    sub[name].loaded = true;
+    return sub[name].data;
+  }
+
+  function renderSub(name) {
+    if (name === "sns") renderSns();
+    else if (name === "gifti") renderGifti();
+    else if (name === "points") renderPoints();
+  }
+
+  async function ensureSub(name) {
+    const url = name === "sns" ? SNS_URL : name === "gifti" ? GIFT_URL : POINTS_URL;
+    if (!sub[name].loaded) await loadSub(name, url);
+    renderSub(name);
+  }
+
+  function setView(v) {
+    state.view = v;
+    $$("#viewSwitch .viewswitch-btn").forEach((b) => {
+      const on = b.dataset.view === v;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    Object.keys(VIEW_SEL).forEach((k) => {
+      const node = $(VIEW_SEL[k]);
+      if (node) node.hidden = k !== v;
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (v !== "today") ensureSub(v);
+  }
+
+  let subResizeTimer = null;
+  function onResize() {
+    clearTimeout(subResizeTimer);
+    subResizeTimer = setTimeout(() => {
+      if (state.view === "sns" && sub.sns.data) renderSnsChart(snsHistory());
+      if (state.view === "points" && sub.points.data) renderPointChart(pointHistory(), pointPrograms());
+    }, 180);
+  }
+
   /* ── 이벤트 연결 ──────────────────────────────────── */
   function wire() {
     $("#lockForm").addEventListener("submit", handleLockSubmit);
+
+    const vs = $("#viewSwitch");
+    if (vs) {
+      vs.addEventListener("click", (e) => {
+        const btn = e.target.closest(".viewswitch-btn");
+        if (btn) setView(btn.dataset.view);
+      });
+    }
+    window.addEventListener("resize", onResize);
     $("#forgotBtn").addEventListener("click", () => {
       const help = $("#forgotHelp");
       help.hidden = !help.hidden;

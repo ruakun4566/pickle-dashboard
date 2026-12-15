@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
 
@@ -89,6 +89,16 @@
   </header>
 
   <main class="shell">
+
+    <!-- 화면 전환 (오늘 / SNS·블로그 / 기프티콘 / 마일리지·포인트) -->
+    <nav class="viewswitch" id="viewSwitch" aria-label="화면 선택">
+      <button type="button" class="viewswitch-btn is-active" data-view="today">📋 오늘</button>
+      <button type="button" class="viewswitch-btn" data-view="sns">📊 SNS·블로그</button>
+      <button type="button" class="viewswitch-btn" data-view="gifti">🎁 기프티콘</button>
+      <button type="button" class="viewswitch-btn" data-view="points">✈️ 마일리지·포인트</button>
+    </nav>
+
+    <div class="view" id="viewToday">
 
     <!-- 인사 카드 -->
     <section class="hello" aria-labelledby="todayLabel">
@@ -210,6 +220,125 @@
       </div>
     </section>
 
+    </div><!-- /viewToday -->
+
+    <!-- ── 📊 SNS·블로그 누적 추이 ───────────────────────── -->
+    <section class="view" id="viewSns" hidden aria-labelledby="snsTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">누적 추이 · 매일 아침 자동 기록</p>
+        <h2 id="snsTitle">📊 SNS·블로그 추이</h2>
+        <p class="hero-sub" id="snsAsOf">기록을 불러오는 중…</p>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>최신 스냅샷</h2>
+          <span class="block-sub" id="snsCardSub"></span>
+        </div>
+        <div class="stat-grid" id="snsCards"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>누적 변화 추이</h2>
+          <span class="block-sub">지표를 눌러 바꿔 보세요</span>
+        </div>
+        <div class="panel-card">
+          <div class="metricchips" id="snsMetrics" role="tablist" aria-label="추이 지표"></div>
+          <div class="chartbox" id="snsChart"></div>
+          <div class="chartlegend" id="snsLegend"></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>날짜별 누적 비교</h2>
+          <span class="block-sub">최신순 · 옆으로 넘겨 보세요</span>
+        </div>
+        <div class="tablewrap">
+          <table class="datatable" id="snsTable"></table>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>핵심 인사이트 &amp; 추천 글감</h2>
+          <span class="block-sub" id="snsInsightSub"></span>
+        </div>
+        <div id="snsInsight"></div>
+      </div>
+
+    </section>
+
+    <!-- ── 🎁 기프티콘 현황 ─────────────────────────────── -->
+    <section class="view" id="viewGifti" hidden aria-labelledby="giftiTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">보유 현황 · 만료 임박순</p>
+        <h2 id="giftiTitle">🎁 기프티콘</h2>
+        <p class="hero-sub" id="giftiAsOf">불러오는 중…</p>
+      </div>
+
+      <div class="stat-grid" id="giftiSummary"></div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>보유 목록</h2>
+          <span class="block-sub" id="giftiCountSub"></span>
+        </div>
+        <div class="giftlist" id="giftList"></div>
+      </div>
+
+      <p class="footnote" id="giftiNote"></p>
+
+    </section>
+
+    <!-- ── ✈️ 마일리지·포인트 누적 추이 ─────────────────── -->
+    <section class="view" id="viewPoints" hidden aria-labelledby="pointsTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">잔액 기록 · 확인된 수치만</p>
+        <h2 id="pointsTitle">✈️ 마일리지·포인트</h2>
+        <p class="hero-sub" id="pointsAsOf">불러오는 중…</p>
+      </div>
+
+      <div class="stat-grid" id="pointCards"></div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>잔액 추이</h2>
+          <span class="block-sub">항목을 눌러 바꿔 보세요</span>
+        </div>
+        <div class="panel-card">
+          <div class="metricchips" id="pointMetrics" role="tablist" aria-label="포인트 항목"></div>
+          <div class="chartbox" id="pointChart"></div>
+          <div class="chartlegend" id="pointLegend"></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>날짜별 잔액</h2>
+          <span class="block-sub">최신순 · 옆으로 넘겨 보세요</span>
+        </div>
+        <div class="tablewrap">
+          <table class="datatable" id="pointTable"></table>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>소멸·통합 일정</h2>
+          <span class="block-sub">놓치면 사라지는 것</span>
+        </div>
+        <div class="notelist" id="pointExpiry"></div>
+      </div>
+
+      <p class="footnote" id="pointsNote"></p>
+
+    </section>
+
     <footer class="foot">
       <p>피클이 매일 아침 브리핑 때 자동으로 갱신해요.<br><span id="footStamp"></span></p>
       <div class="foot-links">
@@ -273,6 +402,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=12"></script>
+<script src="js/app.js?v=14"></script>
 </body>
 </html>
