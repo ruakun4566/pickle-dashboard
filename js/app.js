@@ -853,6 +853,19 @@
     return card;
   }
 
+  function niceStep(raw) {
+    if (!(raw > 0)) return 1;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / mag;
+    let step;
+    if (norm <= 1) step = 1;
+    else if (norm <= 2) step = 2;
+    else if (norm <= 2.5) step = 2.5;
+    else if (norm <= 5) step = 5;
+    else step = 10;
+    return step * mag;
+  }
+
   /* ── inline SVG 차트 (외부 라이브러리 없이) ─────────── */
   function drawChart(host, cfg) {
     if (!host) return;
@@ -898,10 +911,11 @@
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", cfg.title || "추이 차트");
 
-    const ticks = 4;
-    for (let t = 0; t <= ticks; t++) {
-      const v = y0 + ((y1 - y0) * t) / ticks;
+    // 가로 기준선은 딱 떨어기는 숫자에만 그린다 (축 범위는 확대해 추세가 보이게)
+    const step = niceStep((y1 - y0) / 4);
+    for (let v = Math.ceil(y0 / step) * step; v <= y1 + 1e-9; v += step) {
       const y = yAt(v);
+      if (y < P.t - 1 || y > P.t + ih + 1) continue;
       const gl = document.createElementNS(NS, "line");
       gl.setAttribute("x1", String(P.l));
       gl.setAttribute("x2", String(W - P.r));
@@ -918,7 +932,6 @@
       tx.textContent = Math.round(v).toLocaleString("ko-KR");
       svg.appendChild(tx);
     }
-
     const everyOther = N > 7;
     labels.forEach((lb, i) => {
       if (!lb) return;
@@ -1066,6 +1079,10 @@
   function renderSns() {
     const hist = snsHistory();
     const asOf = $("#snsAsOf");
+    if (!sub.sns.data) {
+      if (asOf) asOf.textContent = "기록을 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
     if (!hist.length) {
       if (asOf) asOf.textContent = "아직 쌓인 기록이 없어요. 매일 아침 수집이 끝나면 여기에 자동으로 쌓입니다.";
       return;
@@ -1292,7 +1309,7 @@
     const d = sub.gifti.data;
     const asOf = $("#giftiAsOf");
     if (!d || !Array.isArray(d.items)) {
-      if (asOf) asOf.textContent = "자료를 불러오지 못했어요.";
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
       return;
     }
     const s = d.summary || {};
@@ -1383,7 +1400,7 @@
     const d = sub.points.data;
     const asOf = $("#pointsAsOf");
     if (!d) {
-      if (asOf) asOf.textContent = "자료를 불러오지 못했어요.";
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
       return;
     }
     const progs = pointPrograms();
@@ -1553,15 +1570,20 @@
   const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", gifti: "#viewGifti", points: "#viewPoints" };
 
   async function loadSub(name, url) {
-    if (sub[name].loaded) return sub[name].data;
+    if (sub[name].loaded && sub[name].data) return sub[name].data;
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
       if (!res.ok) throw new Error("HTTP " + res.status);
       sub[name].data = await res.json();
+      sub[name].loaded = true;
     } catch (err) {
       sub[name].data = null;
+      sub[name].loaded = false; // 탭을 다시 누르면 재시도
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    sub[name].loaded = true;
     return sub[name].data;
   }
 
@@ -1573,7 +1595,7 @@
 
   async function ensureSub(name) {
     const url = name === "sns" ? SNS_URL : name === "gifti" ? GIFT_URL : POINTS_URL;
-    if (!sub[name].loaded) await loadSub(name, url);
+    if (!sub[name].loaded || !sub[name].data) await loadSub(name, url);
     renderSub(name);
   }
 
