@@ -933,9 +933,10 @@
       svg.appendChild(tx);
     }
     const everyOther = N > 7;
+    const mustLabel = cfg.mustLabel || {};
     labels.forEach((lb, i) => {
       if (!lb) return;
-      if (everyOther && i % 2 === 1 && i !== N - 1) return;
+      if (everyOther && i % 2 === 1 && i !== N - 1 && !mustLabel[i]) return;
       const tx = document.createElementNS(NS, "text");
       tx.setAttribute("x", xAt(i).toFixed(1));
       tx.setAttribute("y", String(H - 8));
@@ -1478,9 +1479,11 @@
       if (values[i] !== null) { lastText = fmtNum(values[i]); break; }
     }
     const series = [{ name: p.label || key, color: "var(--accent)", values, lastText }];
+    const mustLabel = {};
+    values.forEach((v, i) => { if (v !== null && v !== undefined) mustLabel[i] = true; });
     drawChart(host, {
       labels: hist.map((e) => shortDate(e.date)),
-      series, kind: "line", title: (p.label || key) + " 잔액 추이",
+      series, kind: "line", title: (p.label || key) + " 잔액 추이", mustLabel,
     });
     renderLegend(legend, series);
   }
