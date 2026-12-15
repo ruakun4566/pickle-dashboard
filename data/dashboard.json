@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-15T06:53:30+09:00",
-    "generated_date": "2026-12-15",
+    "generated_at": "2026-12-16T06:37:21+09:00",
+    "generated_date": "2026-12-16",
     "owner": "R",
-    "briefing": "오늘은 09:30·14:00 일정 충돌 조율과 네이버페이 5천원권·아시아나 기내면세·갤럽 500P 마감을 챙기셔야 합니다.",
-    "version": 23
+    "briefing": "생일 축하드려요! 보조 구글 계정(ruakun1) 패스키·비번 변경 보안 알림부터 꼭 확인하시고, 오늘 SH 청약·아시아나 마일리지·U+ Npay·장자크 상페 마감 챙기세요. 종일 비 소식이라 우산 필수입니다.",
+    "version": 24
   },
   "schedule": [
     {
@@ -696,6 +696,47 @@
         "계정"
       ],
       "pin": 3
+    },
+    {
+      "id": "ruakun1-security-alert",
+      "title": "보조 구글 계정 보안 이벤트(패스키·비밀번호 변경) 확인",
+      "category": "life",
+      "status": "urgent",
+      "due": "2026-12-16",
+      "summary": "12/15 저녁 Windows 로그인·패스키 추가·비밀번호 변경·계정 복구 6건 발생",
+      "detail": "본인이 직접 진행한 작업이 아니라면 즉시 계정 보안 점검 필요",
+      "tags": [
+        "보안",
+        "구글계정"
+      ],
+      "pin": 1
+    },
+    {
+      "id": "sh-housing-1216",
+      "title": "SH 2차 보증금지원형 장기안심주택 청약 마감",
+      "category": "finance",
+      "status": "urgent",
+      "due": "2026-12-16",
+      "summary": "12/14~12/16 접수 오늘 마감",
+      "detail": "SH 장기안심주택 공고 자격 및 접수 확인",
+      "tags": [
+        "청약",
+        "마감"
+      ],
+      "pin": 1
+    },
+    {
+      "id": "joitel-bill-202612",
+      "title": "조이텔 12월 요금청구서 PDF 확인",
+      "category": "finance",
+      "status": "active",
+      "due": "2026-12-24",
+      "summary": "12/16 새벽 암호 잠김 PDF 도착",
+      "detail": "요금 확인 후 12/24 자동인출 대비",
+      "tags": [
+        "통신",
+        "청구서"
+      ]
     }
   ],
   "automations": [
