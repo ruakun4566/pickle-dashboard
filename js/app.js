@@ -768,20 +768,22 @@
   }
 
   /* =========================================================
-     📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / ✍️ SEO·글감
-     · data/sns-history.json · data/gifticons.json · data/points-history.json · data/seo.json
+     📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / ✍️ SEO·글감 / 📣 메타 광고
+     · data/sns-history.json · data/gifticons.json · data/points-history.json · data/seo.json · data/meta-ads.json
      · dashboard.json 과 분리된 파일이라 update_dashboard.py 가 건드리지 않는다
      ========================================================= */
   const SNS_URL = "data/sns-history.json";
   const GIFT_URL = "data/gifticons.json";
   const POINTS_URL = "data/points-history.json";
   const SEO_URL = "data/seo.json";
+  const META_URL = "data/meta-ads.json";
 
   const sub = {
     sns: { loaded: false, data: null, metric: "blog_total" },
     gifti: { loaded: false, data: null },
     points: { loaded: false, data: null, metric: "koreanair" },
     seo: { loaded: false, data: null },
+    metaads: { loaded: false, data: null },
   };
 
   function fmtNum(n) {
@@ -1640,9 +1642,153 @@
     if (note) note.textContent = d.note || "";
   }
 
+  /* ── 📣 메타 광고 ──────────────────────────────────── */
+  function metaRows(rows) {
+    const dl = el("dl", "meta-rows");
+    (rows || []).forEach((r) => {
+      const row = el("div", "meta-row");
+      row.appendChild(el("dt", null, r.k || ""));
+      const dd = el("dd");
+      if (r.href) {
+        const a = el("a", null, r.v || r.href);
+        a.href = r.href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        dd.appendChild(a);
+      } else {
+        dd.textContent = r.v || "";
+      }
+      row.appendChild(dd);
+      dl.appendChild(row);
+    });
+    return dl;
+  }
+
+  function metaSetupCard(item) {
+    const isCreative = item.kind === "creative";
+    const card = el("article", "meta-card" + (isCreative ? " meta-card--creative" : ""));
+
+    const main = el("div", "meta-card-main");
+    if (isCreative && item.image) {
+      const fig = el("figure", "meta-creative");
+      const link = el("a");
+      link.href = item.image;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      const img = el("img", "meta-creative-img");
+      img.src = item.image;
+      img.alt = item.imageAlt || item.name || "";
+      img.loading = "lazy";
+      link.appendChild(img);
+      fig.appendChild(link);
+      main.appendChild(fig);
+    }
+
+    const body = el("div", "meta-card-body");
+    const head = el("div", "meta-head");
+    head.appendChild(el("span", "meta-kind", item.badge || ""));
+    body.appendChild(head);
+    body.appendChild(el("h3", "meta-name", item.name || ""));
+    if (item.rows && item.rows.length) body.appendChild(metaRows(item.rows));
+    if (item.highlights && item.highlights.length) {
+      const hl = el("div", "meta-highlights");
+      item.highlights.forEach((h) => hl.appendChild(el("span", "meta-hl", "✓ " + h)));
+      body.appendChild(hl);
+    }
+    main.appendChild(body);
+    card.appendChild(main);
+
+    if (item.quote) {
+      const det = el("details", "meta-quote");
+      det.appendChild(el("summary", null, "광고 기본 문구 보기"));
+      det.appendChild(el("p", "meta-quote-text", item.quote));
+      card.appendChild(det);
+    }
+    if (isCreative && item.imagePreview) {
+      const p = el("p", "meta-preview-link");
+      const a = el("a", null, "광고 미리보기 화면 보기 ↗");
+      a.href = item.imagePreview;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      p.appendChild(a);
+      card.appendChild(p);
+    }
+    if (item.note) card.appendChild(el("p", "meta-note", item.note));
+    return card;
+  }
+
+  function metaCheckCard(item) {
+    const card = el("article", "meta-check");
+    const head = el("div", "meta-check-head");
+    head.appendChild(el("span", "meta-check-no", String(item.no || "")));
+    head.appendChild(el("h3", "meta-check-title", item.title || ""));
+    if (item.tag) head.appendChild(el("span", "meta-check-tag", item.tag));
+    card.appendChild(head);
+
+    if (item.body) card.appendChild(el("p", "meta-check-body", item.body));
+
+    if (Array.isArray(item.options) && item.options.length) {
+      const opts = el("ul", "meta-options");
+      item.options.forEach((o) => {
+        const li = el("li", "meta-option");
+        li.appendChild(el("b", "meta-option-key", "(" + (o.key || "") + ")"));
+        li.appendChild(document.createTextNode(o.label || ""));
+        opts.appendChild(li);
+      });
+      card.appendChild(opts);
+    }
+
+    if (item.note) card.appendChild(el("p", "meta-check-note", item.note));
+
+    if (item.link) {
+      const p = el("p", "meta-check-link");
+      const a = el("a", null, (item.linkLabel || item.link) + " ↗");
+      a.href = item.link;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      p.appendChild(a);
+      card.appendChild(p);
+    }
+    return card;
+  }
+
+  function renderMetaAds() {
+    const d = sub.metaads.data;
+    const asOf = $("#metaAdsAsOf");
+    if (!d) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
+    if (asOf) asOf.textContent = d.asOfLabel || d.updatedAt || "";
+
+    const summary = $("#metaAdsSummary");
+    if (summary) {
+      summary.innerHTML = "";
+      (d.summary || []).forEach((cfg) => summary.appendChild(statCard(cfg)));
+    }
+
+    const setupBox = $("#metaSetup");
+    if (setupBox) {
+      setupBox.innerHTML = "";
+      (d.setup || []).forEach((item) => setupBox.appendChild(metaSetupCard(item)));
+    }
+
+    const checkBox = $("#metaChecklist");
+    const checklist = Array.isArray(d.checklist) ? d.checklist : [];
+    if (checkBox) {
+      checkBox.innerHTML = "";
+      checklist.forEach((item) => checkBox.appendChild(metaCheckCard(item)));
+    }
+    const checkSub = $("#metaChecklistSub");
+    if (checkSub) checkSub.textContent = checklist.length ? checklist.length + "건 · 게시 전 확인" : "";
+
+    const note = $("#metaNote");
+    if (note) note.textContent = d.note || "";
+  }
+
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", gifti: "#viewGifti", points: "#viewPoints", seo: "#viewSeo" };
-  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL };
+  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", gifti: "#viewGifti", points: "#viewPoints", seo: "#viewSeo", metaads: "#viewMetaAds" };
+  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, metaads: META_URL };
 
   async function loadSub(name, url) {
     if (sub[name].loaded && sub[name].data) return sub[name].data;
@@ -1667,6 +1813,7 @@
     else if (name === "gifti") renderGifti();
     else if (name === "points") renderPoints();
     else if (name === "seo") renderSeo();
+    else if (name === "metaads") renderMetaAds();
   }
 
   async function ensureSub(name) {

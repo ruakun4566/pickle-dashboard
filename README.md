@@ -18,6 +18,7 @@
 | `data/gifticons.json` | 🎁 기프티콘 보유 현황 (만료 임박순) — 별도 파일 |
 | `data/points-history.json` | ✈️ 마일리지·포인트 **잔액 기록** — 별도 파일 |
 | `data/seo.json` | ✍️ 블로그 SEO **글감·제목·키워드·작성 우선순위** — 별도 파일 |
+| `data/meta-ads.json` | 📣 메타 광고 **세팅 내역·게시 전 확인 목록** — 별도 파일 |
 | `scripts/update_dashboard.py` | 아침 브리핑에서 `dashboard.json` 을 갱신하고 커밋·푸시 |
 | `scripts/sns_snapshot.py` | 날짜별 SNS 스냅샷을 `sns-history.json` 에 누적(같은 날짜는 갱신) |
 | `assets/isometric-room.png` | 아이소메트릭 작업실 일러스트 (현재 화면에서는 미사용) |
@@ -73,7 +74,7 @@ python3 scripts/update_dashboard.py --calendar --push
 
 ## 화면에서 할 수 있는 것
 
-맨 위 전환 버튼으로 **오늘 / 📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트** 네 화면을 오갑니다.
+맨 위 전환 버튼으로 **📋 오늘 / 📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / ✍️ SEO·글감 / 📣 메타 광고** 여섯 화면을 오갑니다.
 
 ### 📋 오늘 (기본)
 - 인사 카드: 오늘 날짜와 한 줄 브리핑, 요약 칩 3개(긴급 · 오늘 일정 · 진행중) — 칩을 누르면 바로 걸러집니다
@@ -118,6 +119,15 @@ python3 scripts/sns_snapshot.py --json /tmp/sns-2026-12-17.json --push
 - 구조: `items[]`(본문 카드, `rank` 오름차순) · `secondary[]`(밀린 소재) · `asOfLabel` · `orderNote` · `note`
 - 각 항목: `rank` · `title`(먼저 **굵게** 표시) · `keywords[]`(제목 **아래**에 `#키워드` 칩) · `blog`/`blogLabel`(bujalabs·tax0story) · `priorityWhy`(왜 이 순위인지) · `format` · `reuse` · `est`
 - 화면은 `rank` 순으로 정렬해 보여 주고, `secondary` 는 4순위부터 이어서 붙입니다(별도 블록).
+
+## 📣 메타 광고 (`data/meta-ads.json`)
+
+- 구조: `summary[]`(진행 상태·광고계정·결제수단·예산 카드) · `setup[]`(캠페인·광고 세트·인스턴트 양식·소재) · `checklist[]`(게시 전 R 님 확인·결정 필요 항목) · `asOfLabel` · `note`
+- `setup[].rows[]`: `{k, v, href?}` — `href` 가 있으면 링크로 표시
+- `kind: "creative"` 인 항목은 `image`(썸네일)·`imagePreview`(미리보기 화면)·`quote`(접어 둔 기본 문구)를 함께 표시
+- `checklist[].options[]`: 선택지(a·b·c·d) 목록, `tag` 는 `결정 필요`·`필수`·`권고` 배지
+- 이미지: `assets/meta-ad-creative.jpg`(광고 소재 원본) · `assets/meta-ad-preview.png`(광고 관리자 미리보기 화면)
+- `dashboard.json` 과 별도 파일이라 매일 아침 `update_dashboard.py` 가 건드리지 않습니다. 세팅이 바뀌면 이 파일만 갱신하면 됩니다.
 - 매일 아침 SNS 스캔(`work/YYYY-MM-DD-sns/summary.md`)의 「추천 글감」을 옮겨 적으면 됩니다.
 
 ## 🔒 비밀번호 잠금 (v2)
