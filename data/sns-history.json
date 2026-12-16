@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "SNS·블로그 누적 추이",
-    "updated_at": "2026-12-16T08:15:00+09:00",
+    "updated_at": "2026-12-17T08:09:53+09:00",
     "schema_version": 1,
     "note": "매일 아침 SNS·블로그 성과 수집 결과를 날짜별 스냅샷으로 누적한다. 값이 확인되지 않은 항목은 null (추정 금지). dashboard.json 과 별도 파일이라 update_dashboard.py 가 dashboard.json 을 덮어써도 이 기록은 유지된다.",
     "channels": {
@@ -25,17 +25,40 @@
     {
       "date": "2026-12-11",
       "as_of": "2026-12-11 08:07",
-      "bujalabs": { "visitors_total": 109905, "visitors_today": 72, "neighbors": 4297, "new_posts": null },
-      "tax0story": { "visitors_total": 23382, "visitors_today": 29, "neighbors": 4672, "new_posts": 0 },
+      "bujalabs": {
+        "visitors_total": 109905,
+        "visitors_today": 72,
+        "neighbors": 4297,
+        "new_posts": null
+      },
+      "tax0story": {
+        "visitors_total": 23382,
+        "visitors_today": 29,
+        "neighbors": 4672,
+        "new_posts": 0
+      },
       "threads_ddpartners": {
         "followers": 122,
         "recent_views_text": null,
         "top_post_likes": 8,
         "top_post_note": "IBK·KDB 합병 글 — 좋아요 8 · 리포스트 1 (이번 주 최고 반응)"
       },
-      "threads_bujalab": { "followers": 1028, "recent_views": null, "net_followers_30d": null, "note": "다락손라십 글 2건 중복 게시" },
-      "instagram": { "bujalab_followers": null, "ddpartners_followers": null, "note": "로그인 벽 8일째 — 미확인" },
-      "youtube": { "total_views": 3812, "video_count": null, "new_uploads": 0 },
+      "threads_bujalab": {
+        "followers": 1028,
+        "recent_views": null,
+        "net_followers_30d": null,
+        "note": "다락손라십 글 2건 중복 게시"
+      },
+      "instagram": {
+        "bujalab_followers": null,
+        "ddpartners_followers": null,
+        "note": "로그인 벽 8일째 — 미확인"
+      },
+      "youtube": {
+        "total_views": 3812,
+        "video_count": null,
+        "new_uploads": 0
+      },
       "highlights": "bujalabs 누적 109,905·이웃 4,297, tax0story 3일 연속 발행 공백. 스레드 @your_ddpartners의 IBK·KDB 합병 글이 좋아요 8로 이번 주 최고 반응.",
       "recommended_topics": null,
       "recommended_note": null,
@@ -44,17 +67,40 @@
     {
       "date": "2026-12-12",
       "as_of": "2026-12-12 08:10",
-      "bujalabs": { "visitors_total": 109963, "visitors_today": null, "neighbors": 4300, "new_posts": 2 },
-      "tax0story": { "visitors_total": 23415, "visitors_today": null, "neighbors": 4674, "new_posts": 1 },
+      "bujalabs": {
+        "visitors_total": 109963,
+        "visitors_today": null,
+        "neighbors": 4300,
+        "new_posts": 2
+      },
+      "tax0story": {
+        "visitors_total": 23415,
+        "visitors_today": null,
+        "neighbors": 4674,
+        "new_posts": 1
+      },
       "threads_ddpartners": {
         "followers": 121,
         "recent_views_text": null,
         "top_post_likes": 9,
         "top_post_note": "IBK·KDB 합병 글 조회 1.9천 · 좋아요 9 (최고) / 카디프 인수 글 565회"
       },
-      "threads_bujalab": { "followers": 1028, "recent_views": null, "net_followers_30d": null, "note": "같은 카디프 글 조회 5회 · 췌장암 글 2회 중복" },
-      "instagram": { "bujalab_followers": 1915, "ddpartners_followers": 219, "note": "비로그인으로 처음 확인" },
-      "youtube": { "total_views": 3812, "video_count": null, "new_uploads": 0 },
+      "threads_bujalab": {
+        "followers": 1028,
+        "recent_views": null,
+        "net_followers_30d": null,
+        "note": "같은 카디프 글 조회 5회 · 췌장암 글 2회 중복"
+      },
+      "instagram": {
+        "bujalab_followers": 1915,
+        "ddpartners_followers": 219,
+        "note": "비로그인으로 처음 확인"
+      },
+      "youtube": {
+        "total_views": 3812,
+        "video_count": null,
+        "new_uploads": 0
+      },
       "highlights": "tax0story가 3일 공백을 깨고 「처브 배당형 달러 저축보험」 발행(공감 8·댓글 1), bujalabs는 12-11 2건 발행. 같은 카디프 글이 @your_ddpartners 565회 vs @buja.lab 5회로 도달 격차.",
       "recommended_topics": null,
       "recommended_note": null,
@@ -63,17 +109,40 @@
     {
       "date": "2026-12-13",
       "as_of": "2026-12-13 08:08",
-      "bujalabs": { "visitors_total": 110015, "visitors_today": 12, "neighbors": 4307, "new_posts": 2 },
-      "tax0story": { "visitors_total": 23498, "visitors_today": 39, "neighbors": 4676, "new_posts": 1 },
+      "bujalabs": {
+        "visitors_total": 110015,
+        "visitors_today": 12,
+        "neighbors": 4307,
+        "new_posts": 2
+      },
+      "tax0story": {
+        "visitors_total": 23498,
+        "visitors_today": 39,
+        "neighbors": 4676,
+        "new_posts": 1
+      },
       "threads_ddpartners": {
         "followers": 120,
         "recent_views_text": "14만회",
         "top_post_likes": null,
         "top_post_note": "개별 글 반응은 이날 미확인 (최근 조회수 14만 회 유지)"
       },
-      "threads_bujalab": { "followers": 1027, "recent_views": 3596, "net_followers_30d": null, "note": "최근 30일 조회 3,596회 · 샵풀무원 글 조회 14회" },
-      "instagram": { "bujalab_followers": null, "ddpartners_followers": null, "note": "로그인 벽 9일째 — 미확인" },
-      "youtube": { "total_views": 3866, "video_count": 26, "new_uploads": 0 },
+      "threads_bujalab": {
+        "followers": 1027,
+        "recent_views": 3596,
+        "net_followers_30d": null,
+        "note": "최근 30일 조회 3,596회 · 샵풀무원 글 조회 14회"
+      },
+      "instagram": {
+        "bujalab_followers": null,
+        "ddpartners_followers": null,
+        "note": "로그인 벽 9일째 — 미확인"
+      },
+      "youtube": {
+        "total_views": 3866,
+        "video_count": 26,
+        "new_uploads": 0
+      },
       "highlights": "tax0story 누적 23,498(+83)·이웃 +2로 이틀 연속 두 자릿수 성장, bujalabs 누적 110,015(+52)·이웃 +7. 유튜브 총조회 3,866(+54).",
       "recommended_topics": null,
       "recommended_note": null,
@@ -82,17 +151,40 @@
     {
       "date": "2026-12-14",
       "as_of": "2026-12-14 08:05",
-      "bujalabs": { "visitors_total": 110051, "visitors_today": 10, "neighbors": 4309, "new_posts": 1 },
-      "tax0story": { "visitors_total": 23535, "visitors_today": 5, "neighbors": 4676, "new_posts": 0 },
+      "bujalabs": {
+        "visitors_total": 110051,
+        "visitors_today": 10,
+        "neighbors": 4309,
+        "new_posts": 1
+      },
+      "tax0story": {
+        "visitors_total": 23535,
+        "visitors_today": 5,
+        "neighbors": 4676,
+        "new_posts": 0
+      },
       "threads_ddpartners": {
         "followers": 125,
         "recent_views_text": "14만회",
         "top_post_likes": 62,
         "top_post_note": "원베일리 매물 글 — 좋아요 62·답글 6·리포스트 1·공유 1 (전 채널 최고) / 해킹 안내 7"
       },
-      "threads_bujalab": { "followers": 1026, "recent_views": 3622, "net_followers_30d": -5, "note": "30일 조회 3,636·조회한 사람 2,435·반응 43" },
-      "instagram": { "bujalab_followers": null, "ddpartners_followers": null, "note": "로그인 리다이렉트 — 미확인" },
-      "youtube": { "total_views": 3875, "video_count": 28, "new_uploads": 2 },
+      "threads_bujalab": {
+        "followers": 1026,
+        "recent_views": 3622,
+        "net_followers_30d": -5,
+        "note": "30일 조회 3,636·조회한 사람 2,435·반응 43"
+      },
+      "instagram": {
+        "bujalab_followers": null,
+        "ddpartners_followers": null,
+        "note": "로그인 리다이렉트 — 미확인"
+      },
+      "youtube": {
+        "total_views": 3875,
+        "video_count": 28,
+        "new_uploads": 2
+      },
       "highlights": "유튜브에 쇼츠 2편 업로드(12-13 20:20)로 동영상 28개·총조회 3,875. 스레드 @your_ddpartners 120→125(+5), @buja.lab은 1,026(-1).",
       "recommended_topics": null,
       "recommended_note": null,
@@ -101,17 +193,40 @@
     {
       "date": "2026-12-15",
       "as_of": "2026-12-15 08:05",
-      "bujalabs": { "visitors_total": 110100, "visitors_today": 6, "neighbors": 4311, "new_posts": 0 },
-      "tax0story": { "visitors_total": 23573, "visitors_today": 10, "neighbors": 4680, "new_posts": 0 },
+      "bujalabs": {
+        "visitors_total": 110100,
+        "visitors_today": 6,
+        "neighbors": 4311,
+        "new_posts": 0
+      },
+      "tax0story": {
+        "visitors_total": 23573,
+        "visitors_today": 10,
+        "neighbors": 4680,
+        "new_posts": 0
+      },
       "threads_ddpartners": {
         "followers": 127,
         "recent_views_text": "16만회",
         "top_post_likes": 62,
         "top_post_note": "원베일리 매물 62 유지 (전 채널 최고) / 해킹 안내 7·리포스트 2"
       },
-      "threads_bujalab": { "followers": 1025, "recent_views": 3661, "net_followers_30d": null, "note": "최근 30일 조회 3,661(+39)" },
-      "instagram": { "bujalab_followers": 1915, "ddpartners_followers": 221, "note": "비로그인으로 확인 (이번 회차 처음 수치 확보)" },
-      "youtube": { "total_views": 4040, "video_count": 28, "new_uploads": 0 },
+      "threads_bujalab": {
+        "followers": 1025,
+        "recent_views": 3661,
+        "net_followers_30d": null,
+        "note": "최근 30일 조회 3,661(+39)"
+      },
+      "instagram": {
+        "bujalab_followers": 1915,
+        "ddpartners_followers": 221,
+        "note": "비로그인으로 확인 (이번 회차 처음 수치 확보)"
+      },
+      "youtube": {
+        "total_views": 4040,
+        "video_count": 28,
+        "new_uploads": 0
+      },
       "highlights": "인스타 확인 재개 — buja.lab 1,915·your_ddpartners 221. 유튜브 총조회 4,040(+165)로 급증, 스레드 @your_ddpartners 127(+2)·조회 16만.",
       "recommended_topics": null,
       "recommended_note": null,
@@ -120,17 +235,40 @@
     {
       "date": "2026-12-16",
       "as_of": "2026-12-16 08:15",
-      "bujalabs": { "visitors_total": 110147, "visitors_today": 5, "neighbors": 4313, "new_posts": 1 },
-      "tax0story": { "visitors_total": 23615, "visitors_today": 10, "neighbors": 4682, "new_posts": 0 },
+      "bujalabs": {
+        "visitors_total": 110147,
+        "visitors_today": 5,
+        "neighbors": 4313,
+        "new_posts": 1
+      },
+      "tax0story": {
+        "visitors_total": 23615,
+        "visitors_today": 10,
+        "neighbors": 4682,
+        "new_posts": 0
+      },
       "threads_ddpartners": {
         "followers": 129,
         "recent_views_text": "17만회",
         "top_post_likes": 144,
         "top_post_note": "원베일리 매물 글 — 좋아요 144(+82)·조회 2.8만·답글 17 (채널 역대 최고) / 88세 할머니 40 · 해킹 7"
       },
-      "threads_bujalab": { "followers": 1027, "recent_views": 3678, "net_followers_30d": -7, "note": "조회한 사람 2,463·반응 43 · 신규 글 조회 7회" },
-      "instagram": { "bujalab_followers": null, "ddpartners_followers": null, "note": "로그인 벽 — 이번 회차 미확인 (마지막 확인 12-15: 1,915 / 221)" },
-      "youtube": { "total_views": 4043, "video_count": 28, "new_uploads": 0 },
+      "threads_bujalab": {
+        "followers": 1027,
+        "recent_views": 3678,
+        "net_followers_30d": -7,
+        "note": "조회한 사람 2,463·반응 43 · 신규 글 조회 7회"
+      },
+      "instagram": {
+        "bujalab_followers": null,
+        "ddpartners_followers": null,
+        "note": "로그인 벽 — 이번 회차 미확인 (마지막 확인 12-15: 1,915 / 221)"
+      },
+      "youtube": {
+        "total_views": 4043,
+        "video_count": 28,
+        "new_uploads": 0
+      },
       "highlights": "원베일리 매물 글이 좋아요 144(+82)·조회 2.8만으로 역대 최고. 같은 소재가 @buja.lab에서는 조회 7회 — 팔로워 수와 실제 도달이 분리됐고 30일 순 팔로워도 -7. tax0story는 3일째 신규 0건, 유튜브도 2일째 정지.",
       "recommended_topics": [
         {
@@ -154,6 +292,67 @@
       ],
       "recommended_note": "보조(밀린 소재): 88세 할머니 글(조회 3.8천·좋아요 40) → 「노인 빈곤과 간병보험」 연결 / 해킹 글(1.7천) → 「내보험찾아줌으로 유출 확인 3단계」 카드뉴스",
       "source": "work/2026-12-16-sns/summary.md (12-16 08:15 기준)"
+    },
+    {
+      "date": "2026-12-17",
+      "as_of": "2026-12-17 08:05",
+      "bujalabs": {
+        "visitors_total": 110229,
+        "visitors_today": 17,
+        "neighbors": 4320,
+        "new_posts": 2
+      },
+      "tax0story": {
+        "visitors_total": 23633,
+        "visitors_today": 4,
+        "neighbors": 4680,
+        "new_posts": 0
+      },
+      "threads_ddpartners": {
+        "followers": 129,
+        "recent_views_text": "18만회",
+        "top_post_likes": 144,
+        "top_post_note": "원베일리 매물 글 — 좋아요 144·조회 2.8만·답글 17 (전일과 동일, 성장 멈춤) / 88세 할머니 40 · 해킹 7 · 보험설명서 2(조회 176)"
+      },
+      "threads_bujalab": {
+        "followers": 1025,
+        "recent_views": 3703,
+        "net_followers_30d": -7,
+        "note": "30일 조회 3,660·조회한 사람 2,482·반응 43 · 최신 글(보험설명서) 조회 8회"
+      },
+      "instagram": {
+        "bujalab_followers": null,
+        "ddpartners_followers": null,
+        "note": "로그인 벽 3일째 — 미확인 (마지막 확인 12-15: 1,915 / 221)"
+      },
+      "youtube": {
+        "total_views": 4046,
+        "video_count": 28,
+        "new_uploads": 0
+      },
+      "highlights": "bujalabs가 24시간 내 2건 발행(퇴직연금 542조·보험 상품설명서)으로 리듬 회복, 누적 110,229(+82)·이웃 4,320(+7). tax0story는 4일째 신규 0건·이웃 4,680(-2). 스레드 원베일리 글은 조회 2.8만·좋아요 144에서 정체, @your_ddpartners 최근 조회 18만회·@buja.lab 팔로워 1,025(-2). 유튜브 총조회 4,046(+3), 3일째 신규 업로드 0.",
+      "recommended_topics": [
+        {
+          "title": "연말 IRP·DC 세액공제 한도, 실물이전으로 옮길 때 확인할 것",
+          "channel": "bujalabs 후속 + 스레드 카드",
+          "why": "12-16 「퇴직연금 적립금 542조 돌파, 연말 DC와 IRP 실물이전 세액공제 한도」가 발행 20시간 만에 댓글 3 — 최근 bujalabs 글 중 반응이 가장 빠름",
+          "format": "블로그는 세액공제 한도·실물이전 절차 표, 스레드는 「연말 남은 2주, IRP로 옮겨야 하는 사람 3줄 체크」 카드"
+        },
+        {
+          "title": "보험설명서 첫 장 의무화(2027.4) — 내 보험료·해약환급금 3초에 확인하는 법",
+          "channel": "유튜브 쇼츠 1편 + 스레드 카드",
+          "why": "bujalabs가 12-17 03:30 같은 소재 블로그를 발행했고, 스레드 your_ddpartners 글도 조회 176(+16)으로 최근 글 중 도달이 나옴",
+          "format": "쇼츠 15초 훅(\"가입 후 받은 설명서, 첫 장만 보세요\") + 고정댓글에 블로그 링크, 스레드는 3줄 요약 카드"
+        },
+        {
+          "title": "반포 원베일리 1003건, 내 집이면 보유세·양도세 얼마?",
+          "channel": "bujalabs 계산형 (전일 추천 유지)",
+          "why": "원베일리 글이 조회 2.8만·좋아요 144로 여전히 전 채널 최고 — 다만 2일째 수치가 멈춰 계산형 후속이 필요",
+          "format": "지역·평형별 보유세/양도세 계산 표, 스레드는 「매물 1003건 → 3줄 요약 + 질문」 카드 1장"
+        }
+      ],
+      "recommended_note": "보조(밀린 소재): 처브 복리 7% 댓글 8(+1) → 「복리 7%는 확정인가 — 환율·중도해지·세금 3대 변수」 tax0story(4일 공백 메우기) / 88세 할머니 글(3.8천·40) → 「노인 빈곤과 간병보험」 연결",
+      "source": "work/2026-12-17-sns/summary.md"
     }
   ]
 }
