@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-09T10:20:00+09:00",
-  "asOfLabel": "2026-12-09 10:20 주간 전수 점검 기준",
+  "updatedAt": "2026-12-16T10:25:00+09:00",
+  "asOfLabel": "2026-12-16 10:25 주간 전수 점검 기준",
   "summary": {
     "totalCount": 25,
     "totalValueApprox": 156100,
@@ -8,12 +8,13 @@
     "kakaoValue": 76100,
     "teraboxCount": 8,
     "teraboxValue": 80000,
-    "kakaoStatusNote": "카카오 선물함은 4주 연속 조회가 막혀 있습니다(gift.kakao.com → accounts.kakao.com 로그인 리다이렉트). 17건은 2026-11-11 전수 조사 확정분이라 실제 사용·잔액 변동은 미확인입니다.",
+    "kakaoStatusNote": "카카오 선물함은 5주 연속 조회가 막혀 있습니다(gift.kakao.com → accounts.kakao.com 로그인 리다이렉트). 17건은 2026-11-11 전수 조사 확정분이라 실제 사용·잔액 변동은 미확인입니다.",
     "expiredCount": 1,
     "expiredValueApprox": 5000,
     "usableCount": 24,
     "usableValueApprox": 151100,
-    "valueNote": "우지커피 ICE 아메리카노는 가액 미표기라 합계에서 제외했습니다. 2026-12-15에 마감된 네이버페이 포인트 5천원은 사용·전환 여부가 확인되지 않아 '만료'로 표시합니다."
+    "valueNote": "우지커피 ICE 아메리카노는 가액 미표기라 합계에서 제외했습니다. 2026-12-15에 마감된 네이버페이 포인트 5천원은 사용·전환 여부가 확인되지 않아 \"만료(사용 미확인)\"로 표시합니다.",
+    "teraboxNote": "2026-12-16 테라박스 전수 점검: 12-09 이후 신규 업로드 12건 판독 결과 신규 기프티콘 0건(사용량 85.2GB/1024GB). 유효기간 임박 3건: 메가 잔액 1,000원(12-17), 이마트 1만원(12-18), 메가 HOT 2잔×2(12-23)."
   },
   "items": [
     {
@@ -211,7 +212,7 @@
       "value": 5000,
       "expiresAt": "2026-12-15",
       "barcodeOrOrder": "GSMO …9770",
-      "note": "GS&쿠폰 · 12-08 09:54 문자 수신 · 12-15 마감 — 사용·전환 여부 미확인",
+      "note": "GS&쿠폰 · 12-08 09:54 문자 수신 · 12-15 마감 — 사용·전환 여부 미확인(만료)",
       "status": "expired"
     },
     {
@@ -222,7 +223,7 @@
       "value": 10000,
       "expiresAt": "2026-12-18",
       "barcodeOrOrder": "7089-1944-…4850",
-      "note": "GS&쿠폰 · 이마트 상품권샵 KIOSK 교환",
+      "note": "GS&쿠폰 · 이마트 상품권샵 KIOSK 교환 · 12-13 휴대폰에 재다운로드됨",
       "status": "available"
     },
     {
