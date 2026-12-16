@@ -17,6 +17,7 @@
 | `data/sns-history.json` | 📊 SNS·블로그 **누적 기록** (날짜별 스냅샷) — dashboard.json 과 별도라 덮어써도 유지 |
 | `data/gifticons.json` | 🎁 기프티콘 보유 현황 (만료 임박순) — 별도 파일 |
 | `data/points-history.json` | ✈️ 마일리지·포인트 **잔액 기록** — 별도 파일 |
+| `data/seo.json` | ✍️ 블로그 SEO **글감·제목·키워드·작성 우선순위** — 별도 파일 |
 | `scripts/update_dashboard.py` | 아침 브리핑에서 `dashboard.json` 을 갱신하고 커밋·푸시 |
 | `scripts/sns_snapshot.py` | 날짜별 SNS 스냅샷을 `sns-history.json` 에 누적(같은 날짜는 갱신) |
 | `assets/isometric-room.png` | 아이소메트릭 작업실 일러스트 (현재 화면에서는 미사용) |
@@ -110,20 +111,27 @@ python3 scripts/sns_snapshot.py --json /tmp/sns-2026-12-17.json --push
 - 파일 구조: `meta` + `history[]`(날짜 오름차순). 각 항목의 `bujalabs` / `tax0story` / `threads_ddpartners` / `threads_bujalab` / `instagram` / `youtube` / `highlights` / `recommended_topics`
 - 형식 예시는 `scripts/sns_snapshot.py` 상단 주석에 있습니다.
 - **확인하지 못한 값은 `null`** 로 둡니다(추정 금지). 인스타는 로그인 벽에 막힌 회차가 있어, 최신 회차가 null이면 화면이 마지막 확인치와 그 날짜를 함께 보여줍니다.
-- `data/dashboard.json` 은 `update_dashboard.py` 가 매일 새로 쓰지만, 위 3개 파일(`sns-history.json`·`gifticons.json`·`points-history.json`)은 **손대지 않습니다.**
+- `data/dashboard.json` 은 `update_dashboard.py` 가 매일 새로 쓰지만, 위 4개 파일(`sns-history.json`·`gifticons.json`·`points-history.json`·`seo.json`)은 **손대지 않습니다.**
 
-## 🔒 비밀번호 잠금
+## ✍️ SEO · 글감 (`data/seo.json`)
+
+- 구조: `items[]`(본문 카드, `rank` 오름차순) · `secondary[]`(밀린 소재) · `asOfLabel` · `orderNote` · `note`
+- 각 항목: `rank` · `title`(먼저 **굵게** 표시) · `keywords[]`(제목 **아래**에 `#키워드` 칩) · `blog`/`blogLabel`(bujalabs·tax0story) · `priorityWhy`(왜 이 순위인지) · `format` · `reuse` · `est`
+- 화면은 `rank` 순으로 정렬해 보여 주고, `secondary` 는 4순위부터 이어서 붙입니다(별도 블록).
+- 매일 아침 SNS 스캔(`work/YYYY-MM-DD-sns/summary.md`)의 「추천 글감」을 옮겨 적으면 됩니다.
+
+## 🔒 비밀번호 잠금 (v2)
 
 정적 페이지라서 **URL을 아는 사람은 파일을 내려받을 수 있습니다.** 이 잠금 화면은 같은 화면을 열었을 때의 1차 잠금 장치이고, 진짜 보호는 저장소·배포를 비공개로 두는 것입니다.
 
-- 처음 열면 「비밀번호 설정」 화면 → 4자 이상 입력 후 `설정하고 열기`
-- 다음부터는 「비밀번호를 입력하세요」 화면 → 통과하면 대시보드
-- 우상단 🔒 → ① 비밀번호 변경 ② 지금 바로 잠그기 ③ 비밀번호 초기화
-- 비밀번호는 평문으로 저장하지 않고 **솔트 + SHA-256 해시**(Web Crypto)로만 저장합니다. `file://` 처럼 Web Crypto가 없는 환경에서는 내장 대체 해시로 동작합니다.
+- **비밀번호는 `1112` 하나로 통일**되어 있습니다(피클 데일리 · 하루연금 · 든든파트너스 전산 공통). 처음 여는 기기에서도 반드시 입력해야 열립니다.
+- 비밀번호는 코드에 **솔트 + SHA-256 해시**로만 두고 평문은 두지 않습니다. `file://` 처럼 Web Crypto가 없는 환경에서는 내장 대체 해시로 비교합니다.
 - 「이 브라우저에서는 다시 묻지 않기」를 켜면 그 브라우저에 한해 자동으로 열립니다(끄면 탭을 닫을 때 다시 잠김).
-- 비밀번호를 잊으면 브라우저 설정에서 이 사이트의 저장 데이터를 지우면 초기화됩니다(완료 표시도 함께 지워짐).
+- 우상단 🔒 → ① 지금 바로 잠그기 ② 비밀번호 안내(확인 후 표시)
+- 로그인 화면 **`비밀번호를 잊으셨나요? · 본인확인`** → 생년월일 6자리 + 휴대폰 번호 뒷자리 4자리를 입력하면 등록된 해시와 대조해 본인확인 후 비밀번호를 알려 줍니다. 입력값은 저장하지 않습니다.
+- 연속으로 틀리면 대기 시간이 늘어납니다(5회부터 60초 → 최대 900초).
+- 세션 키를 v2로 올렸기 때문에(`pickle-daily-session-v2`·`pickle-daily-keep-v2`) 예전 자동 로그인은 한 번 무효화됩니다.
 - 검색엔진 색인 차단: `<meta name="robots" content="noindex, nofollow">`
-- Blob/로컬 저장은 브라우저마다 따로라서, 다른 기기에서 처음 열면 그 기기에서 비밀번호를 새로 정합니다.
 
 ## 직접 고치고 올리기
 
