@@ -10,9 +10,21 @@
   const DATA_URL = "data/dashboard.json";
   const DONE_KEY = "pickle-daily-done-v1";
   const THEME_KEY = "pickle-daily-theme";
-  const LOCK_KEY = "pickle-daily-lock-v1";     // {v,salt,hash,updatedAt}
-  const KEEP_KEY = "pickle-daily-keep-v1";     // 이 브라우저 자동 잠금 해제
-  const SESSION_KEY = "pickle-daily-session-v1"; // 이 탭 세션
+  const KEEP_KEY = "pickle-daily-keep-v2";       // 이 브라우저 자동 잠금 해제 (v2)
+  const SESSION_KEY = "pickle-daily-session-v2"; // 이 탭 세션 (v2)
+  const FAIL_KEY = "pickle-daily-fail-v2";       // 연속 실패 횟수·대기
+  const LEGACY_KEYS = ["pickle-daily-lock-v1", "pickle-daily-keep-v1", "pickle-daily-session-v1"];
+  const PW_SALT = "pickle-daily-lock-2";
+  // 비밀번호·본인확인 값은 SHA-256 해시로만 코드에 둡니다 (평문 개인정보 없음)
+  const PW_HASH = {
+    sha256: "sha256:81a80714320a404c31cb93c654e022e05b95230f6be828349d4187062a613a46",
+    fallback: "fallback:af4c08e5c2d024d7",
+  };
+  const RECOVER_HASH = {
+    bd: { sha256: "sha256:edff26acbea27e47eb7017b3731b9dad096e52f882af4179875821efd38e4367", fallback: "fallback:c4197b442ac2f392" },
+    ph: { sha256: "sha256:15cdb9a45e05e3f0b4dcabf28a72d3d3ba5e75ddd25007d54e855a0abd041b51", fallback: "fallback:40e716558175bde5" },
+  };
+  const PASSWORD_TEXT = "1112";
 
   const CAT_LABEL = {
     today: "오늘 일정",
@@ -32,7 +44,6 @@
     done: loadDone(),
     open: new Set(),
     unlocked: false,
-    lockRec: null,
   };
 
   const $ = (s) => document.querySelector(s);
@@ -79,19 +90,6 @@
   function hex(bytes) {
     return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
   }
-  function randomSalt() {
-    try {
-      if (window.crypto && window.crypto.getRandomValues) {
-        const a = new Uint8Array(16);
-        window.crypto.getRandomValues(a);
-        return hex(a);
-      }
-    } catch (e) { /* ignore */ }
-    let s = "";
-    for (let i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16);
-    return s;
-  }
-
   // file:// 이나 비보안 컨텍스트(crypto.subtle 없음)에서 쓰는 대체 해시
   function fallbackHash(str) {
     let h1 = 0x811c9dc5;
@@ -104,8 +102,8 @@
     return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
   }
 
-  async function hashPassword(password, salt) {
-    const input = salt + ":" + password;
+  async function hashValue(value, tag) {
+    const input = PW_SALT + ":" + (tag ? tag + ":" : "") + value;
     if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
       try {
         const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
@@ -114,28 +112,14 @@
     }
     return "fallback:" + fallbackHash(input);
   }
-
-  async function verifyPassword(password, rec) {
-    if (!rec || !rec.salt || !rec.hash) return false;
-    const h = await hashPassword(password, rec.salt);
-    return h === rec.hash;
+  async function matches(value, tag, pair) {
+    const h = await hashValue(value, tag);
+    return h === pair.sha256 || h === pair.fallback;
   }
 
   /* ── 잠금 상태 ────────────────────────────────────── */
-  function loadLock() {
-    const rec = readJSON(localStorage, LOCK_KEY);
-    return rec && rec.hash && rec.salt ? rec : null;
-  }
-  function saveLock(rec) {
-    return writeJSON(localStorage, LOCK_KEY, rec);
-  }
-  function clearLock() {
-    removeKey(localStorage, LOCK_KEY);
-    clearUnlock();
-  }
-
-  function saveUnlock(rec, keep) {
-    const marker = { h: rec.hash, t: Date.now() };
+  function saveUnlock(keep) {
+    const marker = { v: 2, t: Date.now() };
     writeJSON(sessionStorage, SESSION_KEY, marker);
     if (keep) writeJSON(localStorage, KEEP_KEY, marker);
     else removeKey(localStorage, KEEP_KEY);
@@ -144,17 +128,44 @@
     removeKey(sessionStorage, SESSION_KEY);
     removeKey(localStorage, KEEP_KEY);
   }
-  function isUnlocked(rec) {
-    if (!rec) return false;
+  function isUnlocked() {
     const s = readJSON(sessionStorage, SESSION_KEY);
-    if (s && s.h === rec.hash) return true;
+    if (s && s.v === 2) return true;
     const k = readJSON(localStorage, KEEP_KEY);
-    if (k && k.h === rec.hash) {
-      writeJSON(sessionStorage, SESSION_KEY, { h: rec.hash, t: Date.now() });
+    if (k && k.v === 2) {
+      writeJSON(sessionStorage, SESSION_KEY, { v: 2, t: Date.now() });
       return true;
     }
     return false;
   }
+  function clearLegacyKeys() {
+    LEGACY_KEYS.forEach((key) => {
+      removeKey(localStorage, key);
+      removeKey(sessionStorage, key);
+    });
+  }
+
+  /* ── 시도 제한 (무차별 대입 늦추기) ────────────────── */
+  const FAIL_WAIT = [0, 0, 0, 0, 0, 60, 120, 300, 600, 900];
+  function failRec() {
+    const rec = readJSON(localStorage, FAIL_KEY);
+    return rec && typeof rec.n === "number" ? rec : { n: 0, until: 0 };
+  }
+  function waitSeconds() {
+    const rec = failRec();
+    if (!rec.until) return 0;
+    const left = Math.ceil((rec.until - Date.now()) / 1000);
+    return left > 0 ? left : 0;
+  }
+  function bumpFail() {
+    const rec = failRec();
+    rec.n += 1;
+    const wait = FAIL_WAIT[Math.min(rec.n, FAIL_WAIT.length - 1)] || 0;
+    if (wait) rec.until = Date.now() + wait * 1000;
+    writeJSON(localStorage, FAIL_KEY, rec);
+    return wait;
+  }
+  function clearFail() { removeKey(localStorage, FAIL_KEY); }
 
   /* ── 날짜 도우미 ──────────────────────────────────── */
   function startOfDay(d) {
@@ -243,37 +254,32 @@
   }
 
   /* ── 잠금 화면 ────────────────────────────────────── */
-  function setLockMode(mode) {
-    // mode: 'setup' | 'unlock'
-    const setup = mode === "setup";
-    $("#lockTitle").textContent = setup
-      ? "🔒 비공개 대시보드 · 비밀번호 설정"
-      : "🔒 비밀번호를 입력하세요";
-    $("#lockSub").textContent = setup
-      ? "R 님만 보는 화면이에요. 처음 한 번, 쓸 비밀번호를 정해 주세요."
-      : "R 님 전용 피클 데일리예요. 설정한 비밀번호를 입력해 주세요.";
-    $("#pwWrap").hidden = false;
-    $("#pwConfirmWrap").hidden = !setup;
-    $("#keepWrap").hidden = false;
-    $("#lockSubmit").textContent = setup ? "설정하고 열기" : "열기";
-    $("#forgotBtn").hidden = setup;
-    $("#forgotHelp").hidden = true;
-    $("#lockError").hidden = true;
-    $("#pwInput").value = "";
-    $("#pwConfirm").value = "";
-    $("#pwInput").placeholder = setup ? "4자 이상" : "비밀번호";
-    $("#pwInput").setAttribute("autocomplete", setup ? "new-password" : "current-password");
-    $("#lockScreen").dataset.mode = mode;
-  }
+  const LOCK_TITLE = "🔒 비밀번호를 입력하세요";
+  const LOCK_SUB = "R 님 전용 피클 데일리예요. 비밀번호를 입력하면 열려요.";
 
-  function showLock(mode) {
+  function showLock() {
     state.unlocked = false;
     clearUnlock();
     document.body.style.overflow = "hidden";
     $("#app").hidden = true;
-    $("#lockScreen").hidden = false;
-    $("#lockScreen").classList.add("is-visible");
-    setLockMode(mode);
+    const box = $("#lockScreen");
+    box.hidden = false;
+    box.classList.add("is-visible");
+    $("#lockTitle").textContent = LOCK_TITLE;
+    $("#lockSub").textContent = LOCK_SUB;
+    $("#lockForm").hidden = false;
+    $("#recoverForm").hidden = true;
+    $("#recoverResult").hidden = true;
+    $("#lockError").hidden = true;
+    $("#recError").hidden = true;
+    $("#lockError").textContent = "";
+    $("#recError").textContent = "";
+    $("#pwInput").value = "";
+    $("#pwInput").placeholder = "비밀번호 4자리";
+    $("#pwInput").setAttribute("autocomplete", "current-password");
+    $("#keepSession").checked = false;
+    $("#recBd").value = "";
+    $("#recPh").value = "";
     closeAllModals();
     setTimeout(() => $("#pwInput").focus({ preventScroll: true }), 120);
   }
@@ -284,46 +290,78 @@
     box.hidden = false;
   }
 
+  function recoverError(msg) {
+    const box = $("#recError");
+    box.textContent = msg;
+    box.hidden = false;
+  }
+
+  function showRecover() {
+    $("#lockForm").hidden = true;
+    $("#recoverResult").hidden = true;
+    $("#recoverForm").hidden = false;
+    $("#recError").hidden = true;
+    $("#recError").textContent = "";
+    $("#recBd").value = "";
+    $("#recPh").value = "";
+    setTimeout(() => $("#recBd").focus({ preventScroll: true }), 80);
+  }
+
+  function showRecovered() {
+    $("#recoverForm").hidden = true;
+    $("#recoverResult").hidden = false;
+    $("#recoverPw").textContent = PASSWORD_TEXT;
+  }
+
+  function digits(value) {
+    return String(value || "").replace(/[^0-9]/g, "");
+  }
+
   async function handleLockSubmit(e) {
     e.preventDefault();
-    const mode = $("#lockScreen").dataset.mode || "unlock";
     const pw = $("#pwInput").value;
-    const pw2 = $("#pwConfirm").value;
-    const rec = state.lockRec;
     const keep = $("#keepSession").checked;
 
     if (!pw) return lockError("비밀번호를 입력해 주세요.");
-    if (pw.length < 4) return lockError("비밀번호는 4자 이상으로 정해 주세요.");
+    const wait = waitSeconds();
+    if (wait) return lockError("너무 여러 번 틀렸어요. " + wait + "초 뒤에 다시 시도해 주세요.");
 
-    if (mode === "setup") {
-      if (pw !== pw2) return lockError("두 입력이 서로 달라요. 같은 비밀번호를 한 번 더 입력해 주세요.");
-      const salt = randomSalt();
-      const hash = await hashPassword(pw, salt);
-      const next = { v: 1, salt, hash, updatedAt: new Date().toISOString() };
-      if (!saveLock(next)) {
-        return lockError("이 브라우저에 비밀번호를 저장할 수 없어요. 사이트 저장 공간을 허용한 뒤 다시 시도해 주세요.");
-      }
-      state.lockRec = next;
-      saveUnlock(next, keep);
-      openApp();
-      toast("비밀번호를 설정했어요. 🔒");
-      return;
-    }
-
-    const ok = await verifyPassword(pw, rec);
+    const ok = await matches(pw, "", PW_HASH);
     if (!ok) {
       $("#pwInput").value = "";
-      lockError("비밀번호가 맞지 않아요. 다시 입력해 주세요.");
       $("#pwInput").focus();
+      const sec = bumpFail();
+      lockError("비밀번호가 맞지 않아요." + (sec ? " " + sec + "초 뒤에 다시 시도해 주세요." : " 다시 입력해 주세요."));
       return;
     }
-    saveUnlock(rec, keep);
+    clearFail();
+    saveUnlock(keep);
     openApp();
+  }
+
+  async function handleRecoverSubmit(e) {
+    e.preventDefault();
+    const bd = digits($("#recBd").value);
+    const ph = digits($("#recPh").value);
+    if (bd.length !== 6) return recoverError("생년월일 6자리를 숫자로 입력해 주세요. (예: 801216)");
+    if (ph.length !== 4) return recoverError("휴대폰 번호 뒷자리 4자리를 입력해 주세요.");
+    const wait = waitSeconds();
+    if (wait) return recoverError("너무 여러 번 틀렸어요. " + wait + "초 뒤에 다시 시도해 주세요.");
+
+    const ok = await Promise.all([matches(bd, "bd", RECOVER_HASH.bd), matches(ph, "ph", RECOVER_HASH.ph)]);
+    if (!ok[0] || !ok[1]) {
+      const sec = bumpFail();
+      recoverError("입력하신 정보로는 확인되지 않아요." + (sec ? " " + sec + "초 뒤에 다시 시도해 주세요." : " 다시 확인해 주세요."));
+      return;
+    }
+    clearFail();
+    saveUnlock(true);
+    showRecovered();
+    toast("본인확인 완료 · 비밀번호를 확인했어요 ✅");
   }
 
   function openApp() {
     state.unlocked = true;
-    state.lockRec = loadLock();
     document.body.style.overflow = "";
     $("#lockScreen").hidden = true;
     $("#app").hidden = false;
@@ -690,61 +728,22 @@
   function selectSettingsPanel(name) {
     $$("#settingsSeg button").forEach((b) => b.classList.toggle("is-active", b.dataset.panel === name));
     $$("#settingsModal .settings-panel").forEach((p) => { p.hidden = p.dataset.panel !== name; });
-    $("#changeError").hidden = true;
-    $("#resetError").hidden = true;
-    const firstInput = $('#settingsModal .settings-panel[data-panel="' + name + '"] input');
-    if (firstInput) setTimeout(() => firstInput.focus({ preventScroll: true }), 60);
   }
 
   function openSettings() {
-    $("#curPw").value = "";
-    $("#newPw").value = "";
-    $("#newPw2").value = "";
-    $("#resetPw").value = "";
-    selectSettingsPanel("change");
+    selectSettingsPanel("lock");
     openModal("#settingsModal");
   }
 
-  async function handleChange(e) {
-    e.preventDefault();
-    const rec = state.lockRec || loadLock();
-    const cur = $("#curPw").value;
-    const n1 = $("#newPw").value;
-    const n2 = $("#newPw2").value;
-    const box = $("#changeError");
-    const fail = (msg) => { box.textContent = msg; box.hidden = false; };
-
-    if (!rec) return fail("설정된 비밀번호가 없어요.");
-    if (!(await verifyPassword(cur, rec))) return fail("현재 비밀번호가 맞지 않아요.");
-    if (n1.length < 4) return fail("새 비밀번호는 4자 이상으로 정해 주세요.");
-    if (n1 !== n2) return fail("새 비밀번호 두 입력이 서로 달라요.");
-
-    const salt = randomSalt();
-    const hash = await hashPassword(n1, salt);
-    const next = { v: 1, salt, hash, updatedAt: new Date().toISOString() };
-    if (!saveLock(next)) return fail("비밀번호를 저장하지 못했어요. 다시 시도해 주세요.");
-    state.lockRec = next;
-    saveUnlock(next, true);
+  function showPasswordInfo() {
     closeAllModals();
-    toast("비밀번호를 바꿨어요. 🔒");
-  }
-
-  async function handleReset() {
-    const rec = state.lockRec || loadLock();
-    const box = $("#resetError");
-    const fail = (msg) => { box.textContent = msg; box.hidden = false; };
-    if (!rec) return fail("설정된 비밀번호가 없어요.");
-    if (!(await verifyPassword($("#resetPw").value, rec))) return fail("현재 비밀번호가 맞지 않아요.");
-    clearLock();
-    state.lockRec = null;
-    closeAllModals();
-    showLock("setup");
-    toast("비밀번호를 초기화했어요. 새로 정해 주세요.");
+    $("#pwInfoValue").textContent = PASSWORD_TEXT;
+    openModal("#pwInfoModal");
   }
 
   function lockNow() {
     closeAllModals();
-    showLock("unlock");
+    showLock();
     toast("잠갔어요. 비밀번호로 다시 열 수 있어요.");
   }
 
@@ -769,18 +768,20 @@
   }
 
   /* =========================================================
-     📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트
-     · data/sns-history.json · data/gifticons.json · data/points-history.json
+     📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / ✍️ SEO·글감
+     · data/sns-history.json · data/gifticons.json · data/points-history.json · data/seo.json
      · dashboard.json 과 분리된 파일이라 update_dashboard.py 가 건드리지 않는다
      ========================================================= */
   const SNS_URL = "data/sns-history.json";
   const GIFT_URL = "data/gifticons.json";
   const POINTS_URL = "data/points-history.json";
+  const SEO_URL = "data/seo.json";
 
   const sub = {
     sns: { loaded: false, data: null, metric: "blog_total" },
     gifti: { loaded: false, data: null },
     points: { loaded: false, data: null, metric: "koreanair" },
+    seo: { loaded: false, data: null },
   };
 
   function fmtNum(n) {
@@ -1570,8 +1571,78 @@
     }
   }
 
+  /* ── ✍️ 블로그 SEO · 글감 ──────────────────────────── */
+  function seoKeywordChips(keywords) {
+    const wrap = el("div", "seo-keywords");
+    (keywords || []).forEach((k) => {
+      const clean = String(k).replace(/^#+/, "").trim();
+      if (clean) wrap.appendChild(el("span", "seo-kw", "#" + clean));
+    });
+    return wrap;
+  }
+
+  function seoLine(label, text) {
+    const p = el("p", "seo-line");
+    p.appendChild(el("b", null, label));
+    p.appendChild(document.createTextNode(text));
+    return p;
+  }
+
+  function seoCard(item, index) {
+    const rank = item.rank || index + 1;
+    const card = el("article", "seo-card" + (rank === 1 ? " is-top" : ""));
+
+    const head = el("div", "seo-head");
+    head.appendChild(el("span", "seo-rank" + (rank === 1 ? " is-top" : ""), rank + "순위"));
+    if (item.blogLabel || item.blog) head.appendChild(el("span", "seo-blog", item.blogLabel || item.blog));
+    card.appendChild(head);
+
+    card.appendChild(el("h3", "seo-title", item.title || ""));
+    if (Array.isArray(item.keywords) && item.keywords.length) {
+      card.appendChild(seoKeywordChips(item.keywords));
+    }
+    if (item.priorityWhy) card.appendChild(seoLine("왜 이 순서인가 · ", item.priorityWhy));
+    if (item.format) card.appendChild(seoLine("형식 · ", item.format));
+    if (item.reuse) card.appendChild(seoLine("재활용 · ", item.reuse));
+    if (item.est) card.appendChild(seoLine("예상 ", item.est));
+    return card;
+  }
+
+  function renderSeo() {
+    const d = sub.seo.data;
+    const asOf = $("#seoAsOf");
+    if (!d || !Array.isArray(d.items)) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
+    if (asOf) asOf.textContent = d.asOfLabel || d.updatedAt || "";
+
+    const orderSub = $("#seoOrderSub");
+    if (orderSub) orderSub.textContent = d.orderNote || "";
+
+    const list = $("#seoList");
+    list.innerHTML = "";
+    d.items
+      .slice()
+      .sort((a, b) => (a.rank || 99) - (b.rank || 99))
+      .forEach((item, i) => list.appendChild(seoCard(item, i)));
+
+    const secBlock = $("#seoSecondaryBlock");
+    const secList = $("#seoSecondary");
+    const secondary = Array.isArray(d.secondary) ? d.secondary : [];
+    if (secBlock && secList) {
+      secList.innerHTML = "";
+      secBlock.hidden = secondary.length === 0;
+      secondary.forEach((item, i) => secList.appendChild(seoCard(item, d.items.length + i)));
+    }
+
+    const note = $("#seoNote");
+    if (note) note.textContent = d.note || "";
+  }
+
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", gifti: "#viewGifti", points: "#viewPoints" };
+  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", gifti: "#viewGifti", points: "#viewPoints", seo: "#viewSeo" };
+  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL };
 
   async function loadSub(name, url) {
     if (sub[name].loaded && sub[name].data) return sub[name].data;
@@ -1595,10 +1666,12 @@
     if (name === "sns") renderSns();
     else if (name === "gifti") renderGifti();
     else if (name === "points") renderPoints();
+    else if (name === "seo") renderSeo();
   }
 
   async function ensureSub(name) {
-    const url = name === "sns" ? SNS_URL : name === "gifti" ? GIFT_URL : POINTS_URL;
+    const url = SUB_URL[name];
+    if (!url) return;
     if (!sub[name].loaded || !sub[name].data) await loadSub(name, url);
     renderSub(name);
   }
@@ -1639,10 +1712,10 @@
       });
     }
     window.addEventListener("resize", onResize);
-    $("#forgotBtn").addEventListener("click", () => {
-      const help = $("#forgotHelp");
-      help.hidden = !help.hidden;
-    });
+    $("#forgotBtn").addEventListener("click", showRecover);
+    $("#recoverForm").addEventListener("submit", handleRecoverSubmit);
+    $("#recBack").addEventListener("click", showLock);
+    $("#recoverOpen").addEventListener("click", () => openApp());
 
     $("#settingsBtn").addEventListener("click", openSettings);
     $("#themeBtn").addEventListener("click", toggleTheme);
@@ -1651,9 +1724,9 @@
       const btn = e.target.closest("button[data-panel]");
       if (btn) selectSettingsPanel(btn.dataset.panel);
     });
-    $("#changeForm").addEventListener("submit", handleChange);
     $("#lockNowBtn").addEventListener("click", lockNow);
-    $("#resetBtn").addEventListener("click", handleReset);
+    $("#pwInfoBtn").addEventListener("click", showPasswordInfo);
+    $("#pwInfoOpen").addEventListener("click", () => { closeAllModals(); });
 
     $$("[data-close]").forEach((n) => n.addEventListener("click", closeAllModals));
 
@@ -1722,16 +1795,9 @@
 
     renderHello();
 
-    state.lockRec = loadLock();
-    if (!state.lockRec) {
-      showLock("setup");
-      return;
-    }
-    if (isUnlocked(state.lockRec)) {
-      openApp();
-    } else {
-      showLock("unlock");
-    }
+    clearLegacyKeys();
+    if (isUnlocked()) openApp();
+    else showLock();
   }
 
   if (document.readyState === "loading") {
