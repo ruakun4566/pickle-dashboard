@@ -2545,7 +2545,7 @@
       dd.appendChild(document.createTextNode(insYmd(next) + " "));
       const b = insDdayBadge(insYmd(next));
       if (b) dd.appendChild(b);
-      insRow(dl, "다음 결제일", dd);
+      insRow(dl, "다음 정기 결제일", dd);
     }
 
     if (c.lapseDate) {
@@ -2780,11 +2780,15 @@
           });
           cell.appendChild(item);
         }
-        if ((c.rechargeDays || []).indexOf(d) >= 0) {
-          const r = el("div", "ins-cal-item ins-cal-item--recharge", "재청구 " + (c.insurer || "").replace("화재", ""));
-          cell.appendChild(r);
-        }
       });
+      const rcNames = contracts
+        .filter((c) => (c.rechargeDays || []).indexOf(d) >= 0)
+        .map((c) => (c.insurer || "").replace("화재", ""));
+      if (rcNames.length) {
+        const uniq = Array.from(new Set(rcNames));
+        const label = "재청구 " + uniq.join("·") + (rcNames.length > 1 ? " " + rcNames.length + "건" : "");
+        cell.appendChild(el("div", "ins-cal-item ins-cal-item--recharge", label));
+      }
       grid.appendChild(cell);
     }
     box.appendChild(grid);
