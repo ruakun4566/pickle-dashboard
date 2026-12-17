@@ -1941,3 +1941,13 @@ p { margin: 0; }
 .tl-main { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
 .tl-main .tl-body { flex: 1; min-width: 0; }
 .tl-main .check { margin-top: 1px; }
+
+/* 화면 전환 7개: 넓은 화면에서는 접지 말고 한눈에 */
+@media (min-width: 700px) {
+  .viewswitch {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    justify-content: center;
+    border-radius: var(--radius);
+  }
+}

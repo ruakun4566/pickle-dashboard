@@ -1930,7 +1930,8 @@
       rows.forEach((p) => {
         const key = "trial:progress:" + p.id;
         const n = p.date ? ddayOf(p.date) : null;
-        const row = el("article", "trial-row" + (p.bad ? " is-alert" : ""));
+        const isClosed = p.dday === "종료";
+        const row = el("article", "trial-row" + (p.bad && !isClosed ? " is-alert" : ""));
         const body = el("div", "trial-body");
         const top = el("div", "trial-top");
         top.appendChild(el("span", "trial-platform", p.platform || ""));
@@ -1941,7 +1942,7 @@
 
         const right = el("div", "trial-right");
         if (p.label) right.appendChild(el("span", "trial-label", p.label));
-        if (p.bad) {
+        if (isClosed) {
           right.appendChild(el("span", "trial-date", "종료"));
         } else if (p.date) {
           right.appendChild(el("span", "trial-date" + (n !== null && n <= 3 ? " warn" : ""),
@@ -1953,7 +1954,7 @@
         row.append(body, right);
         markChecked(row, key);
         plist.appendChild(row);
-        if (p.bad) closed += 1;
+        if (isClosed) closed += 1;
         else waiting += 1;
       });
       const psub = $("#trialProgressSub");
