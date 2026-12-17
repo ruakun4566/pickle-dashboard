@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
 
@@ -100,13 +100,14 @@
 
   <main class="shell">
 
-    <!-- 화면 전환 (오늘 / SNS·블로그 / 기프티콘 / 마일리지·포인트) -->
+    <!-- 화면 전환 (오늘 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 메타 광고) -->
     <nav class="viewswitch" id="viewSwitch" aria-label="화면 선택">
       <button type="button" class="viewswitch-btn is-active" data-view="today">📋 <span class="vl">오늘</span><span class="vs">오늘</span></button>
       <button type="button" class="viewswitch-btn" data-view="sns">📊 <span class="vl">SNS·블로그</span><span class="vs">SNS</span></button>
+      <button type="button" class="viewswitch-btn" data-view="seo">✍️ <span class="vl">SEO·글감</span><span class="vs">글감</span></button>
+      <button type="button" class="viewswitch-btn" data-view="trials">🎯 <span class="vl">체험단</span><span class="vs">체험단</span></button>
       <button type="button" class="viewswitch-btn" data-view="gifti">🎁 <span class="vl">기프티콘</span><span class="vs">기프티콘</span></button>
       <button type="button" class="viewswitch-btn" data-view="points">✈️ <span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
-      <button type="button" class="viewswitch-btn" data-view="seo">✍️ <span class="vl">SEO·글감</span><span class="vs">글감</span></button>
       <button type="button" class="viewswitch-btn" data-view="metaads">📣 <span class="vl">메타 광고</span><span class="vs">메타광고</span></button>
     </nav>
 
@@ -253,8 +254,8 @@
 
       <div class="block">
         <div class="block-head">
-          <h2>누적 변화 추이</h2>
-          <span class="block-sub">지표를 눌러 바꿔 보세요</span>
+          <h2>변화 추이</h2>
+          <span class="block-sub">지표를 눌러 바꿔 보세요 · 일일 방문은 선 그래프</span>
         </div>
         <div class="panel-card">
           <div class="metricchips" id="snsMetrics" role="tablist" aria-label="추이 지표"></div>
@@ -300,6 +301,10 @@
           <span class="block-sub" id="giftiCountSub"></span>
         </div>
         <div class="giftlist" id="giftList"></div>
+        <div class="gift-tools">
+          <button class="btn-soft" id="giftRestore" type="button" hidden>삭제된 항목 복원 <b id="giftRestoreCount">0</b></button>
+          <span class="gift-tools-hint">사용한 기프티콘은 [삭제]로 목록에서 지울 수 있어요. 지운 건은 여기서 되살립니다.</span>
+        </div>
       </div>
 
       <p class="footnote" id="giftiNote"></p>
@@ -380,6 +385,46 @@
 
     </section>
 
+    <!-- ── 🎯 체험단 ─────────────────────────────────────── -->
+    <section class="view" id="viewTrials" hidden aria-labelledby="trialsTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">체험단 8라인 · 진행 상태와 오늘의 후보</p>
+        <h2 id="trialsTitle">🎯 체험단</h2>
+        <p class="hero-sub" id="trialsAsOf">불러오는 중…</p>
+        <div class="trial-heads" id="trialHeads"></div>
+      </div>
+
+      <div class="stat-grid" id="trialSummary"></div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>진행 · 발표 대기</h2>
+          <span class="block-sub" id="trialProgressSub"></span>
+        </div>
+        <div class="triallist" id="trialProgress"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>플랫폼별 현황</h2>
+          <span class="block-sub">계정·세션 상태 포함</span>
+        </div>
+        <div class="triallist" id="trialPlatforms"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>오늘의 추천 후보</h2>
+          <span class="block-sub" id="trialCandSub"></span>
+        </div>
+        <div class="triallist" id="trialCandidates"></div>
+      </div>
+
+      <p class="footnote" id="trialsNote"></p>
+
+    </section>
+
     <!-- ── 📣 메타 광고 ─────────────────────────────────── -->
     <section class="view" id="viewMetaAds" hidden aria-labelledby="metaAdsTitle">
 
@@ -413,6 +458,7 @@
 
     <footer class="foot">
       <p>피클이 매일 아침 브리핑 때 자동으로 갱신해요.<br><span id="footStamp"></span></p>
+      <p class="foot-note">✓ 완료 표시와 기프티콘 삭제는 이 브라우저(이 기기)에 저장돼요.</p>
       <div class="foot-links">
         <button class="link-btn" id="routineBtn" type="button">🔁 자동화 루틴 <b id="routineCount">0</b>개 보기</button>
       </div>
@@ -477,6 +523,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=19"></script>
+<script src="js/app.js?v=20"></script>
 </body>
 </html>

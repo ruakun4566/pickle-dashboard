@@ -1,6 +1,8 @@
 /* =========================================================
-   피클 데일리 · app.js (v10)
+   피클 데일리 · app.js (v11)
    · data/dashboard.json 렌더링 (meta / schedule / items / automations)
+   · 탭별 데이터(sns/gifticons/points/seo/trials/meta-ads) 렌더링
+   · 모든 탭 완료 체크 · 기프티콘 삭제/복원 (localStorage)
    · 비밀번호 잠금: Web Crypto SHA-256(솔트) + fallback 해시
    ========================================================= */
 (function () {
@@ -9,6 +11,7 @@
   /* ── 상수 ───────────────────────────────────────────── */
   const DATA_URL = "data/dashboard.json";
   const DONE_KEY = "pickle-daily-done-v1";
+  const GIFT_HIDE_KEY = "pickle-daily-gifti-hidden-v1";
   const THEME_KEY = "pickle-daily-theme";
   const KEEP_KEY = "pickle-daily-keep-v2";       // 이 브라우저 자동 잠금 해제 (v2)
   const SESSION_KEY = "pickle-daily-session-v2"; // 이 탭 세션 (v2)
@@ -84,6 +87,60 @@
   }
   function saveDone() {
     writeJSON(localStorage, DONE_KEY, state.done);
+  }
+
+  /* ── 완료 체크 (모든 탭 공통) ────────────────────────
+     키는 `sns:card:bujalabs` 처럼 '탭:종류:항목' 꼴로 두고
+     오늘 탭의 항목과 같은 저장소(pickle-daily-done-v1)에 남긴다. */
+  function isChecked(key) {
+    return state.done[key] === true;
+  }
+  function markChecked(node, key) {
+    if (node && key) node.classList.toggle("is-checked", isChecked(key));
+  }
+  function checkBtn(key, onChange) {
+    const on = isChecked(key);
+    const btn = el("button", "check check-sm", "✓");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", on ? "완료 취소" : "완료 표시");
+    btn.title = on ? "완료 취소" : "완료 표시";
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      state.done[key] = !isChecked(key);
+      saveDone();
+      if (onChange) onChange();
+      else refreshView();
+    });
+    return btn;
+  }
+  function refreshView() {
+    if (state.view === "today") {
+      renderChips();
+      renderUrgent();
+      renderList();
+    } else {
+      renderSub(state.view);
+    }
+  }
+
+  /* ── 기프티콘 숨김(삭제)·복원 ─────────────────────── */
+  function giftHiddenIds() {
+    const saved = readJSON(localStorage, GIFT_HIDE_KEY);
+    return Array.isArray(saved) ? saved : [];
+  }
+  function hideGift(id) {
+    const ids = giftHiddenIds();
+    if (ids.indexOf(id) === -1) ids.push(id);
+    writeJSON(localStorage, GIFT_HIDE_KEY, ids);
+    renderGifti();
+    toast("목록에서 지웠어요 · 아래 [삭제된 항목 복원]으로 되살릴 수 있어요");
+  }
+  function restoreGifts() {
+    removeKey(localStorage, GIFT_HIDE_KEY);
+    renderGifti();
+    toast("삭제한 기프티콘을 목록에 되살렸어요");
   }
 
   /* ── 비밀번호 해시 ────────────────────────────────── */
@@ -585,6 +642,7 @@
     const todayStr = ymd(now);
     const wrap = el("div", "tl");
     rows.forEach((ev) => {
+      const schedKey = "today:schedule:" + (ev.date || "") + ":" + (ev.time || "") + ":" + (ev.title || "");
       const row = el("div", "tl-row");
       const time = el("div", "tl-time", ev.time || "종일");
       if (ev.time && ev.time.includes(":")) {
@@ -603,7 +661,11 @@
       const p = el("p", null, [ev.place, ev.note].filter(Boolean).join(" · "));
       body.append(h3);
       if (p.textContent) body.appendChild(p);
-      row.append(time, body);
+
+      const main = el("div", "tl-main");
+      main.append(body, checkBtn(schedKey, renderList));
+      row.append(time, main);
+      markChecked(row, schedKey);
       wrap.appendChild(row);
     });
     list.appendChild(wrap);
@@ -776,13 +838,15 @@
   const GIFT_URL = "data/gifticons.json";
   const POINTS_URL = "data/points-history.json";
   const SEO_URL = "data/seo.json";
+  const TRIALS_URL = "data/trials.json";
   const META_URL = "data/meta-ads.json";
 
   const sub = {
-    sns: { loaded: false, data: null, metric: "blog_total" },
+    sns: { loaded: false, data: null, metric: "blog_today" },
     gifti: { loaded: false, data: null },
     points: { loaded: false, data: null, metric: "koreanair" },
     seo: { loaded: false, data: null },
+    trials: { loaded: false, data: null },
     metaads: { loaded: false, data: null },
   };
 
@@ -833,6 +897,7 @@
     head.appendChild(el("span", "stat-ico", cfg.icon || "•"));
     head.appendChild(el("span", "stat-name", cfg.name || ""));
     if (cfg.tag) head.appendChild(el("span", "stat-tag", cfg.tag));
+    if (cfg.checkKey) head.appendChild(checkBtn(cfg.checkKey));
     card.appendChild(head);
 
     const val = el("div", "stat-value");
@@ -853,6 +918,7 @@
       });
       card.appendChild(ul);
     }
+    markChecked(card, cfg.checkKey);
     return card;
   }
 
@@ -1023,14 +1089,7 @@
   /* ── 📊 SNS·블로그 ──────────────────────────────────── */
   const SNS_METRICS = [
     {
-      key: "blog_total", label: "블로그 누적 방문", kind: "line",
-      series: [
-        { name: "bujalabs", color: "var(--green)", get: (e) => e.bujalabs && e.bujalabs.visitors_total },
-        { name: "tax0story", color: "var(--amber)", get: (e) => e.tax0story && e.tax0story.visitors_total },
-      ],
-    },
-    {
-      key: "blog_today", label: "일일 방문", kind: "bar", zeroBase: true,
+      key: "blog_today", label: "일일 방문", kind: "line", zeroBase: true,
       series: [
         { name: "bujalabs", color: "var(--green)", get: (e) => e.bujalabs && e.bujalabs.visitors_today },
         { name: "tax0story", color: "var(--amber)", get: (e) => e.tax0story && e.tax0story.visitors_today },
@@ -1118,7 +1177,7 @@
     const pt = (prev && prev.tax0story) || {};
 
     grid.appendChild(statCard({
-      icon: "📘", name: "bujalabs", tag: "든든파트너스",
+      icon: "📘", name: "bujalabs", tag: "든든파트너스", checkKey: "sns:card:bujalabs",
       value: fmtNum(b.visitors_total), delta: diffOf(b.visitors_total, pb.visitors_total),
       meta: "누적 방문(명)",
       rows: [
@@ -1129,7 +1188,7 @@
     }));
 
     grid.appendChild(statCard({
-      icon: "📗", name: "tax0story", tag: "달러파이프라인",
+      icon: "📗", name: "tax0story", tag: "달러파이프라인", checkKey: "sns:card:tax0story",
       value: fmtNum(t.visitors_total), delta: diffOf(t.visitors_total, pt.visitors_total),
       meta: "누적 방문(명)",
       rows: [
@@ -1142,7 +1201,7 @@
     const dd = latest.threads_ddpartners || {};
     const pdd = (prev && prev.threads_ddpartners) || {};
     grid.appendChild(statCard({
-      icon: "🧵", name: "스레드 @your_ddpartners",
+      icon: "🧵", name: "스레드 @your_ddpartners", checkKey: "sns:card:threads_ddpartners",
       value: fmtNum(dd.followers), delta: diffOf(dd.followers, pdd.followers),
       meta: "팔로워(명) · 최근 조회 " + (dd.recent_views_text || "—"),
       rows: [
@@ -1153,7 +1212,7 @@
     const bl = latest.threads_bujalab || {};
     const pbl = (prev && prev.threads_bujalab) || {};
     grid.appendChild(statCard({
-      icon: "🧵", name: "스레드 @buja.lab",
+      icon: "🧵", name: "스레드 @buja.lab", checkKey: "sns:card:threads_bujalab",
       value: fmtNum(bl.followers), delta: diffOf(bl.followers, pbl.followers),
       meta: "팔로워(명) · 최근 30일 조회 " + fmtNum(bl.recent_views),
       rows: [
@@ -1165,7 +1224,7 @@
     const igLatest = latest.instagram || {};
     const igKnown = igLatest.bujalab_followers !== null && igLatest.bujalab_followers !== undefined;
     grid.appendChild(statCard({
-      icon: "📸", name: "인스타 2계정", tag: igKnown ? null : (igLast ? shortDate(igLast.entry.date) + " 확인" : "미확인"),
+      icon: "📸", name: "인스타 2계정", checkKey: "sns:card:instagram", tag: igKnown ? null : (igLast ? shortDate(igLast.entry.date) + " 확인" : "미확인"),
       value: igKnown ? fmtNum(igLatest.bujalab_followers) + " / " + fmtNum(igLatest.ddpartners_followers)
         : igLast ? fmtNum(igLast.value) + " / " + fmtNum(igLast.entry.instagram.ddpartners_followers) : "—",
       meta: igKnown ? "@buja.lab / @your_ddpartners 팔로워" : "@buja.lab / @your_ddpartners · 최근 확인치",
@@ -1175,7 +1234,7 @@
     const yt = latest.youtube || {};
     const pyt = (prev && prev.youtube) || {};
     grid.appendChild(statCard({
-      icon: "▶️", name: "유튜브 텍스머니랩", tag: "@taxmoneylabs",
+      icon: "▶️", name: "유튜브 텍스머니랩", tag: "@taxmoneylabs", checkKey: "sns:card:youtube",
       value: fmtNum(yt.total_views), delta: diffOf(yt.total_views, pyt.total_views),
       meta: "총 조회수(회)",
       rows: [
@@ -1282,23 +1341,33 @@
     const box = $("#snsInsight");
     if (!box) return;
     box.innerHTML = "";
+    const insightKey = "sns:insight:" + latest.date;
     const card = el("div", "insight-card");
-    card.appendChild(el("p", "insight-date", latest.date + " 기준 핵심"));
+    const head = el("div", "insight-head");
+    head.appendChild(el("p", "insight-date", latest.date + " 기준 핵심"));
+    head.appendChild(checkBtn(insightKey));
+    card.appendChild(head);
     card.appendChild(el("p", "insight-text", latest.highlights || "요약이 아직 없어요."));
+    markChecked(card, insightKey);
     box.appendChild(card);
 
     const topics = latest.recommended_topics || [];
     if (topics.length) {
       const wrap = el("div", "topic-list");
       topics.forEach((tp, i) => {
+        const topicKey = "sns:topic:" + latest.date + ":" + i;
         const c = el("article", "topic-card");
         const h = el("h3", "topic-title");
         h.appendChild(el("span", "topic-no", String(i + 1)));
         h.appendChild(document.createTextNode(tp.title || ""));
-        c.appendChild(h);
+        const hrow = el("div", "topic-head");
+        hrow.appendChild(h);
+        hrow.appendChild(checkBtn(topicKey));
+        c.appendChild(hrow);
         if (tp.channel) c.appendChild(el("p", "topic-channel", tp.channel));
         if (tp.why) c.appendChild(el("p", "topic-line", "왜: " + tp.why));
         if (tp.format) c.appendChild(el("p", "topic-line", "형식: " + tp.format));
+        markChecked(c, topicKey);
         wrap.appendChild(c);
       });
       box.appendChild(wrap);
@@ -1341,14 +1410,18 @@
       rows: [{ k: "가액 미표기", v: "1건" }],
     }));
 
-    const items = d.items.slice().sort((a, b) => {
-      const da = ddayOf(a.expiresAt);
-      const db = ddayOf(b.expiresAt);
-      if (da === null && db === null) return 0;
-      if (da === null) return 1;
-      if (db === null) return -1;
-      return da - db;
-    });
+    const hiddenIds = giftHiddenIds();
+    const items = d.items
+      .filter((it) => hiddenIds.indexOf(it.id) === -1)
+      .slice()
+      .sort((a, b) => {
+        const da = ddayOf(a.expiresAt);
+        const db = ddayOf(b.expiresAt);
+        if (da === null && db === null) return 0;
+        if (da === null) return 1;
+        if (db === null) return -1;
+        return da - db;
+      });
 
     const list = $("#giftList");
     list.innerHTML = "";
@@ -1357,6 +1430,7 @@
       const n = ddayOf(it.expiresAt);
       const expired = it.status === "expired" || (n !== null && n < 0);
       if (!expired && n !== null && n <= 7) soon += 1;
+      const doneKey = "gifti:" + it.id;
 
       const row = el("article", "gift-row" + (expired ? " is-expired" : n !== null && n <= 7 ? " is-soon" : ""));
       const left = el("div", "gift-left");
@@ -1377,12 +1451,38 @@
       if (it.note) body.appendChild(el("p", "gift-note", it.note));
 
       left.appendChild(body);
-      row.appendChild(left);
+
+      const acts = el("div", "gift-actions");
+      acts.appendChild(checkBtn(doneKey, renderGifti));
+      const del = el("button", "gift-del", "삭제");
+      del.type = "button";
+      del.title = "사용 완료된 기프티콘을 목록에서 지우기";
+      del.setAttribute("aria-label", (it.title || it.brand || "기프티콘") + " 삭제");
+      del.addEventListener("click", (e) => {
+        e.stopPropagation();
+        hideGift(it.id);
+      });
+      acts.appendChild(del);
+
+      row.append(left, acts);
+      markChecked(row, doneKey);
       list.appendChild(row);
     });
 
+    if (!items.length) {
+      list.appendChild(el("p", "gift-empty", "목록에 남은 기프티콘이 없어요. 아래에서 삭제한 항목을 되살릴 수 있어요."));
+    }
+
+    const restore = $("#giftRestore");
+    const restoreCount = $("#giftRestoreCount");
+    if (restore) restore.hidden = hiddenIds.length === 0;
+    if (restoreCount) restoreCount.textContent = String(hiddenIds.length);
+
     const cnt = $("#giftiCountSub");
-    if (cnt) cnt.textContent = items.length + "건 · 임박 " + soon + "건 · 만료 " + (s.expiredCount || 0) + "건";
+    if (cnt) {
+      cnt.textContent = items.length + "건" + (hiddenIds.length ? " (삭제 " + hiddenIds.length + ")" : "") +
+        " · 임박 " + soon + "건 · 만료 " + (s.expiredCount || 0) + "건";
+    }
     const note = $("#giftiNote");
     if (note) {
       note.textContent = [s.kakaoStatusNote, s.valueNote].filter(Boolean).join(" ");
@@ -1430,6 +1530,7 @@
       grid.appendChild(statCard({
         icon: p.icon || "•",
         name: p.label || k,
+        checkKey: "points:card:" + k,
         tag: p.estimated ? "추정" : (found ? shortDate(found.entry.date) + " 기준" : "미확인"),
         value: found ? fmtNum(found.value) + (unit === "원" ? "원" : unit === "마일" ? "마일" : "P") : "—",
         delta: found ? diffOf(found.value, prevFound) : null,
@@ -1545,6 +1646,7 @@
     const rows = (d.meta.expirations || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
     rows.forEach((r) => {
       const n = ddayOf(r.date);
+      const expKey = "points:exp:" + r.program + ":" + r.date;
       const item = el("div", "note-row" + (n !== null && n <= 7 ? " is-soon" : ""));
       const left = el("div", "note-left");
       left.appendChild(el("b", null, (progs[r.program] && progs[r.program].label) || r.program));
@@ -1553,7 +1655,8 @@
       right.appendChild(el("span", "note-date", r.date + "까지"));
       right.appendChild(el("span", "gift-dday" + (n !== null && n <= 7 ? " warn" : ""), ddayText2(n)));
       if (r.amount !== null && r.amount !== undefined) right.appendChild(el("span", "note-amount", fmtNum(r.amount) + "마일"));
-      item.append(left, right);
+      item.append(left, right, checkBtn(expKey, renderPoints));
+      markChecked(item, expKey);
       box.appendChild(item);
     });
 
@@ -1592,11 +1695,13 @@
 
   function seoCard(item, index) {
     const rank = item.rank || index + 1;
+    const key = "seo:" + (item.blog || "") + ":" + (item.title || rank);
     const card = el("article", "seo-card" + (rank === 1 ? " is-top" : ""));
 
     const head = el("div", "seo-head");
     head.appendChild(el("span", "seo-rank" + (rank === 1 ? " is-top" : ""), rank + "순위"));
     if (item.blogLabel || item.blog) head.appendChild(el("span", "seo-blog", item.blogLabel || item.blog));
+    head.appendChild(checkBtn(key));
     card.appendChild(head);
 
     card.appendChild(el("h3", "seo-title", item.title || ""));
@@ -1607,6 +1712,7 @@
     if (item.format) card.appendChild(seoLine("형식 · ", item.format));
     if (item.reuse) card.appendChild(seoLine("재활용 · ", item.reuse));
     if (item.est) card.appendChild(seoLine("예상 ", item.est));
+    markChecked(card, key);
     return card;
   }
 
@@ -1666,6 +1772,7 @@
 
   function metaSetupCard(item) {
     const isCreative = item.kind === "creative";
+    const key = "meta:setup:" + (item.name || "");
     const card = el("article", "meta-card" + (isCreative ? " meta-card--creative" : ""));
 
     const main = el("div", "meta-card-main");
@@ -1687,6 +1794,7 @@
     const body = el("div", "meta-card-body");
     const head = el("div", "meta-head");
     head.appendChild(el("span", "meta-kind", item.badge || ""));
+    head.appendChild(checkBtn(key));
     body.appendChild(head);
     body.appendChild(el("h3", "meta-name", item.name || ""));
     if (item.rows && item.rows.length) body.appendChild(metaRows(item.rows));
@@ -1714,15 +1822,18 @@
       card.appendChild(p);
     }
     if (item.note) card.appendChild(el("p", "meta-note", item.note));
+    markChecked(card, key);
     return card;
   }
 
   function metaCheckCard(item) {
+    const key = "meta:check:" + (item.no || item.title || "");
     const card = el("article", "meta-check");
     const head = el("div", "meta-check-head");
     head.appendChild(el("span", "meta-check-no", String(item.no || "")));
     head.appendChild(el("h3", "meta-check-title", item.title || ""));
     if (item.tag) head.appendChild(el("span", "meta-check-tag", item.tag));
+    head.appendChild(checkBtn(key));
     card.appendChild(head);
 
     if (item.body) card.appendChild(el("p", "meta-check-body", item.body));
@@ -1749,6 +1860,7 @@
       p.appendChild(a);
       card.appendChild(p);
     }
+    markChecked(card, key);
     return card;
   }
 
@@ -1786,9 +1898,140 @@
     if (note) note.textContent = d.note || "";
   }
 
+  /* ── 🎯 체험단 ─────────────────────────────────────── */
+  function renderTrials() {
+    const d = sub.trials.data;
+    const asOf = $("#trialsAsOf");
+    if (!d) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
+    if (asOf) asOf.textContent = d.asOfLabel || d.updatedAt || "";
+
+    const heads = $("#trialHeads");
+    if (heads) {
+      heads.innerHTML = "";
+      (d.heads || []).forEach((t) => heads.appendChild(el("p", "trial-head", t)));
+    }
+
+    const sum = $("#trialSummary");
+    if (sum) {
+      sum.innerHTML = "";
+      (d.summary || []).forEach((cfg) => sum.appendChild(statCard(cfg)));
+    }
+
+    /* ① 진행 · 발표 대기 */
+    const plist = $("#trialProgress");
+    if (plist) {
+      plist.innerHTML = "";
+      const rows = d.progress || [];
+      let waiting = 0;
+      let closed = 0;
+      rows.forEach((p) => {
+        const key = "trial:progress:" + p.id;
+        const n = p.date ? ddayOf(p.date) : null;
+        const row = el("article", "trial-row" + (p.bad ? " is-alert" : ""));
+        const body = el("div", "trial-body");
+        const top = el("div", "trial-top");
+        top.appendChild(el("span", "trial-platform", p.platform || ""));
+        top.appendChild(el("b", "trial-name", p.name || ""));
+        body.appendChild(top);
+        body.appendChild(el("p", "trial-state", p.state || ""));
+        if (p.note) body.appendChild(el("p", "trial-note", p.note));
+
+        const right = el("div", "trial-right");
+        if (p.label) right.appendChild(el("span", "trial-label", p.label));
+        if (p.bad) {
+          right.appendChild(el("span", "trial-date", "종료"));
+        } else if (p.date) {
+          right.appendChild(el("span", "trial-date" + (n !== null && n <= 3 ? " warn" : ""),
+            shortDate(p.date) + " · " + ddayText2(n)));
+        } else if (p.dday) {
+          right.appendChild(el("span", "trial-date", p.dday));
+        }
+        right.appendChild(checkBtn(key, renderTrials));
+        row.append(body, right);
+        markChecked(row, key);
+        plist.appendChild(row);
+        if (p.bad) closed += 1;
+        else waiting += 1;
+      });
+      const psub = $("#trialProgressSub");
+      if (psub) psub.textContent = "대기 " + waiting + "건 · 종료·미선정 " + closed + "건";
+    }
+
+    /* ② 플랫폼별 현황 */
+    const pflist = $("#trialPlatforms");
+    if (pflist) {
+      pflist.innerHTML = "";
+      (d.platforms || []).forEach((p) => {
+        const key = "trial:platform:" + p.id;
+        const row = el("article", "trial-row trial-row--platform");
+        const body = el("div", "trial-body");
+        const top = el("div", "trial-top");
+        top.appendChild(el("span", "trial-ico", p.icon || "•"));
+        top.appendChild(el("b", "trial-name", p.name || ""));
+        body.appendChild(top);
+        body.appendChild(el("p", "trial-stats", p.stats || ""));
+        if (p.status) body.appendChild(el("p", "trial-state", p.status));
+        if (p.note) body.appendChild(el("p", "trial-note", p.note));
+        const right = el("div", "trial-right");
+        right.appendChild(checkBtn(key, renderTrials));
+        row.append(body, right);
+        markChecked(row, key);
+        pflist.appendChild(row);
+      });
+    }
+
+    /* ③ 오늘의 추천 후보 */
+    const clist = $("#trialCandidates");
+    if (clist) {
+      clist.innerHTML = "";
+      const list = (d.candidates || []).slice().sort((a, b) => (a.pick || 99) - (b.pick || 99));
+      list.forEach((c) => {
+        const key = "trial:cand:" + c.id;
+        const n = c.deadline ? ddayOf(c.deadline) : null;
+        const card = el("article", "trial-cand");
+        const head = el("div", "trial-cand-head");
+        if (c.pick) head.appendChild(el("span", "trial-pick" + (c.pick === 1 ? " is-top" : ""), "추천 " + c.pick));
+        head.appendChild(el("span", "trial-platform", c.platform || ""));
+        head.appendChild(el("b", "trial-cand-name", c.name || ""));
+        head.appendChild(el("span", "trial-ratio", c.ratio || ""));
+        head.appendChild(el("span", "trial-date" + (n !== null && n <= 2 ? " warn" : ""),
+          c.deadline ? shortDate(c.deadline) + " 마감 · " + ddayText2(n) : "마감일 미확인"));
+        head.appendChild(checkBtn(key, renderTrials));
+        card.appendChild(head);
+        if (c.supply) {
+          const p = el("p", "trial-supply");
+          p.appendChild(el("b", null, "제공 "));
+          p.appendChild(document.createTextNode(c.supply));
+          card.appendChild(p);
+        }
+        if (c.requirements) card.appendChild(el("p", "trial-req", c.requirements));
+        if (c.why) card.appendChild(el("p", "trial-why", "왜: " + c.why));
+        if (c.link) {
+          const p = el("p", "trial-link");
+          const a = el("a", null, "캠페인 열기 ↗");
+          a.href = c.link;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          p.appendChild(a);
+          card.appendChild(p);
+        }
+        markChecked(card, key);
+        clist.appendChild(card);
+      });
+      const csub = $("#trialCandSub");
+      if (csub) csub.textContent = list.length + "건 · 추천 순서";
+    }
+
+    const note = $("#trialsNote");
+    if (note) note.textContent = [d.excluded, d.note].filter(Boolean).join(" ");
+  }
+
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", gifti: "#viewGifti", points: "#viewPoints", seo: "#viewSeo", metaads: "#viewMetaAds" };
-  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, metaads: META_URL };
+  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", metaads: "#viewMetaAds" };
+  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL };
 
   async function loadSub(name, url) {
     if (sub[name].loaded && sub[name].data) return sub[name].data;
@@ -1813,6 +2056,7 @@
     else if (name === "gifti") renderGifti();
     else if (name === "points") renderPoints();
     else if (name === "seo") renderSeo();
+    else if (name === "trials") renderTrials();
     else if (name === "metaads") renderMetaAds();
   }
 
@@ -1913,6 +2157,9 @@
     });
 
     $("#routineBtn").addEventListener("click", openRoutines);
+
+    const giftRestore = $("#giftRestore");
+    if (giftRestore) giftRestore.addEventListener("click", restoreGifts);
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "/" && document.activeElement !== search && !$("#app").hidden) {
