@@ -1989,7 +1989,7 @@
       if (deleted) checkBox.appendChild(deleted);
     }
     const checkSub = $("#metaChecklistSub");
-    if (checkSub) checkSub.textContent = checklist.length ? checklist.length + "건 · 게시 전 확인" : "";
+    if (checkSub) checkSub.textContent = checklist.length ? checklist.length + "건 · 확인 사항" : "";
 
     const note = $("#metaNote");
     if (note) note.textContent = d.note || "";
