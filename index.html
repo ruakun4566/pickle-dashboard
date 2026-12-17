@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=21">
+<link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
 
@@ -100,7 +100,7 @@
 
   <main class="shell">
 
-    <!-- 화면 전환 (오늘 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 메타 광고 / 제작물) -->
+    <!-- 화면 전환 (오늘 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 내 보험 / 메타 광고 / 제작물) -->
     <nav class="viewswitch" id="viewSwitch" aria-label="화면 선택">
       <button type="button" class="viewswitch-btn is-active" data-view="today">📋 <span class="vl">오늘</span><span class="vs">오늘</span></button>
       <button type="button" class="viewswitch-btn" data-view="sns">📊 <span class="vl">SNS·블로그</span><span class="vs">SNS</span></button>
@@ -108,6 +108,7 @@
       <button type="button" class="viewswitch-btn" data-view="trials">🎯 <span class="vl">체험단</span><span class="vs">체험단</span></button>
       <button type="button" class="viewswitch-btn" data-view="gifti">🎁 <span class="vl">기프티콘</span><span class="vs">기프티콘</span></button>
       <button type="button" class="viewswitch-btn" data-view="points">✈️ <span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
+      <button type="button" class="viewswitch-btn" data-view="insurance">🛡️ <span class="vl">내 보험</span><span class="vs">보험</span></button>
       <button type="button" class="viewswitch-btn" data-view="metaads">📣 <span class="vl">메타 광고</span><span class="vs">메타광고</span></button>
       <button type="button" class="viewswitch-btn" data-view="creations">🎨 <span class="vl">제작물</span><span class="vs">제작물</span></button>
     </nav>
@@ -359,6 +360,67 @@
 
     </section>
 
+    <!-- ── 🛡️ 내 보험 ───────────────────────────────────── -->
+    <section class="view" id="viewInsurance" hidden aria-labelledby="insuranceTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">가입 보험 · 보험료 인출·실효 추적</p>
+        <h2 id="insuranceTitle">🛡️ 내 보험</h2>
+        <p class="hero-sub" id="insuranceAsOf">불러오는 중…</p>
+        <div class="ins-legend" id="insuranceLegend"></div>
+      </div>
+
+      <div class="ins-banner" id="insuranceBanner" hidden></div>
+
+      <div class="block" id="insuranceAlertsBlock" hidden>
+        <div class="block-head">
+          <h2>지금 확인할 것</h2>
+          <span class="block-sub">미납 · 실효 관련</span>
+        </div>
+        <div class="ins-alerts" id="insuranceAlerts"></div>
+      </div>
+
+      <div class="stat-grid" id="insuranceSummary"></div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>계약별 현황</h2>
+          <span class="block-sub" id="insuranceCountSub"></span>
+        </div>
+        <div class="ins-list" id="insuranceList"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>월별 인출 이력</h2>
+          <span class="block-sub" id="insuranceHistorySub"></span>
+        </div>
+        <div class="tablewrap">
+          <table class="datatable" id="insuranceHistory"></table>
+        </div>
+      </div>
+
+      <div class="block" id="insurancePendingBlock" hidden>
+        <div class="block-head">
+          <h2>아직 계약이 확인되지 않은 보험사</h2>
+          <span class="block-sub" id="insurancePendingSub"></span>
+        </div>
+        <p class="ins-pending-note" id="insurancePendingNote"></p>
+        <div class="ins-chips" id="insurancePending"></div>
+      </div>
+
+      <div class="block" id="insuranceIdeasBlock" hidden>
+        <div class="block-head">
+          <h2>더 붙일 수 있는 기능</h2>
+          <span class="block-sub">고르시면 바로 만들어요</span>
+        </div>
+        <div class="ins-ideas" id="insuranceIdeas"></div>
+      </div>
+
+      <p class="footnote" id="insuranceNote"></p>
+
+    </section>
+
     <!-- ── ✍️ 블로그 SEO · 글감 ─────────────────────────── -->
     <section class="view" id="viewSeo" hidden aria-labelledby="seoTitle">
 
@@ -567,6 +629,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=29"></script>
+<script src="js/app.js?v=30"></script>
 </body>
 </html>

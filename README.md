@@ -21,6 +21,7 @@
 | `data/trials.json` | 🎯 체험단 **진행·발표 대기 · 플랫폼별 현황 · 추천 후보** — 별도 파일 |
 | `data/meta-ads.json` | 📣 메타 광고 **세팅 내역·게시 전 확인 목록** — 별도 파일 |
 | `data/creations.json` | 🎨 제작물 **이미지·영상·문서·웹앱 누적 목록** — 별도 파일 |
+| `data/insurance.json` | 🛡️ 내 보험 **가입 계약 · 월별 인출 이력 · 실효 D-day** — 별도 파일 |
 | `scripts/update_dashboard.py` | 아침 브리핑에서 `dashboard.json` 을 갱신하고 커밋·푸시 |
 | `scripts/add_creation.py` | 새로 만든 이미지·영상·문서를 `creations.json` 에 누적 (원본은 `assets/` 로 복사) |
 | `scripts/sns_snapshot.py` | 날짜별 SNS 스냅샷을 `sns-history.json` 에 누적(같은 날짜는 갱신) |

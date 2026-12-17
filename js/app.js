@@ -932,8 +932,8 @@
   }
 
   /* =========================================================
-     📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / ✍️ SEO·글감 / 📣 메타 광고 / 🎨 제작물
-     · data/sns-history.json · data/gifticons.json · data/points-history.json · data/seo.json · data/meta-ads.json · data/creations.json
+     📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / ✍️ SEO·글감 / 📣 메타 광고 / 🎨 제작물 / 🛡️ 내 보험
+     · data/sns-history.json · data/gifticons.json · data/points-history.json · data/seo.json · data/meta-ads.json · data/creations.json · data/insurance.json
      · dashboard.json 과 분리된 파일이라 update_dashboard.py 가 건드리지 않는다
      ========================================================= */
   const SNS_URL = "data/sns-history.json";
@@ -943,6 +943,7 @@
   const TRIALS_URL = "data/trials.json";
   const META_URL = "data/meta-ads.json";
   const CREATIONS_URL = "data/creations.json";
+  const INS_URL = "data/insurance.json";
 
   const sub = {
     sns: { loaded: false, data: null, metric: "blog_today" },
@@ -952,6 +953,7 @@
     trials: { loaded: false, data: null },
     metaads: { loaded: false, data: null },
     creations: { loaded: false, data: null, kind: "all" },
+    insurance: { loaded: false, data: null },
   };
 
   function fmtNum(n) {
@@ -2397,9 +2399,278 @@
     if (note) note.textContent = [d.excluded, d.note].filter(Boolean).join(" ");
   }
 
+  /* ── 🛡️ 내 보험 ───────────────────────────────────── */
+  /* data/insurance.json 의 계약 목록·월별 인출 이력·확인할 것을 그린다.
+     상태 4종: ok(정상 인출) / scheduled(출금 예정) / check(확인 필요) / overdue(미납·실효 주의)
+     실효 예고일이 있으면 오늘 기준 D-day 를 계산해 배지로 붙인다. */
+  const INS_STATUS = {
+    ok: { label: "정상 인출", tone: "ok" },
+    scheduled: { label: "출금 예정", tone: "info" },
+    check: { label: "확인 필요", tone: "warn" },
+    overdue: { label: "미납·실효 주의", tone: "danger" },
+  };
+  const INS_ORDER = { overdue: 0, check: 1, scheduled: 2, ok: 3 };
+
+  function insMeta(key) {
+    return INS_STATUS[key] || INS_STATUS.check;
+  }
+  function insBadge(key, text) {
+    const m = insMeta(key);
+    return el("span", "ins-badge ins-badge--" + m.tone, text || m.label);
+  }
+  function insMonthLabel(m) {
+    const p = String(m || "").split("-");
+    if (p.length < 2) return String(m || "");
+    return p[1].replace(/^0/, "") + "월";
+  }
+  function insDdayBadge(dateStr) {
+    const n = ddayOf(dateStr);
+    if (n === null) return null;
+    const b = el("span", "ins-dday" + (n < 0 ? " is-past" : n <= 30 ? " is-soon" : ""), ddayText2(n));
+    b.title = dateStr + " 기준";
+    return b;
+  }
+
+  function insRow(dl, key, node) {
+    const r = el("div", "ins-row");
+    r.appendChild(el("dt", null, key));
+    const dd = el("dd");
+    if (typeof node === "string") dd.textContent = node;
+    else if (node) dd.appendChild(node);
+    r.appendChild(dd);
+    dl.appendChild(r);
+  }
+
+  function insContractCard(c) {
+    const card = el("article", "ins-card ins-card--" + insMeta(c.status).tone);
+    card.id = "ins-" + String(c.id || c.product || "");
+
+    const head = el("div", "ins-head");
+    const who = el("div", "ins-who");
+    who.appendChild(el("span", "ins-insurer", c.insurer || ""));
+    who.appendChild(insBadge(c.status));
+    head.appendChild(who);
+    const money = el("div", "ins-money");
+    money.appendChild(el("strong", null, fmtWon(c.premium)));
+    money.appendChild(el("span", null, "/월"));
+    head.appendChild(money);
+    card.appendChild(head);
+
+    card.appendChild(el("h3", "ins-product", c.product || ""));
+    const under = [c.policyNo ? "증권 " + c.policyNo : "", c.payLabel || ""].filter(Boolean).join(" · ");
+    if (under) card.appendChild(el("p", "ins-sub", under));
+
+    const dl = el("dl", "ins-rows");
+
+    if (c.lastPaid || c.lastPaidNote) {
+      const dd = el("span");
+      if (c.lastPaid) dd.appendChild(el("b", "ins-strong", c.lastPaid));
+      if (c.lastPaidNote) dd.appendChild(el("span", "ins-row-note", c.lastPaidNote));
+      insRow(dl, "최종 납입월", dd);
+    }
+
+    const lapse = el("span", "ins-lapse");
+    if (c.lapseDate) {
+      lapse.appendChild(document.createTextNode(c.lapseDate + " "));
+      const b = insDdayBadge(c.lapseDate);
+      if (b) lapse.appendChild(b);
+      insRow(dl, c.lapseLabel || "실효 예정", lapse);
+    }
+    if (c.lapseNote) insRow(dl, c.lapseDate ? "안내" : "확인 사항", c.lapseNote);
+
+    if (c.manager) {
+      const mgr = el("span");
+      mgr.appendChild(document.createTextNode(c.manager + " "));
+      if (c.managerPhone) {
+        const a = el("a", "ins-tel", c.managerPhone);
+        a.href = "tel:" + String(c.managerPhone).replace(/[^0-9+]/g, "");
+        mgr.appendChild(a);
+      }
+      insRow(dl, "담당자", mgr);
+    }
+    if (c.memo) insRow(dl, "메모", c.memo);
+    card.appendChild(dl);
+
+    const months = Object.keys(c.history || {}).sort();
+    if (months.length) {
+      const wrap = el("div", "ins-months");
+      months.forEach((m) => {
+        const v = c.history[m] || {};
+        const chip = el("span", "ins-month ins-month--" + insMeta(v.state).tone);
+        chip.appendChild(el("b", null, insMonthLabel(m)));
+        chip.appendChild(document.createTextNode(v.text || insMeta(v.state).label));
+        chip.title = m + " · " + (v.text || insMeta(v.state).label);
+        wrap.appendChild(chip);
+      });
+      card.appendChild(wrap);
+    }
+    return card;
+  }
+
+  function insAlertCard(a) {
+    const card = el("article", "ins-alert ins-alert--" + (a.tone || "warn"));
+    const head = el("div", "ins-alert-head");
+    head.appendChild(el("h3", null, a.title || ""));
+    if (a.action) head.appendChild(el("span", "ins-alert-tag", a.action));
+    card.appendChild(head);
+    if (a.body) card.appendChild(el("p", "ins-alert-body", a.body));
+    if (a.due) {
+      const b = insDdayBadge(a.due);
+      if (b) {
+        const foot = el("div", "ins-alert-foot");
+        foot.appendChild(document.createTextNode(a.due + " 기준 "));
+        foot.appendChild(b);
+        card.appendChild(foot);
+      }
+    }
+    return card;
+  }
+
+  function renderInsurance() {
+    const d = sub.insurance.data;
+    const asOf = $("#insuranceAsOf");
+    if (!d) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
+    if (asOf) asOf.textContent = d.asOfLabel || d.updatedAt || "";
+
+    const legend = $("#insuranceLegend");
+    if (legend) {
+      legend.innerHTML = "";
+      (d.statusLegend || []).forEach((s) => {
+        const item = el("span", "ins-legend-item");
+        item.appendChild(insBadge(s.key, s.label));
+        if (s.desc) item.appendChild(el("span", "ins-legend-desc", s.desc));
+        legend.appendChild(item);
+      });
+    }
+
+    const banner = $("#insuranceBanner");
+    if (banner) {
+      banner.innerHTML = "";
+      if (d.banner) {
+        banner.hidden = false;
+        banner.appendChild(el("p", "ins-banner-title", "📌 " + (d.banner.title || "")));
+        if (d.banner.body) banner.appendChild(el("p", "ins-banner-body", d.banner.body));
+      } else {
+        banner.hidden = true;
+      }
+    }
+
+    const alerts = Array.isArray(d.alerts) ? d.alerts : [];
+    const alertBlock = $("#insuranceAlertsBlock");
+    const alertBox = $("#insuranceAlerts");
+    if (alertBlock && alertBox) {
+      alertBox.innerHTML = "";
+      alerts.forEach((a) => alertBox.appendChild(insAlertCard(a)));
+      alertBlock.hidden = alerts.length === 0;
+    }
+
+    const summary = $("#insuranceSummary");
+    if (summary) {
+      summary.innerHTML = "";
+      (d.summary || []).forEach((cfg) => summary.appendChild(statCard(cfg)));
+    }
+
+    const contracts = (Array.isArray(d.contracts) ? d.contracts : []).slice().sort((a, b) => {
+      const oa = INS_ORDER[a.status] === undefined ? 9 : INS_ORDER[a.status];
+      const ob = INS_ORDER[b.status] === undefined ? 9 : INS_ORDER[b.status];
+      if (oa !== ob) return oa - ob;
+      return String(a.insurer || "").localeCompare(String(b.insurer || ""));
+    });
+    const list = $("#insuranceList");
+    if (list) {
+      list.innerHTML = "";
+      contracts.forEach((c) => list.appendChild(insContractCard(c)));
+    }
+    const countSub = $("#insuranceCountSub");
+    if (countSub) {
+      const total = contracts.reduce((s, c) => s + (Number(c.premium) || 0), 0);
+      countSub.textContent = contracts.length + "건 · 월 " + fmtWon(total) + " · 주의 순";
+    }
+
+    const tbl = $("#insuranceHistory");
+    const monthly = d.monthly || {};
+    const months = Array.isArray(monthly.months) ? monthly.months : [];
+    if (tbl) {
+      tbl.innerHTML = "";
+      const thead = el("thead");
+      const htr = el("tr");
+      htr.appendChild(el("th", "stick-col", "계약"));
+      htr.appendChild(el("th", null, "결제"));
+      months.forEach((m) => htr.appendChild(el("th", null, insMonthLabel(m))));
+      thead.appendChild(htr);
+      tbl.appendChild(thead);
+
+      const tbody = el("tbody");
+      (Array.isArray(monthly.rows) ? monthly.rows : []).forEach((r) => {
+        const tr = el("tr");
+        const nameCell = el("td", "stick-col");
+        nameCell.appendChild(el("b", null, r.name || ""));
+        tr.appendChild(nameCell);
+        tr.appendChild(el("td", null, r.method || ""));
+        months.forEach((m) => {
+          const cell = (r.cells || {})[m] || {};
+          const td = el("td");
+          td.appendChild(insBadge(cell.state || "check", cell.text));
+          tr.appendChild(td);
+        });
+        if (r.contractId) {
+          tr.className = "is-clickable";
+          tr.addEventListener("click", () => {
+            const target = document.getElementById("ins-" + r.contractId);
+            if (!target) return;
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.classList.add("is-flash");
+            setTimeout(() => target.classList.remove("is-flash"), 1400);
+          });
+        }
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+    }
+    const histSub = $("#insuranceHistorySub");
+    if (histSub) histSub.textContent = monthly.note || "";
+
+    const pending = d.pendingInsurers || null;
+    const pendingBlock = $("#insurancePendingBlock");
+    const pendingBox = $("#insurancePending");
+    if (pendingBlock && pendingBox) {
+      pendingBox.innerHTML = "";
+      const names = pending && Array.isArray(pending.names) ? pending.names : [];
+      names.forEach((n) => pendingBox.appendChild(el("span", "ins-chip", n)));
+      pendingBlock.hidden = names.length === 0;
+      const psub = $("#insurancePendingSub");
+      if (psub) psub.textContent = names.length ? names.length + "곳" : "";
+      const pnote = $("#insurancePendingNote");
+      if (pnote) pnote.textContent = pending.note || "";
+    }
+
+    const ideas = Array.isArray(d.nextFeatures) ? d.nextFeatures : [];
+    const ideasBlock = $("#insuranceIdeasBlock");
+    const ideasBox = $("#insuranceIdeas");
+    if (ideasBlock && ideasBox) {
+      ideasBox.innerHTML = "";
+      ideas.forEach((f) => {
+        const card = el("article", "ins-idea");
+        const head = el("div", "ins-idea-head");
+        if (f.tag) head.appendChild(el("span", "ins-idea-tag", f.tag));
+        head.appendChild(el("h3", null, f.title || ""));
+        card.appendChild(head);
+        if (f.body) card.appendChild(el("p", "ins-idea-body", f.body));
+        ideasBox.appendChild(card);
+      });
+      ideasBlock.hidden = ideas.length === 0;
+    }
+
+    const note = $("#insuranceNote");
+    if (note) note.textContent = d.note || "";
+  }
+
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", metaads: "#viewMetaAds", creations: "#viewCreations" };
-  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, creations: CREATIONS_URL };
+  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", metaads: "#viewMetaAds", creations: "#viewCreations" };
+  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, creations: CREATIONS_URL, insurance: INS_URL };
 
   async function loadSub(name, url) {
     if (sub[name].loaded && sub[name].data) return sub[name].data;
@@ -2427,6 +2698,7 @@
     else if (name === "trials") renderTrials();
     else if (name === "metaads") renderMetaAds();
     else if (name === "creations") renderCreations();
+    else if (name === "insurance") renderInsurance();
   }
 
   async function ensureSub(name) {

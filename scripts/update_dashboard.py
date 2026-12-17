@@ -29,7 +29,8 @@ data/inbox.json 형식 (브리핑이 새로 발견한 항목을 임시로 적어
 ]
 
 주의: 이 스크립트는 data/dashboard.json 만 읽고 쓴다.
-data/sns-history.json (SNS 누적 기록) · data/gifticons.json · data/points-history.json 은
+data/sns-history.json (SNS 누적 기록) · data/gifticons.json · data/points-history.json ·
+data/insurance.json (내 보험 계약·인출 이력) 은
 별도 파일이라 여기서 덮어쓰지 않는다 — SNS 기록은 scripts/sns_snapshot.py 로 쌓는다.
 
 카테고리: content | finance | life | apps  (today 는 일정 전용)
@@ -54,6 +55,11 @@ KEEP_APART = [
     ROOT / "data" / "sns-history.json",
     ROOT / "data" / "gifticons.json",
     ROOT / "data" / "points-history.json",
+    ROOT / "data" / "seo.json",
+    ROOT / "data" / "trials.json",
+    ROOT / "data" / "meta-ads.json",
+    ROOT / "data" / "creations.json",
+    ROOT / "data" / "insurance.json",
 ]
 INBOX = ROOT / "data" / "inbox.json"
 
