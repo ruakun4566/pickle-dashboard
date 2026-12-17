@@ -3425,7 +3425,7 @@
     left.appendChild(el("b", null, String(bookNum(b.current, 0)) + b.unit));
     left.appendChild(document.createTextNode(" / " + (bookTotalOf(b) ? bookTotalOf(b) + b.unit : "전체 미정")));
     meta.appendChild(left);
-    meta.appendChild(el("span", "book-pct", pct + "%"));
+    meta.appendChild(el("span", "book-pct", b.unit === "%" ? (pct >= 100 ? "완독" : (100 - pct) + "% 남음") : pct + "%"));
     prog.appendChild(meta);
     card.appendChild(prog);
 
@@ -3720,7 +3720,7 @@
     const monthsLeft = year === thisYear ? (12 - now.getMonth()) : 12;
     yMeta.appendChild(el("span", null, goal > 0 ? "남은 " + remain + "권" : "목표를 정해 주세요"));
     if (goal > 0 && remain > 0) {
-      yMeta.appendChild(el("span", null, "이번 달부터 한 달 " + Math.ceil(remain / Math.max(1, monthsLeft)) + "권"));
+      yMeta.appendChild(el("span", null, (year === thisYear ? "남은 " + monthsLeft + "개월" : "12개월") + " · 한 달 " + Math.ceil(remain / Math.max(1, monthsLeft)) + "권 페이스"));
     }
     if (noDate > 0) yMeta.appendChild(el("span", null, "완료일 없는 완독 " + noDate + "권은 집계 제외"));
     yCard.appendChild(yMeta);
@@ -3787,7 +3787,7 @@
           const main = el("div", "booknow-main");
           main.appendChild(el("p", "booknow-title", b.title));
           const pct = bookPctOf(b);
-          main.appendChild(el("p", "booknow-sub", bookProgLine(b) + " · " + pct + "%"));
+          main.appendChild(el("p", "booknow-sub", b.unit === "%" ? (pct + "% 읽음") : (bookProgLine(b) + " · " + pct + "%")));
           const bar = el("div", "book-bar booknow-bar");
           const fill = el("i");
           fill.style.width = pct + "%";
