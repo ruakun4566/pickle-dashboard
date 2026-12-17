@@ -12,6 +12,7 @@
   const DATA_URL = "data/dashboard.json";
   const DONE_KEY = "pickle-daily-done-v1";
   const GIFT_HIDE_KEY = "pickle-daily-gifti-hidden-v1";
+  const HIDDEN_KEY = "pickle-daily-hidden-v1";   // 탭별 삭제(숨김) 항목 · 복원용
   const THEME_KEY = "pickle-daily-theme";
   const KEEP_KEY = "pickle-daily-keep-v2";       // 이 브라우저 자동 잠금 해제 (v2)
   const SESSION_KEY = "pickle-daily-session-v2"; // 이 탭 세션 (v2)
@@ -142,6 +143,99 @@
     removeKey(localStorage, GIFT_HIDE_KEY);
     renderGifti();
     toast("삭제한 기프티콘을 목록에 되살렸어요");
+  }
+
+  /* ── 항목 삭제(숨김)·복원 ──────────────────────────────
+     기프티콘 탭과 같은 방식. [삭제]를 누르면 목록에서 사라지고
+     목록 맨 아래 '삭제한 항목'에 모여 [복원]으로 되살아난다.
+     저장 모양: { "묶음이름": [ { id, label, at } ] } */
+  const HIDDEN_HINT = "지운 건은 이 브라우저(이 기기)에 저장돼요. [복원]을 누르면 원래 자리로 돌아옵니다.";
+
+  function hiddenStore() {
+    const saved = readJSON(localStorage, HIDDEN_KEY);
+    return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+  }
+  function hiddenList(group) {
+    const arr = hiddenStore()[group];
+    return Array.isArray(arr) ? arr : [];
+  }
+  function isHidden(group, id) {
+    return hiddenList(group).some((h) => h && h.id === id);
+  }
+  function hideItem(group, id, label, onChange) {
+    const all = hiddenStore();
+    const arr = Array.isArray(all[group]) ? all[group] : [];
+    if (!arr.some((h) => h && h.id === id)) arr.push({ id: id, label: label || id, at: Date.now() });
+    all[group] = arr;
+    writeJSON(localStorage, HIDDEN_KEY, all);
+    if (onChange) onChange();
+    toast("목록에서 지웠어요 · 맨 아래 [삭제한 항목]에서 되살릴 수 있어요");
+  }
+  function restoreItem(group, id, onChange) {
+    const all = hiddenStore();
+    const left = hiddenList(group).filter((h) => !h || h.id !== id);
+    if (left.length) all[group] = left;
+    else delete all[group];
+    writeJSON(localStorage, HIDDEN_KEY, all);
+    if (onChange) onChange();
+    toast("삭제한 항목을 되살렸어요");
+  }
+  function delBtn(group, id, label, onChange) {
+    const btn = el("button", "item-del", "삭제");
+    btn.type = "button";
+    btn.title = "목록에서 지우기 · 맨 아래에서 복원할 수 있어요";
+    btn.setAttribute("aria-label", (label ? String(label) : "항목") + " 삭제");
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      hideItem(group, id, label, onChange);
+    });
+    return btn;
+  }
+  function deletedBlock(groups, onChange) {
+    const entries = [];
+    groups.forEach((g) => {
+      hiddenList(g).forEach((h) => {
+        if (h && h.id) entries.push({ group: g, id: h.id, label: h.label || h.id });
+      });
+    });
+    if (!entries.length) return null;
+
+    const box = el("section", "deleted-box");
+    const head = el("div", "deleted-head");
+    head.appendChild(el("b", "deleted-title", "🧺 삭제한 항목 " + entries.length + "건"));
+    const all = el("button", "deleted-all", "전체 복원");
+    all.type = "button";
+    all.addEventListener("click", (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const store = hiddenStore();
+      groups.forEach((g) => { delete store[g]; });
+      writeJSON(localStorage, HIDDEN_KEY, store);
+      if (onChange) onChange();
+      toast("삭제한 항목을 모두 되살렸어요");
+    });
+    head.appendChild(all);
+    box.appendChild(head);
+
+    const ul = el("ul", "deleted-list");
+    entries.forEach((en) => {
+      const li = el("li", "deleted-row");
+      li.appendChild(el("span", "deleted-name", en.label));
+      const btn = el("button", "deleted-restore", "복원");
+      btn.type = "button";
+      btn.setAttribute("aria-label", en.label + " 복원");
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        restoreItem(en.group, en.id, onChange);
+      });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    box.appendChild(el("p", "deleted-hint", HIDDEN_HINT));
+    return box;
   }
 
   /* ── 비밀번호 해시 ────────────────────────────────── */
@@ -309,6 +403,16 @@
     if (da === null) return 1;
     if (db === null) return -1;
     return da - db;
+  }
+  /* 삭제한 항목은 목록·숫자에서 모두 빼고 센다 */
+  function schedIdOf(ev) {
+    return "today:schedule:" + (ev.date || "") + ":" + (ev.time || "") + ":" + (ev.title || "");
+  }
+  function visibleItems() {
+    return ((state.data && state.data.items) || []).filter((it) => !isHidden("today:items", it.id));
+  }
+  function visibleSchedule() {
+    return ((state.data && state.data.schedule) || []).filter((ev) => !isHidden("today:schedule", schedIdOf(ev)));
   }
 
   /* ── 잠금 화면 ────────────────────────────────────── */
@@ -481,8 +585,8 @@
   }
 
   function renderChips() {
-    const items = (state.data && state.data.items) || [];
-    const schedule = (state.data && state.data.schedule) || [];
+    const items = visibleItems();
+    const schedule = visibleSchedule();
     const counts = {
       urgent: items.filter((it) => !isItemDone(it) && it.status === "urgent").length,
       today: schedule.length,
@@ -537,7 +641,7 @@
 
   /* ── 지금 먼저 볼 것 ──────────────────────────────── */
   function renderUrgent() {
-    const items = ((state.data && state.data.items) || []).filter((it) => !isItemDone(it));
+    const items = visibleItems().filter((it) => !isItemDone(it));
     const pinned = items.filter((it) => it.pin).sort((a, b) => (a.pin || 99) - (b.pin || 99));
     const urgent = items
       .filter((it) => it.status === "urgent" && !it.pin)
@@ -565,8 +669,8 @@
 
   /* ── 탭 ───────────────────────────────────────────── */
   function renderTabs() {
-    const items = (state.data && state.data.items) || [];
-    const schedule = (state.data && state.data.schedule) || [];
+    const items = visibleItems();
+    const schedule = visibleSchedule();
     const counts = { all: items.length, today: schedule.length, content: 0, finance: 0, life: 0, apps: 0 };
     items.forEach((it) => {
       if (counts[it.category] !== undefined) counts[it.category] += 1;
@@ -583,7 +687,7 @@
 
   /* ── 목록 ─────────────────────────────────────────── */
   function filteredItems() {
-    const items = (state.data && state.data.items) || [];
+    const items = visibleItems();
     return items
       .filter((it) => state.cat === "all" || it.category === state.cat)
       .filter((it) => (state.quick ? !isItemDone(it) && it.status === state.quick : true))
@@ -606,6 +710,7 @@
       renderToday(list);
       empty.hidden = true;
       updateDoneToggle();
+      renderListDeleted();
       return;
     }
 
@@ -613,10 +718,20 @@
     rows.forEach((it) => list.appendChild(buildItem(it)));
     empty.hidden = rows.length > 0;
     updateDoneToggle();
+    renderListDeleted();
+  }
+
+  /* 목록 맨 아래 '삭제한 항목' 모음 */
+  function renderListDeleted() {
+    const host = $("#listDeleted");
+    if (!host) return;
+    host.innerHTML = "";
+    const box = deletedBlock(["today:schedule", "today:items"], refreshView);
+    if (box) host.appendChild(box);
   }
 
   function updateDoneToggle() {
-    const items = (state.data && state.data.items) || [];
+    const items = visibleItems();
     const doneCount = items.filter(isItemDone).length;
     const btn = $("#doneToggle");
     btn.textContent = state.showDone ? "완료 숨기기" : "완료 " + doneCount + "건 보기";
@@ -624,7 +739,7 @@
   }
 
   function renderToday(list) {
-    const schedule = ((state.data && state.data.schedule) || []).slice().sort((a, b) =>
+    const schedule = visibleSchedule().slice().sort((a, b) =>
       String(a.time || "").localeCompare(String(b.time || ""))
     );
     const rows = schedule.filter((ev) =>
@@ -643,7 +758,7 @@
     const todayStr = ymd(now);
     const wrap = el("div", "tl");
     rows.forEach((ev) => {
-      const schedKey = "today:schedule:" + (ev.date || "") + ":" + (ev.time || "") + ":" + (ev.title || "");
+      const schedKey = schedIdOf(ev);
       const row = el("div", "tl-row");
       const time = el("div", "tl-time", ev.time || "종일");
       if (ev.time && ev.time.includes(":")) {
@@ -664,9 +779,8 @@
       if (p.textContent) body.appendChild(p);
 
       const main = el("div", "tl-main");
-      main.append(body, checkBtn(schedKey, renderList));
+      main.append(body, delBtn("today:schedule", schedKey, ev.title, refreshView));
       row.append(time, main);
-      markChecked(row, schedKey);
       wrap.appendChild(row);
     });
     list.appendChild(wrap);
@@ -703,20 +817,7 @@
 
     const right = el("div", "item-right");
     const badge = el("span", "dday " + ddayClass(item, done), ddayText(item, done));
-    const check = el("button", "check", "✓");
-    check.type = "button";
-    check.setAttribute("aria-pressed", done ? "true" : "false");
-    check.setAttribute("aria-label", done ? "완료 취소" : "완료 표시");
-    check.title = done ? "완료 취소" : "완료 표시";
-    check.addEventListener("click", (e) => {
-      e.stopPropagation();
-      state.done[item.id] = !done;
-      saveDone();
-      renderChips();
-      renderUrgent();
-      renderList();
-    });
-    right.append(badge, check);
+    right.append(badge, delBtn("today:items", item.id, item.title, refreshView));
     top.append(text, right);
 
     // 상세
@@ -1637,10 +1738,14 @@
     if (!box) return;
     box.innerHTML = "";
     const progs = d.meta.programs || {};
-    const rows = (d.meta.expirations || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const rows = (d.meta.expirations || [])
+      .filter((r) => !isHidden("points:exp", r.program + ":" + r.date))
+      .slice()
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
     rows.forEach((r) => {
       const n = ddayOf(r.date);
-      const expKey = "points:exp:" + r.program + ":" + r.date;
+      const expKey = r.program + ":" + r.date;
+      const expLabel = ((progs[r.program] && progs[r.program].label) || r.program) + " " + r.date;
       const item = el("div", "note-row" + (n !== null && n <= 7 ? " is-soon" : ""));
       const left = el("div", "note-left");
       left.appendChild(el("b", null, (progs[r.program] && progs[r.program].label) || r.program));
@@ -1649,8 +1754,7 @@
       right.appendChild(el("span", "note-date", r.date + "까지"));
       right.appendChild(el("span", "gift-dday" + (n !== null && n <= 7 ? " warn" : ""), ddayText2(n)));
       if (r.amount !== null && r.amount !== undefined) right.appendChild(el("span", "note-amount", fmtNum(r.amount) + "마일"));
-      item.append(left, right, checkBtn(expKey, renderPoints));
-      markChecked(item, expKey);
+      item.append(left, right, delBtn("points:exp", expKey, expLabel, renderPoints));
       box.appendChild(item);
     });
 
@@ -1668,6 +1772,9 @@
       wrap.appendChild(ul);
       box.appendChild(wrap);
     }
+
+    const deleted = deletedBlock(["points:exp"], renderPoints);
+    if (deleted) box.appendChild(deleted);
   }
 
   /* ── ✍️ 블로그 SEO · 글감 ──────────────────────────── */
@@ -1815,13 +1922,13 @@
   }
 
   function metaCheckCard(item) {
-    const key = "meta:check:" + (item.no || item.title || "");
+    const key = String(item.no || item.title || "");
     const card = el("article", "meta-check");
     const head = el("div", "meta-check-head");
     head.appendChild(el("span", "meta-check-no", String(item.no || "")));
     head.appendChild(el("h3", "meta-check-title", item.title || ""));
     if (item.tag) head.appendChild(el("span", "meta-check-tag", item.tag));
-    head.appendChild(checkBtn(key));
+    head.appendChild(delBtn("meta:check", key, item.title, renderMetaAds));
     card.appendChild(head);
 
     if (item.body) card.appendChild(el("p", "meta-check-body", item.body));
@@ -1848,7 +1955,6 @@
       p.appendChild(a);
       card.appendChild(p);
     }
-    markChecked(card, key);
     return card;
   }
 
@@ -1874,10 +1980,13 @@
     }
 
     const checkBox = $("#metaChecklist");
-    const checklist = Array.isArray(d.checklist) ? d.checklist : [];
+    const checklist = (Array.isArray(d.checklist) ? d.checklist : [])
+      .filter((item) => !isHidden("meta:check", String(item.no || item.title || "")));
     if (checkBox) {
       checkBox.innerHTML = "";
       checklist.forEach((item) => checkBox.appendChild(metaCheckCard(item)));
+      const deleted = deletedBlock(["meta:check"], renderMetaAds);
+      if (deleted) checkBox.appendChild(deleted);
     }
     const checkSub = $("#metaChecklistSub");
     if (checkSub) checkSub.textContent = checklist.length ? checklist.length + "건 · 게시 전 확인" : "";
@@ -1887,6 +1996,13 @@
   }
 
   /* ── 🎯 체험단 ─────────────────────────────────────── */
+  /* 선정된 건만 보여 준다 — 발표 대기·결과 대기·미선정은 숨김 */
+  function trialIsSelected(p) {
+    const s = String(p.state || "") + " " + String(p.dday || "") + " " + String(p.label || "");
+    if (/발표\s*대기|발표\s*전|결과\s*대기|지원\s*결과|미선정|대기\s*중/.test(s)) return false;
+    return /선정|배송|제출|리뷰\s*확정|진행/.test(s);
+  }
+
   function renderTrials() {
     const d = sub.trials.data;
     const asOf = $("#trialsAsOf");
@@ -1908,18 +2024,29 @@
       (d.summary || []).forEach((cfg) => sum.appendChild(statCard(cfg)));
     }
 
-    /* ① 진행 · 발표 대기 */
+    /* ① 선정된 체험단 (발표 대기·미선정은 표시하지 않음) */
     const plist = $("#trialProgress");
     if (plist) {
       plist.innerHTML = "";
-      const rows = d.progress || [];
-      let waiting = 0;
-      let closed = 0;
+      const all = d.progress || [];
+      const waitingOut = all.filter((p) => !trialIsSelected(p)).length;
+      const hiddenOut = all.filter((p) => trialIsSelected(p) && isHidden("trials:progress", p.id)).length;
+      const rows = all
+        .filter((p) => trialIsSelected(p) && !isHidden("trials:progress", p.id))
+        .sort((a, b) => {
+          const na = a.date ? ddayOf(a.date) : null;
+          const nb = b.date ? ddayOf(b.date) : null;
+          if (na === null && nb === null) return 0;
+          if (na === null) return 1;
+          if (nb === null) return -1;
+          return na - nb;
+        });
+      let submitted = 0;
+      let live = 0;
       rows.forEach((p) => {
-        const key = "trial:progress:" + p.id;
         const n = p.date ? ddayOf(p.date) : null;
-        const isClosed = p.dday === "종료";
-        const row = el("article", "trial-row" + (p.bad && !isClosed ? " is-alert" : ""));
+        const isDone = p.dday === "완료" || !p.date;
+        const row = el("article", "trial-row" + (p.bad && !isDone ? " is-alert" : ""));
         const body = el("div", "trial-body");
         const top = el("div", "trial-top");
         top.appendChild(el("span", "trial-platform", p.platform || ""));
@@ -1930,23 +2057,36 @@
 
         const right = el("div", "trial-right");
         if (p.label) right.appendChild(el("span", "trial-label", p.label));
-        if (isClosed) {
-          right.appendChild(el("span", "trial-date", "종료"));
-        } else if (p.date) {
-          right.appendChild(el("span", "trial-date" + (n !== null && n <= 3 ? " warn" : ""),
-            shortDate(p.date) + " · " + ddayText2(n)));
-        } else if (p.dday) {
-          right.appendChild(el("span", "trial-date", p.dday));
+        const big = el("span", "trial-dday-big");
+        if (isDone) {
+          big.textContent = "완료";
+          big.classList.add("is-done");
+        } else {
+          big.textContent = ddayText2(n);
+          big.classList.add(n !== null && n <= 0 ? "is-urgent" : n !== null && n <= 3 ? "is-soon" : "is-far");
         }
-        right.appendChild(checkBtn(key, renderTrials));
+        right.appendChild(big);
+        if (!isDone && p.date) right.appendChild(el("span", "trial-date", shortDate(p.date) + " 까지"));
+        right.appendChild(delBtn("trials:progress", p.id, p.name, renderTrials));
         row.append(body, right);
-        markChecked(row, key);
         plist.appendChild(row);
-        if (isClosed) closed += 1;
-        else waiting += 1;
+        if (isDone) submitted += 1;
+        else live += 1;
       });
+      if (!rows.length) {
+        plist.appendChild(el("p", "trial-empty", "지금 표시할 선정 건이 없어요. 발표를 기다리는 건은 숨기고 있어요."));
+      }
+      const deleted = deletedBlock(["trials:progress"], renderTrials);
+      if (deleted) plist.appendChild(deleted);
+
       const psub = $("#trialProgressSub");
-      if (psub) psub.textContent = "대기 " + waiting + "건 · 종료·미선정 " + closed + "건";
+      if (psub) {
+        psub.textContent = "선정 " + rows.length + "건" +
+          (live ? " · 제출 기한 " + live : "") +
+          (submitted ? " · 제출 완료 " + submitted : "") +
+          (hiddenOut ? " · 삭제 " + hiddenOut : "") +
+          (waitingOut ? " · 발표 대기 " + waitingOut + "건은 숨김" : "");
+      }
     }
 
     /* ② 플랫폼별 현황 */
@@ -1972,9 +2112,11 @@
     const clist = $("#trialCandidates");
     if (clist) {
       clist.innerHTML = "";
-      const list = (d.candidates || []).slice().sort((a, b) => (a.pick || 99) - (b.pick || 99));
+      const list = (d.candidates || [])
+        .filter((c) => !isHidden("trials:cand", c.id))
+        .slice()
+        .sort((a, b) => (a.pick || 99) - (b.pick || 99));
       list.forEach((c) => {
-        const key = "trial:cand:" + c.id;
         const n = c.deadline ? ddayOf(c.deadline) : null;
         const card = el("article", "trial-cand");
         const head = el("div", "trial-cand-head");
@@ -1982,9 +2124,15 @@
         head.appendChild(el("span", "trial-platform", c.platform || ""));
         head.appendChild(el("b", "trial-cand-name", c.name || ""));
         head.appendChild(el("span", "trial-ratio", c.ratio || ""));
-        head.appendChild(el("span", "trial-date" + (n !== null && n <= 2 ? " warn" : ""),
-          c.deadline ? shortDate(c.deadline) + " 마감 · " + ddayText2(n) : "마감일 미확인"));
-        head.appendChild(checkBtn(key, renderTrials));
+        const dateWrap = el("span", "trial-date" + (n !== null && n <= 2 ? " warn" : ""));
+        if (c.deadline) {
+          dateWrap.appendChild(document.createTextNode(shortDate(c.deadline) + " 마감 · "));
+          dateWrap.appendChild(el("b", "trial-dday-mid" + (n !== null && n <= 2 ? " warn" : ""), ddayText2(n)));
+        } else {
+          dateWrap.textContent = "마감일 미확인";
+        }
+        head.appendChild(dateWrap);
+        head.appendChild(delBtn("trials:cand", c.id, c.name, renderTrials));
         card.appendChild(head);
         if (c.supply) {
           const p = el("p", "trial-supply");
@@ -2003,9 +2151,10 @@
           p.appendChild(a);
           card.appendChild(p);
         }
-        markChecked(card, key);
         clist.appendChild(card);
       });
+      const deleted = deletedBlock(["trials:cand"], renderTrials);
+      if (deleted) clist.appendChild(deleted);
       const csub = $("#trialCandSub");
       if (csub) csub.textContent = list.length + "건 · 추천 순서";
     }
