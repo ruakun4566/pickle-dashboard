@@ -2035,7 +2035,7 @@
       }
     }
     if (meta) {
-      meta.textContent = [item.typeLabel || CREATION_KIND_LABEL[kind], item.fileLabel, item.madeAtLabel || item.madeAt]
+      meta.textContent = [item.typeLabel || CREATION_KIND_LABEL[kind], item.madeAtLabel || item.madeAt]
         .filter(Boolean).join(" · ");
     }
     if (dl) {
@@ -2085,7 +2085,7 @@
     body.appendChild(head);
 
     body.appendChild(el("h3", "creation-title", item.title || ""));
-    const typeLine = [item.typeLabel, item.fileLabel].filter(Boolean).join(" · ");
+    const typeLine = item.typeLabel || item.fileLabel || "";
     if (typeLine) body.appendChild(el("p", "creation-type", typeLine));
     if (item.summary) body.appendChild(el("p", "creation-summary", item.summary));
 
