@@ -60,6 +60,7 @@ KEEP_APART = [
     ROOT / "data" / "meta-ads.json",
     ROOT / "data" / "creations.json",
     ROOT / "data" / "insurance.json",
+    ROOT / "data" / "books.json",
 ]
 INBOX = ROOT / "data" / "inbox.json"
 

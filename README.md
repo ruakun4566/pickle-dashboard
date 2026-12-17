@@ -22,6 +22,7 @@
 | `data/meta-ads.json` | 📣 메타 광고 **세팅 내역·게시 전 확인 목록** — 별도 파일 |
 | `data/creations.json` | 🎨 제작물 **이미지·영상·문서·웹앱 누적 목록** — 별도 파일 |
 | `data/insurance.json` | 🛡️ 내 보험 **가입 계약 · 월별 인출 이력 · 실효 D-day** — 별도 파일 |
+| `data/books.json` | 📚 독서 · **소장 도서·독서록·독파 챌린지** 초기/예시 데이터 — 별도 파일 (수정분은 기기 localStorage) |
 | `scripts/update_dashboard.py` | 아침 브리핑에서 `dashboard.json` 을 갱신하고 커밋·푸시 |
 | `scripts/add_creation.py` | 새로 만든 이미지·영상·문서를 `creations.json` 에 누적 (원본은 `assets/` 로 복사) |
 | `scripts/sns_snapshot.py` | 날짜별 SNS 스냅샷을 `sns-history.json` 에 누적(같은 날짜는 갱신) |
@@ -114,6 +115,22 @@ python3 scripts/update_dashboard.py --calendar --push
 - 항목별 최신 잔액 카드(대한항공·아시아나·스마일캐시·네이버페이·라이프케어몰·한국갤럽) + 직전 확인 대비 증감
 - 항목별 잔액 추이 차트 · 날짜별 잔액 표 · 소멸·통합 일정과 다가오는 확인 목록
 - [삭제]는 **소멸·통합 일정** 행에만 (잔액 카드에는 없음) · 지운 일정은 블록 맨 아래에서 [복원]
+
+## 📚 독서 · 책장정리 (`data/books.json` + `localStorage`)
+
+R 님 지시(2026-12-17 22:33) — *"데일리 대시보드에 독서 책장정리 탭을 만들고 싶어 [🔖 독서록] | [📚 소장 도서] | [🎯 독파 챌린지]"*.
+탭을 열면 **화면 아래 하단 메뉴 3개**가 붙어 있고(데스크톱은 가운데 정렬), 모바일·라이트/다크 모드 모두 같은 화면입니다.
+
+- **🔖 독서록**: 책 · 별점(1~5) · 인상 깊은 문장 · 한 줄 감상 · 날짜. ✏️ 수정 / 🗑 삭제, 목록 위에 별점 평균
+- **📚 소장 도서**: 상태 필터(전체/읽는 중/완독/안 읽음) + 형태 필터(종이책·전자책·웹소설·웹툰)
+  - 책마다 진도 단위(`권`·`화`·`쪽`·`%`)와 `현재 / 전체` 진행률 바
+  - 모바일에서도 누르기 쉬운 **[+1] [+5] [−1]** 원터치 버튼 · [완독] · ✏️(직접 수정/삭제) · [＋ 새 책 추가]
+  - 현재가 전체에 닿으면 자동으로 **완독**(완독일 기록) 처리, −1로 내리면 다시 '읽는 중'
+- **🎯 독파 챌린지**: 연간(2026/2027) 목표 권수와 진행률 · 이번 달 목표 · **지금 읽는 책 자동 연동**(+1 버튼) · 연속 독서 기록(14일) · 챌린지 목록(연간·월간) + 완독한 책
+- **저장**: 고친 내용은 이 기기 브라우저 `localStorage` `pickle-daily-books-v1` 에 통째로 저장됩니다(기기별). 폰↔PC로 옮길 때는 **[📋 JSON 복사] → [📥 불러오기]** 로 붙여넣으면 됩니다.
+- **구조**: `books[]`(`id`·`title`·`author`·`form`(paper/ebook/webtoon)·`status`(unread/reading/done)·`unit`·`current`·`total`·`note`·`startedAt`·`finishedAt`·`sample`) · `logs[]`(`bookId`·`title`·`rating`·`quote`·`review`·`date`·`sample`) · `challenge`(`year`·`goals{연도:권수}`·`monthGoals{'YYYY-MM':권수}`)
+- `sample: true` 인 항목은 화면에 **'예시'** 배지가 붙고, ✏️로 고치거나 저장하면 사라집니다.
+- `dashboard.json` 과 별도 파일이라 매일 아침 `update_dashboard.py` 가 건드리지 않습니다(`KEEP_APART`).
 
 ## 📊 SNS 누적 기록 쌓는 법 (매일 아침)
 

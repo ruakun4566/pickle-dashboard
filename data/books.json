@@ -1,0 +1,71 @@
+{
+  "updatedAt": "2026-12-17",
+  "asOfLabel": "2026-12-17(목) 기준 · 소장 3권 · 독서록 1편 (예시 데이터)",
+  "note": "처음 화면은 R 님 워크스페이스에 있던 책 3권과 독서록 1편을 예시로 채워 두었어요. 책 카드나 독서록의 ✏️로 고치면 '예시' 표시가 사라지고 R 님 기록이 돼요. 기록은 이 기기 브라우저(localStorage)에 저장되고, 아래 [JSON 복사]로 폰↔PC에 옮길 수 있어요.",
+  "challenge": {
+    "year": 2026,
+    "goals": {
+      "2026": 12,
+      "2027": 12
+    },
+    "monthGoals": {
+      "2026-12": 1
+    }
+  },
+  "books": [
+    {
+      "id": "bk-pickle-money",
+      "title": "피클로 돈 벌기",
+      "author": "김종길",
+      "form": "ebook",
+      "status": "reading",
+      "unit": "%",
+      "current": 60,
+      "total": 100,
+      "note": "전자책 전용 링크로 열람 · 시즌 2",
+      "startedAt": "2026-11-16",
+      "finishedAt": null,
+      "sample": true
+    },
+    {
+      "id": "bk-startup-weapon",
+      "title": "창업은 어떻게 나의 무기가 되는가",
+      "author": "장홍성·최낙훈",
+      "form": "paper",
+      "status": "done",
+      "unit": "쪽",
+      "current": 227,
+      "total": 227,
+      "note": "가디언 출판사 · 체험단 서평(에필로그 227쪽까지)",
+      "startedAt": "2026-11-17",
+      "finishedAt": "2026-11-17",
+      "sample": true
+    },
+    {
+      "id": "bk-us-asset-strategy",
+      "title": "미국 자산관리 성공전략",
+      "author": "존청",
+      "form": "paper",
+      "status": "unread",
+      "unit": "쪽",
+      "current": 0,
+      "total": 320,
+      "note": "다락원 · 레뷰 체험단 신청 도서",
+      "startedAt": null,
+      "finishedAt": null,
+      "sample": true
+    }
+  ],
+  "logs": [
+    {
+      "id": "log-20261117-startup-weapon",
+      "bookId": "bk-startup-weapon",
+      "title": "창업은 어떻게 나의 무기가 되는가",
+      "rating": 4,
+      "quote": "창업은 직업이 아니라, 10인의 인터뷰로 배우는 '무기'에 가깝다.",
+      "review": "가디언 출판사 체험단으로 받아 읽고 bujalabs에 서평 초안을 잡았다. 유형테스트 링크까지 넣어 정리.",
+      "date": "2026-11-17",
+      "sample": true
+    }
+  ]
+}

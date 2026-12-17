@@ -1,7 +1,8 @@
 /* =========================================================
-   피클 데일리 · app.js (v11)
+   피클 데일리 · app.js (v34)
    · data/dashboard.json 렌더링 (meta / schedule / items / automations)
-   · 탭별 데이터(sns/gifticons/points/seo/trials/meta-ads) 렌더링
+   · 탭별 데이터(sns/gifticons/points/seo/trials/meta-ads/insurance/books) 렌더링
+   · 📚 독서 · 책장정리: 독서록 / 소장 도서(진도 +1·+5·−1) / 독파 챌린지
    · 모든 탭 완료 체크 · 기프티콘 삭제/복원 (localStorage)
    · 비밀번호 잠금: Web Crypto SHA-256(솔트) + fallback 해시
    ========================================================= */
@@ -933,7 +934,7 @@
 
   /* =========================================================
      📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / ✍️ SEO·글감 / 📣 메타 광고 / 🎨 제작물 / 🛡️ 내 보험
-     · data/sns-history.json · data/gifticons.json · data/points-history.json · data/seo.json · data/meta-ads.json · data/creations.json · data/insurance.json
+     · data/sns-history.json · data/gifticons.json · data/points-history.json · data/seo.json · data/meta-ads.json · data/creations.json · data/insurance.json · data/books.json
      · dashboard.json 과 분리된 파일이라 update_dashboard.py 가 건드리지 않는다
      ========================================================= */
   const SNS_URL = "data/sns-history.json";
@@ -954,6 +955,7 @@
     metaads: { loaded: false, data: null },
     creations: { loaded: false, data: null, kind: "all" },
     insurance: { loaded: false, data: null },
+    books: { loaded: false, data: null },
   };
 
   function fmtNum(n) {
@@ -2987,9 +2989,947 @@
     if (note) note.textContent = d.note || "";
   }
 
+  /* =========================================================
+     📚 독서 · 책장정리  (v34)
+     · data/books.json = 처음 보여 줄 예시/초기 데이터
+     · 고친 내용은 이 기기 localStorage(pickle-daily-books-v1)에 통째로 저장
+     · 하단 메뉴 3개: [🔖 독서록] [📚 소장 도서] [🎯 독파 챌린지]
+     ========================================================= */
+  const BOOKS_URL = "data/books.json";
+  const BOOKS_KEY = "pickle-daily-books-v1";
+  const BOOK_FORM_LABEL = { paper: "종이책", ebook: "전자책", webtoon: "웹소설·웹툰" };
+  const BOOK_FORM_ICON = { paper: "📕", ebook: "📱", webtoon: "💬" };
+  const BOOK_STATUS_LABEL = { unread: "안 읽음", reading: "읽는 중", done: "완독" };
+  const BOOK_UNITS = ["권", "화", "쪽", "%"];
+
+  const bookState = { tab: "log", status: "all", form: "all", stars: 0, editingId: null, logId: null };
+  let bookStore = null;
+
+  function bookYmd(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function bookToday() { return bookYmd(new Date()); }
+  function bookNum(v, def) {
+    const n = Number(v);
+    return isFinite(n) && n >= 0 ? n : (def || 0);
+  }
+  function bookTotalOf(b) {
+    const t = bookNum(b.total, 0);
+    if (t > 0) return t;
+    return b.unit === "%" ? 100 : 0;
+  }
+  function bookPctOf(b) {
+    const t = bookTotalOf(b);
+    if (t > 0) return Math.max(0, Math.min(100, Math.round((bookNum(b.current, 0) / t) * 100)));
+    return b.status === "done" ? 100 : 0;
+  }
+  function bookProgLine(b) {
+    const t = bookTotalOf(b);
+    const c = bookNum(b.current, 0);
+    return c + b.unit + " / " + (t ? t + b.unit : "전체 미정");
+  }
+
+  function bookNormalize(src) {
+    const s = src && typeof src === "object" ? src : {};
+    const books = (Array.isArray(s.books) ? s.books : [])
+      .filter((b) => b && String(b.title || "").trim())
+      .map((b) => {
+        const o = Object.assign({}, b);
+        o.id = String(o.id || ("bk-" + Math.random().toString(36).slice(2, 9)));
+        o.title = String(o.title).trim();
+        o.author = o.author ? String(o.author) : "";
+        o.form = BOOK_FORM_LABEL[o.form] ? o.form : "paper";
+        o.status = BOOK_STATUS_LABEL[o.status] ? o.status : "unread";
+        o.unit = BOOK_UNITS.indexOf(o.unit) >= 0 ? o.unit : "권";
+        o.current = bookNum(o.current, 0);
+        o.total = bookNum(o.total, 0) || (o.unit === "%" ? 100 : 0);
+        o.note = o.note ? String(o.note) : "";
+        o.startedAt = o.startedAt || null;
+        o.finishedAt = o.finishedAt || null;
+        o.sample = o.sample === true;
+        return o;
+      });
+    const logs = (Array.isArray(s.logs) ? s.logs : [])
+      .filter((l) => l && (String(l.title || "").trim() || String(l.review || "").trim() || String(l.quote || "").trim()))
+      .map((l) => {
+        const o = Object.assign({}, l);
+        o.id = String(o.id || ("log-" + Math.random().toString(36).slice(2, 9)));
+        o.bookId = o.bookId ? String(o.bookId) : "";
+        o.title = o.title ? String(o.title) : "";
+        o.rating = Math.max(0, Math.min(5, bookNum(o.rating, 0)));
+        o.quote = o.quote ? String(o.quote) : "";
+        o.review = o.review ? String(o.review) : "";
+        o.date = /^\d{4}-\d{2}-\d{2}$/.test(String(o.date || "")) ? String(o.date) : bookToday();
+        o.sample = o.sample === true;
+        return o;
+      });
+    const ch = s.challenge && typeof s.challenge === "object" ? s.challenge : {};
+    const goals = {};
+    const srcGoals = ch.goals && typeof ch.goals === "object" ? ch.goals : {};
+    Object.keys(srcGoals).forEach((k) => { if (/^\d{4}$/.test(k)) goals[k] = bookNum(srcGoals[k], 0); });
+    const monthGoals = {};
+    const srcM = ch.monthGoals && typeof ch.monthGoals === "object" ? ch.monthGoals : {};
+    Object.keys(srcM).forEach((k) => { if (/^\d{4}-\d{2}$/.test(k)) monthGoals[k] = bookNum(srcM[k], 0); });
+    const year = /^\d{4}$/.test(String(ch.year)) ? Number(ch.year) : new Date().getFullYear();
+    return {
+      note: s.note ? String(s.note) : "",
+      updatedAt: s.updatedAt ? String(s.updatedAt) : "",
+      books: books,
+      logs: logs,
+      challenge: { year: year, goals: goals, monthGoals: monthGoals },
+    };
+  }
+
+  function bookEnsure() {
+    if (bookStore) return bookStore;
+    const saved = readJSON(localStorage, BOOKS_KEY);
+    const src = (saved && Array.isArray(saved.books)) ? saved : sub.books.data;
+    if (!src) return null;
+    bookStore = bookNormalize(src);
+    return bookStore;
+  }
+  function bookSave() {
+    if (bookStore) writeJSON(localStorage, BOOKS_KEY, bookStore);
+  }
+
+  /* ── 렌더 ─────────────────────────────────────────── */
+  function renderBooks() {
+    const label = $("#booksAsOf");
+    if (!bookEnsure()) {
+      if (label) label.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
+    const done = bookStore.books.filter((b) => b.status === "done").length;
+    if (label) {
+      label.textContent = "책 " + bookStore.books.length + "권 · 완독 " + done + "권 · 독서록 " +
+        bookStore.logs.length + "편 · " + (bookStore.updatedAt ? bookStore.updatedAt + " 저장" : "이 기기에 저장");
+    }
+    renderBookHero();
+    syncBookTabs();
+    renderBookLogs();
+    renderBookShelf();
+    renderBookChallenge();
+    const note = $("#booksNote");
+    if (note) note.textContent = bookStore.note || "";
+  }
+
+  function bookPill(label, value, accent) {
+    const n = el("span", "bhstat" + (accent ? " bhstat--accent" : ""));
+    n.appendChild(document.createTextNode(label + " "));
+    n.appendChild(el("b", null, value));
+    return n;
+  }
+
+  function bookDoneInYear(year) {
+    return bookStore.books.filter((b) => b.status === "done" && String(b.finishedAt || "").slice(0, 4) === String(year)).length;
+  }
+  function bookDoneInMonth(mk) {
+    return bookStore.books.filter((b) => b.status === "done" && String(b.finishedAt || "").slice(0, 7) === String(mk)).length;
+  }
+  function bookGoalOf(year) {
+    const g = bookStore.challenge.goals[year];
+    return g === undefined ? 0 : bookNum(g, 0);
+  }
+  function bookMonthGoalOf(mk) {
+    const g = bookStore.challenge.monthGoals[mk];
+    return g === undefined ? 0 : bookNum(g, 0);
+  }
+
+  function renderBookHero() {
+    const box = $("#bookHeroStats");
+    if (!box) return;
+    const books = bookStore.books;
+    const year = bookStore.challenge.year || new Date().getFullYear();
+    const goal = bookGoalOf(year);
+    box.innerHTML = "";
+    box.appendChild(bookPill("완독", books.filter((b) => b.status === "done").length + "권"));
+    box.appendChild(bookPill("읽는 중", books.filter((b) => b.status === "reading").length + "권"));
+    box.appendChild(bookPill("안 읽음", books.filter((b) => b.status === "unread").length + "권"));
+    box.appendChild(bookPill("독서록", bookStore.logs.length + "편"));
+    box.appendChild(bookPill(year + "년 목표", bookDoneInYear(year) + " / " + goal + "권", true));
+  }
+
+  function syncBookTabs() {
+    $$("#bookSubNav .booksub-btn").forEach((b) => {
+      const on = b.dataset.booktab === bookState.tab;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    const panels = { log: "#bookPanelLog", shelf: "#bookPanelShelf", challenge: "#bookPanelChallenge" };
+    Object.keys(panels).forEach((k) => {
+      const node = $(panels[k]);
+      if (node) node.hidden = k !== bookState.tab;
+    });
+  }
+
+  function setBookTab(tab) {
+    bookState.tab = tab;
+    syncBookTabs();
+    const section = $("#viewBooks");
+    if (section) {
+      const top = section.getBoundingClientRect().top;
+      if (top < -30) window.scrollTo({ top: window.scrollY + top - 8, behavior: "smooth" });
+    }
+  }
+
+  /* ── 🔖 독서록 ─────────────────────────────────────── */
+  function bookStarsView(rating) {
+    const r = Math.max(0, Math.min(5, Math.round(rating)));
+    return el("span", "book-stars-view", "★★★★★".slice(0, r) + "☆☆☆☆☆".slice(0, 5 - r));
+  }
+
+  function renderBookLogs() {
+    const list = $("#bookLogList");
+    const empty = $("#bookLogEmpty");
+    const subEl = $("#bookLogSub");
+    if (!list) return;
+    list.innerHTML = "";
+    const logs = bookStore.logs.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    const rated = logs.filter((l) => l.rating > 0);
+    const avg = rated.length ? rated.reduce((s, l) => s + l.rating, 0) / rated.length : 0;
+    if (subEl) subEl.textContent = logs.length + "편" + (rated.length ? " · 별점 평균 " + avg.toFixed(1) + "점" : "");
+    logs.forEach((l) => list.appendChild(bookLogCard(l)));
+    if (empty) empty.hidden = logs.length > 0;
+  }
+
+  function bookLogCard(l) {
+    const card = el("article", "book-log");
+
+    const head = el("div", "book-log-head");
+    const main = el("div", "book-log-main");
+    main.appendChild(el("h3", "book-log-title", l.title || "제목 없는 독서록"));
+    const meta = el("p", "book-log-meta");
+    if (l.rating > 0) meta.appendChild(bookStarsView(l.rating));
+    meta.appendChild(el("span", null, l.date || ""));
+    if (l.sample) meta.appendChild(el("span", "book-sample", "예시"));
+    main.appendChild(meta);
+    head.appendChild(main);
+
+    const acts = el("div", "book-log-acts");
+    const edit = el("button", "book-log-btn", "✏️");
+    edit.type = "button";
+    edit.dataset.logedit = l.id;
+    edit.title = "독서록 수정";
+    edit.setAttribute("aria-label", (l.title || "독서록") + " 수정");
+    const del = el("button", "book-log-btn", "🗑");
+    del.type = "button";
+    del.dataset.logdel = l.id;
+    del.title = "독서록 삭제";
+    del.setAttribute("aria-label", (l.title || "독서록") + " 삭제");
+    acts.append(edit, del);
+    head.appendChild(acts);
+    card.appendChild(head);
+
+    if (l.quote) card.appendChild(el("blockquote", "book-quote", l.quote));
+    if (l.review) card.appendChild(el("p", "book-review", l.review));
+    return card;
+  }
+
+  function openLogModal(id) {
+    if (!bookEnsure()) return;
+    bookState.logId = id || null;
+    const l = id ? bookStore.logs.find((x) => x.id === id) : null;
+    $("#bookLogModalTitle").textContent = l ? "✏️ 독서록 수정" : "🔖 독서록 쓰기";
+
+    const sel = $("#logBookSelect");
+    sel.innerHTML = "";
+    const books = bookStore.books.slice();
+    const curBook = l && l.bookId ? books.find((b) => b.id === l.bookId) : null;
+    const optBlank = el("option", null, "— 책 고르기 —");
+    optBlank.value = "";
+    sel.appendChild(optBlank);
+    books.forEach((b) => {
+      const o = el("option", null, b.title + (b.author ? " · " + b.author : ""));
+      o.value = b.id;
+      sel.appendChild(o);
+    });
+    const optCustom = el("option", null, "직접 입력");
+    optCustom.value = "__custom";
+    sel.appendChild(optCustom);
+    const selVal = curBook ? curBook.id : (l ? "__custom" : (books[0] ? books[0].id : "__custom"));
+    sel.value = selVal;
+
+    $("#logTitleInput").value = l ? l.title : "";
+    $("#logTitleWrap").hidden = selVal !== "__custom";
+    $("#logQuoteInput").value = l ? l.quote : "";
+    $("#logReviewInput").value = l ? l.review : "";
+    $("#logDateInput").value = l ? l.date : bookToday();
+    bookState.stars = l ? l.rating : 0;
+    paintLogStars();
+    $("#logDelete").hidden = !l;
+    $("#logFormError").hidden = true;
+
+    openModal("#bookLogModal");
+  }
+
+  function paintLogStars() {
+    $$("#logStars button").forEach((b) => {
+      b.classList.toggle("is-on", Number(b.dataset.star) <= bookState.stars);
+    });
+    const v = $("#logStarVal");
+    if (v) v.textContent = bookState.stars ? bookState.stars + "점" : "0점";
+  }
+
+  function saveLogForm() {
+    const err = $("#logFormError");
+    const sel = $("#logBookSelect").value;
+    const custom = sel === "__custom";
+    const picked = !custom && sel ? bookStore.books.find((b) => b.id === sel) : null;
+    const title = custom ? $("#logTitleInput").value.trim() : (picked ? picked.title : "");
+    const quote = $("#logQuoteInput").value.trim();
+    const review = $("#logReviewInput").value.trim();
+    const rating = bookState.stars;
+    const date = $("#logDateInput").value || bookToday();
+
+    if (!title) { err.textContent = "책을 고르거나 제목을 넣어 주세요."; err.hidden = false; return; }
+    if (!quote && !review && !rating) { err.textContent = "한 줄 감상·인상 깊은 문장·별점 중 하나는 남겨 주세요."; err.hidden = false; return; }
+    err.hidden = true;
+
+    if (bookState.logId) {
+      const l = bookStore.logs.find((x) => x.id === bookState.logId);
+      if (l) {
+        l.bookId = picked ? picked.id : "";
+        l.title = title;
+        l.rating = rating;
+        l.quote = quote;
+        l.review = review;
+        l.date = date;
+        l.sample = false;
+      }
+    } else {
+      bookStore.logs.push({
+        id: "log-" + Date.now().toString(36),
+        bookId: picked ? picked.id : "",
+        title: title,
+        rating: rating,
+        quote: quote,
+        review: review,
+        date: date,
+        sample: false,
+      });
+    }
+    bookStore.updatedAt = bookToday();
+    bookSave();
+    closeAllModals();
+    renderBooks();
+    toast("독서록을 저장했어요");
+  }
+
+  function deleteLog(id) {
+    const l = bookStore.logs.find((x) => x.id === id);
+    if (!l) return false;
+    if (!window.confirm("「" + (l.title || "독서록") + "」 독서록을 지울까요?")) return false;
+    bookStore.logs = bookStore.logs.filter((x) => x.id !== id);
+    bookStore.updatedAt = bookToday();
+    bookSave();
+    bookState.logId = null;
+    renderBooks();
+    toast("독서록을 지웠어요");
+    return true;
+  }
+
+  /* ── 📚 소장 도서 ─────────────────────────────────── */
+  function renderBookFilters() {
+    const sBox = $("#bookStatusFilter");
+    const fBox = $("#bookFormFilter");
+    if (!sBox || !fBox) return;
+    sBox.innerHTML = "";
+    fBox.innerHTML = "";
+
+    const statusDefs = [["all", "전체"], ["reading", "읽는 중"], ["done", "완독"], ["unread", "안 읽음"]];
+    statusDefs.forEach((pair) => {
+      const k = pair[0];
+      const n = k === "all" ? bookStore.books.length : bookStore.books.filter((b) => b.status === k).length;
+      const btn = el("button", "bookchip" + (bookState.status === k ? " is-active" : ""));
+      btn.type = "button";
+      btn.dataset.bookstatus = k;
+      btn.setAttribute("aria-pressed", bookState.status === k ? "true" : "false");
+      btn.appendChild(document.createTextNode(pair[1] + " "));
+      btn.appendChild(el("b", null, String(n)));
+      sBox.appendChild(btn);
+    });
+
+    const formDefs = [["all", "형태 전체"], ["paper", "📕 종이책"], ["ebook", "📱 전자책"], ["webtoon", "💬 웹소설·웹툰"]];
+    formDefs.forEach((pair) => {
+      const k = pair[0];
+      const n = k === "all" ? bookStore.books.length : bookStore.books.filter((b) => b.form === k).length;
+      const btn = el("button", "bookchip" + (bookState.form === k ? " is-active" : ""));
+      btn.type = "button";
+      btn.dataset.bookform = k;
+      btn.setAttribute("aria-pressed", bookState.form === k ? "true" : "false");
+      btn.appendChild(document.createTextNode(pair[1] + " " + n));
+      fBox.appendChild(btn);
+    });
+  }
+
+  function renderBookShelf() {
+    const list = $("#bookShelfList");
+    const empty = $("#bookShelfEmpty");
+    const subEl = $("#bookShelfSub");
+    if (!list) return;
+    renderBookFilters();
+    list.innerHTML = "";
+
+    let books = bookStore.books.slice();
+    if (bookState.status !== "all") books = books.filter((b) => b.status === bookState.status);
+    if (bookState.form !== "all") books = books.filter((b) => b.form === bookState.form);
+
+    const order = { reading: 0, unread: 1, done: 2 };
+    books.sort((a, b) => {
+      const d = (order[a.status] || 0) - (order[b.status] || 0);
+      if (d) return d;
+      if (a.status === "done") return String(b.finishedAt || "").localeCompare(String(a.finishedAt || ""));
+      return 0;
+    });
+
+    if (subEl) {
+      subEl.textContent = books.length + "권" + (books.length !== bookStore.books.length ? " / 전체 " + bookStore.books.length + "권" : "") +
+        (bookStore.books.length ? " · 진도는 +1 버튼으로" : "");
+    }
+
+    books.forEach((b) => list.appendChild(bookCard(b)));
+    if (empty) empty.hidden = books.length > 0;
+  }
+
+  function bookCard(b) {
+    const card = el("article", "book-card book-card--" + b.status);
+    card.id = "book-" + b.id;
+
+    const top = el("div", "book-top");
+    const spine = el("span", "book-spine", BOOK_FORM_ICON[b.form] || "📕");
+    spine.dataset.form = b.form;
+    top.appendChild(spine);
+
+    const main = el("div", "book-main");
+    main.appendChild(el("h3", "book-title", b.title));
+    const metaBits = [];
+    if (b.author) metaBits.push(b.author);
+    metaBits.push(BOOK_FORM_LABEL[b.form] || "종이책");
+    main.appendChild(el("p", "book-author", metaBits.join(" · ")));
+    top.appendChild(main);
+
+    if (b.sample) top.appendChild(el("span", "book-sample", "예시"));
+    top.appendChild(el("span", "book-status book-status--" + b.status, BOOK_STATUS_LABEL[b.status] || "안 읽음"));
+    card.appendChild(top);
+
+    const pct = bookPctOf(b);
+    const prog = el("div", "book-progress");
+    const bar = el("div", "book-bar" + (b.status === "done" ? " is-done" : ""));
+    const fill = el("i");
+    fill.style.width = pct + "%";
+    bar.appendChild(fill);
+    prog.appendChild(bar);
+
+    const meta = el("div", "book-prog-meta");
+    const left = el("span");
+    left.appendChild(el("b", null, String(bookNum(b.current, 0)) + b.unit));
+    left.appendChild(document.createTextNode(" / " + (bookTotalOf(b) ? bookTotalOf(b) + b.unit : "전체 미정")));
+    meta.appendChild(left);
+    meta.appendChild(el("span", "book-pct", pct + "%"));
+    prog.appendChild(meta);
+    card.appendChild(prog);
+
+    const steps = el("div", "book-steps");
+    const plus1 = el("button", "book-step book-step--main", "+1" + b.unit);
+    plus1.type = "button";
+    plus1.dataset.bookstep = "1";
+    plus1.dataset.bookid = b.id;
+    plus1.setAttribute("aria-label", b.title + " 진도 1" + b.unit + " 올리기");
+    steps.appendChild(plus1);
+
+    const plus5 = el("button", "book-step", "+5" + b.unit);
+    plus5.type = "button";
+    plus5.dataset.bookstep = "5";
+    plus5.dataset.bookid = b.id;
+    plus5.setAttribute("aria-label", b.title + " 진도 5" + b.unit + " 올리기");
+    steps.appendChild(plus5);
+
+    const minus = el("button", "book-step book-step--minus", "−1");
+    minus.type = "button";
+    minus.dataset.bookstep = "-1";
+    minus.dataset.bookid = b.id;
+    minus.setAttribute("aria-label", b.title + " 진도 1" + b.unit + " 내리기");
+    steps.appendChild(minus);
+
+    if (b.status !== "done") {
+      const doneBtn = el("button", "book-step book-step--done", "완독");
+      doneBtn.type = "button";
+      doneBtn.dataset.bookdone = b.id;
+      doneBtn.title = "완독으로 표시";
+      doneBtn.setAttribute("aria-label", b.title + " 완독으로 표시");
+      steps.appendChild(doneBtn);
+    }
+
+    const edit = el("button", "book-edit-btn", "✏️");
+    edit.type = "button";
+    edit.dataset.bookedit = b.id;
+    edit.title = "책 정보 수정";
+    edit.setAttribute("aria-label", b.title + " 정보 수정");
+    steps.appendChild(edit);
+    card.appendChild(steps);
+
+    if (b.note) card.appendChild(el("p", "book-note", b.note));
+    return card;
+  }
+
+  function bookStepById(id, delta) {
+    const b = bookStore.books.find((x) => x.id === id);
+    if (!b || !delta) return;
+    const t = bookTotalOf(b);
+    let cur = bookNum(b.current, 0) + delta;
+    if (cur < 0) cur = 0;
+    if (t > 0 && cur > t) cur = t;
+    b.current = cur;
+    b.sample = false;
+
+    if (t > 0 && cur >= t) {
+      if (b.status !== "done") {
+        b.status = "done";
+        b.finishedAt = bookToday();
+        toast("🎉 완독! " + b.title + " · 올해 " + bookDoneInYear(bookStore.challenge.year) + "권째");
+      }
+    } else if (b.status === "done") {
+      b.status = "reading";
+      b.finishedAt = null;
+      if (!b.startedAt) b.startedAt = bookToday();
+    } else if (cur > 0 && b.status === "unread") {
+      b.status = "reading";
+      if (!b.startedAt) b.startedAt = bookToday();
+    }
+
+    bookStore.updatedAt = bookToday();
+    bookSave();
+    renderBooks();
+  }
+
+  function bookMarkDone(id) {
+    const b = bookStore.books.find((x) => x.id === id);
+    if (!b) return;
+    const t = bookTotalOf(b);
+    if (t > 0) b.current = t;
+    b.status = "done";
+    b.finishedAt = bookToday();
+    b.sample = false;
+    bookStore.updatedAt = bookToday();
+    bookSave();
+    renderBooks();
+    toast("🎉 완독으로 표시했어요 · " + b.title);
+  }
+
+  function setBookSeg(sel, attr, value) {
+    const box = $(sel);
+    if (!box) return;
+    Array.from(box.querySelectorAll("button")).forEach((btn) => {
+      btn.classList.toggle("is-active", btn.getAttribute(attr) === value);
+    });
+  }
+  function bookSegValue(sel, attr) {
+    const box = $(sel);
+    if (!box) return "";
+    const on = box.querySelector("button.is-active");
+    return on ? on.getAttribute(attr) : "";
+  }
+
+  function openBookModal(id) {
+    if (!bookEnsure()) return;
+    bookState.editingId = id || null;
+    const b = id ? bookStore.books.find((x) => x.id === id) : null;
+    $("#bookModalTitle").textContent = b ? "✏️ 책 정보 수정" : "📚 새 책 추가";
+    $("#bookTitleInput").value = b ? b.title : "";
+    $("#bookAuthorInput").value = b ? b.author : "";
+    $("#bookCurrentInput").value = b ? String(b.current) : "";
+    $("#bookTotalInput").value = b ? String(b.total || "") : "";
+    $("#bookNoteInput").value = b ? b.note : "";
+    setBookSeg("#bookFormSeg", "data-form", b ? b.form : "paper");
+    setBookSeg("#bookStatusSeg", "data-status", b ? b.status : "reading");
+    setBookSeg("#bookUnitSeg", "data-unit", b ? b.unit : "권");
+    $("#bookFormHint").textContent = "권·화·쪽은 숫자로 넣고, %는 전체를 100으로 두면 돼요. 현재가 전체에 닿으면 자동으로 완독이 돼요.";
+    $("#bookFormError").hidden = true;
+    $("#bookDelete").hidden = !b;
+    openModal("#bookModal");
+    setTimeout(() => { const t = $("#bookTitleInput"); if (t) t.focus(); }, 60);
+  }
+
+  function saveBookForm() {
+    const err = $("#bookFormError");
+    const title = $("#bookTitleInput").value.trim();
+    if (!title) { err.textContent = "책 제목을 넣어 주세요."; err.hidden = false; return; }
+
+    const author = $("#bookAuthorInput").value.trim();
+    const form = bookSegValue("#bookFormSeg", "data-form") || "paper";
+    const status = bookSegValue("#bookStatusSeg", "data-status") || "reading";
+    const unit = bookSegValue("#bookUnitSeg", "data-unit") || "권";
+    let total = bookNum($("#bookTotalInput").value, 0);
+    let current = bookNum($("#bookCurrentInput").value, 0);
+    if (unit === "%") { total = 100; current = Math.min(100, current); }
+    if (total > 0) current = Math.min(current, total);
+    const note = $("#bookNoteInput").value.trim();
+    err.hidden = true;
+
+    if (bookState.editingId) {
+      const b = bookStore.books.find((x) => x.id === bookState.editingId);
+      if (b) {
+        b.title = title;
+        b.author = author;
+        b.form = form;
+        b.unit = unit;
+        b.current = current;
+        b.total = total;
+        b.note = note;
+        b.status = status;
+        b.sample = false;
+        if (status === "done" && !b.finishedAt) b.finishedAt = bookToday();
+        if (status !== "done") b.finishedAt = null;
+        if (status === "reading" && !b.startedAt) b.startedAt = bookToday();
+        bookStore.logs.forEach((l) => { if (l.bookId === b.id) l.title = title; });
+      }
+    } else {
+      bookStore.books.push({
+        id: "bk-" + Date.now().toString(36),
+        title: title,
+        author: author,
+        form: form,
+        unit: unit,
+        current: current,
+        total: total,
+        note: note,
+        status: status,
+        startedAt: status === "unread" ? null : bookToday(),
+        finishedAt: status === "done" ? bookToday() : null,
+        sample: false,
+      });
+    }
+    bookStore.updatedAt = bookToday();
+    bookSave();
+    closeAllModals();
+    renderBooks();
+    toast("책장에 저장했어요 · " + title);
+  }
+
+  function deleteEditingBook() {
+    const id = bookState.editingId;
+    if (!id) return;
+    const b = bookStore.books.find((x) => x.id === id);
+    if (!b) return;
+    if (!window.confirm("「" + b.title + "」을 책장에서 지울까요? 독서록은 그대로 남아요.")) return;
+    bookStore.books = bookStore.books.filter((x) => x.id !== id);
+    bookStore.updatedAt = bookToday();
+    bookSave();
+    bookState.editingId = null;
+    closeAllModals();
+    renderBooks();
+    toast("책장에서 지웠어요");
+  }
+
+  /* ── 🎯 독파 챌린지 ───────────────────────────────── */
+  function bookStreakData() {
+    const days = Array.from(new Set(bookStore.logs.map((l) => l.date).filter(Boolean))).sort();
+    const set = {};
+    days.forEach((d) => { set[d] = true; });
+
+    let cur = 0;
+    const d = new Date();
+    if (!set[bookYmd(d)]) d.setDate(d.getDate() - 1);
+    while (set[bookYmd(d)]) { cur += 1; d.setDate(d.getDate() - 1); }
+
+    let best = 0;
+    let run = 0;
+    let prev = null;
+    days.forEach((ds) => {
+      if (prev) {
+        const pd = new Date(prev + "T00:00:00");
+        pd.setDate(pd.getDate() + 1);
+        run = bookYmd(pd) === ds ? run + 1 : 1;
+      } else {
+        run = 1;
+      }
+      if (run > best) best = run;
+      prev = ds;
+    });
+    return { cur: cur, best: best, days: set };
+  }
+
+  function renderBookChallenge() {
+    const yearBox = $("#bookYearCard");
+    const monthBox = $("#bookMonthCard");
+    if (!yearBox || !monthBox) return;
+
+    const ch = bookStore.challenge;
+    const thisYear = new Date().getFullYear();
+    const year = ch.year || thisYear;
+    const goal = bookGoalOf(year);
+    const doneYear = bookDoneInYear(year);
+    const yearPct = goal > 0 ? Math.min(100, Math.round((doneYear / goal) * 100)) : 0;
+
+    const now = new Date();
+    const mk = bookYmd(now).slice(0, 7);
+    const mGoal = bookMonthGoalOf(mk);
+    const mDone = bookDoneInMonth(mk);
+    const mPct = mGoal > 0 ? Math.min(100, Math.round((mDone / mGoal) * 100)) : 0;
+
+    const noDate = bookStore.books.filter((b) => b.status === "done" && !b.finishedAt).length;
+
+    /* 연간 카드 */
+    yearBox.innerHTML = "";
+    const yCard = el("div", "bk-card");
+    const yHead = el("div", "bk-card-head");
+    yHead.appendChild(el("h3", null, year + "년 연간 목표"));
+    yHead.appendChild(el("span", "bk-tag" + (yearPct >= 100 ? " bk-tag--done" : ""), yearPct >= 100 ? "달성 🎉" : "진행 중"));
+    yCard.appendChild(yHead);
+
+    const seg = el("div", "bk-yearseg");
+    const years = [2026, 2027];
+    if (years.indexOf(year) === -1) years.push(year);
+    years.forEach((y) => {
+      const btn = el("button", null, y + "년");
+      btn.type = "button";
+      if (y === year) btn.classList.add("is-active");
+      btn.dataset.bookyear = String(y);
+      seg.appendChild(btn);
+    });
+    yCard.appendChild(seg);
+
+    const goalRow = el("div", "bk-goal");
+    goalRow.appendChild(el("span", "bk-goal-label", "목표"));
+    const yInput = el("input", "bk-goal-input");
+    yInput.type = "number";
+    yInput.min = "0";
+    yInput.step = "1";
+    yInput.inputMode = "numeric";
+    yInput.value = String(goal);
+    yInput.id = "bookYearGoal";
+    yInput.setAttribute("aria-label", year + "년 목표 권수");
+    goalRow.appendChild(yInput);
+    goalRow.appendChild(el("span", "bk-goal-unit", "권"));
+    yCard.appendChild(goalRow);
+
+    const yBig = el("div", "bk-big");
+    yBig.appendChild(el("b", null, String(doneYear)));
+    yBig.appendChild(el("span", null, "권 완독"));
+    yBig.appendChild(el("span", "bk-big-pct", yearPct + "%"));
+    yCard.appendChild(yBig);
+
+    const yBar = el("div", "book-bar" + (yearPct >= 100 ? " is-done" : ""));
+    const yFill = el("i");
+    yFill.style.width = yearPct + "%";
+    yBar.appendChild(yFill);
+    yCard.appendChild(yBar);
+
+    const yMeta = el("div", "bk-meta");
+    const remain = Math.max(0, goal - doneYear);
+    const monthsLeft = year === thisYear ? (12 - now.getMonth()) : 12;
+    yMeta.appendChild(el("span", null, goal > 0 ? "남은 " + remain + "권" : "목표를 정해 주세요"));
+    if (goal > 0 && remain > 0) {
+      yMeta.appendChild(el("span", null, "이번 달부터 한 달 " + Math.ceil(remain / Math.max(1, monthsLeft)) + "권"));
+    }
+    if (noDate > 0) yMeta.appendChild(el("span", null, "완료일 없는 완독 " + noDate + "권은 집계 제외"));
+    yCard.appendChild(yMeta);
+    yearBox.appendChild(yCard);
+
+    /* 월간 카드 */
+    monthBox.innerHTML = "";
+    const mCard = el("div", "bk-card");
+    const mHead = el("div", "bk-card-head");
+    mHead.appendChild(el("h3", null, now.getFullYear() + "년 " + (now.getMonth() + 1) + "월 목표"));
+    mHead.appendChild(el("span", "bk-tag" + (mPct >= 100 ? " bk-tag--done" : ""), mPct >= 100 ? "달성 🎉" : "진행 중"));
+    mCard.appendChild(mHead);
+
+    const mGoalRow = el("div", "bk-goal");
+    mGoalRow.appendChild(el("span", "bk-goal-label", "목표"));
+    const mInput = el("input", "bk-goal-input");
+    mInput.type = "number";
+    mInput.min = "0";
+    mInput.step = "1";
+    mInput.inputMode = "numeric";
+    mInput.value = String(mGoal);
+    mInput.id = "bookMonthGoal";
+    mInput.setAttribute("aria-label", "이번 달 목표 권수");
+    mGoalRow.appendChild(mInput);
+    mGoalRow.appendChild(el("span", "bk-goal-unit", "권"));
+    mCard.appendChild(mGoalRow);
+
+    const mBig = el("div", "bk-big");
+    mBig.appendChild(el("b", null, String(mDone)));
+    mBig.appendChild(el("span", null, "권 완독"));
+    mBig.appendChild(el("span", "bk-big-pct", mPct + "%"));
+    mCard.appendChild(mBig);
+
+    const mBar = el("div", "book-bar" + (mPct >= 100 ? " is-done" : ""));
+    const mFill = el("i");
+    mFill.style.width = mPct + "%";
+    mBar.appendChild(mFill);
+    mCard.appendChild(mBar);
+
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const dLeft = lastDay - now.getDate() + 1;
+    const mMeta = el("div", "bk-meta");
+    mMeta.appendChild(el("span", null, mGoal > 0 ? "남은 " + Math.max(0, mGoal - mDone) + "권" : "목표를 정해 주세요"));
+    mMeta.appendChild(el("span", null, "이번 달 " + dLeft + "일 남음"));
+    mCard.appendChild(mMeta);
+    monthBox.appendChild(mCard);
+
+    /* 지금 읽는 책 */
+    const nowBox = $("#bookNowList");
+    if (nowBox) {
+      nowBox.innerHTML = "";
+      const reading = bookStore.books.filter((b) => b.status === "reading");
+      if (!reading.length) {
+        const p = el("div", "booknow-empty");
+        p.appendChild(document.createTextNode("지금 읽는 중인 책이 없어요. "));
+        const go = el("button", "link-btn", "소장 도서에서 '읽는 중'으로 바꾸기");
+        go.type = "button";
+        go.dataset.goshelf = "1";
+        p.appendChild(go);
+        nowBox.appendChild(p);
+      } else {
+        reading.forEach((b) => {
+          const row = el("div", "booknow-row");
+          const main = el("div", "booknow-main");
+          main.appendChild(el("p", "booknow-title", b.title));
+          const pct = bookPctOf(b);
+          main.appendChild(el("p", "booknow-sub", bookProgLine(b) + " · " + pct + "%"));
+          const bar = el("div", "book-bar booknow-bar");
+          const fill = el("i");
+          fill.style.width = pct + "%";
+          bar.appendChild(fill);
+          main.appendChild(bar);
+          row.appendChild(main);
+          const step = el("button", "booknow-step", "+1" + b.unit);
+          step.type = "button";
+          step.dataset.nowstep = b.id;
+          step.setAttribute("aria-label", b.title + " 진도 1" + b.unit + " 올리기");
+          row.appendChild(step);
+          nowBox.appendChild(row);
+        });
+      }
+    }
+
+    /* 연속 독서 */
+    const streakBox = $("#bookStreakCard");
+    if (streakBox) {
+      streakBox.innerHTML = "";
+      const st = bookStreakData();
+      const card = el("div", "bk-streak");
+      const top = el("div", "bk-streak-top");
+      top.appendChild(el("b", null, String(st.cur)));
+      top.appendChild(el("span", null, "일 연속"));
+      top.appendChild(el("span", null, "· 최고 " + st.best + "일"));
+      card.appendChild(top);
+
+      const days = el("div", "bk-days");
+      const labels = ["일", "월", "화", "수", "목", "금", "토"];
+      for (let i = 13; i >= 0; i -= 1) {
+        const dt = new Date();
+        dt.setDate(dt.getDate() - i);
+        const key = bookYmd(dt);
+        const cell = el("div", "bk-day" + (st.days[key] ? " is-on" : "") + (i === 0 ? " is-today" : ""));
+        cell.appendChild(el("i"));
+        cell.appendChild(document.createTextNode(i === 0 ? "오늘" : labels[dt.getDay()]));
+        cell.title = key;
+        days.appendChild(cell);
+      }
+      card.appendChild(days);
+      streakBox.appendChild(card);
+    }
+
+    /* 챌린지 목록 */
+    const listBox = $("#bookChallengeList");
+    if (listBox) {
+      listBox.innerHTML = "";
+      const rows = [];
+      rows.push({ ico: "🎯", name: year + "년 연간", sub: goal + "권 목표 · " + doneYear + "권 완독", right: yearPct + "%", tone: yearPct >= 100 ? "done" : "" });
+      rows.push({ ico: "🗓️", name: now.getFullYear() + "년 " + (now.getMonth() + 1) + "월 월간", sub: mGoal + "권 목표 · " + mDone + "권 완독", right: mPct + "%", tone: mPct >= 100 ? "done" : "" });
+      const nextGoal = bookGoalOf(year + 1);
+      rows.push({ ico: "🌱", name: (year + 1) + "년 연간", sub: nextGoal + "권 목표 · 시작 전", right: "준비", tone: "idle" });
+      rows.forEach((r) => {
+        const row = el("div", "bkcl-row");
+        row.appendChild(el("span", "bkcl-ico", r.ico));
+        const main = el("div", "bkcl-main");
+        main.appendChild(el("p", "bkcl-name", r.name));
+        main.appendChild(el("p", "bkcl-sub", r.sub));
+        row.appendChild(main);
+        const right = el("span", "bkcl-right" + (r.tone ? " is-" + r.tone : ""), r.right);
+        row.appendChild(right);
+        listBox.appendChild(row);
+      });
+
+      const doneBooks = bookStore.books
+        .filter((b) => b.status === "done")
+        .sort((a, b) => String(b.finishedAt || "").localeCompare(String(a.finishedAt || "")));
+      doneBooks.forEach((b) => {
+        const row = el("div", "bkcl-row");
+        row.appendChild(el("span", "bkcl-ico", "🏁"));
+        const main = el("div", "bkcl-main");
+        main.appendChild(el("p", "bkcl-name", b.title));
+        main.appendChild(el("p", "bkcl-sub", (b.finishedAt ? b.finishedAt + " 완독" : "완독") + (b.author ? " · " + b.author : "")));
+        row.appendChild(main);
+        row.appendChild(el("span", "bkcl-right is-done", "완독"));
+        listBox.appendChild(row);
+      });
+    }
+
+    const chSub = $("#bookChallengeSub");
+    if (chSub) {
+      chSub.textContent = year + "년 " + doneYear + "/" + goal + "권 · 이번 달 " + mDone + "/" + mGoal + "권";
+    }
+  }
+
+  /* ── JSON 복사 · 불러오기 ──────────────────────────── */
+  function bookExportJson() {
+    if (!bookEnsure()) return;
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      note: bookStore.note,
+      books: bookStore.books,
+      logs: bookStore.logs,
+      challenge: bookStore.challenge,
+    };
+    const json = JSON.stringify(payload, null, 2);
+    const show = () => window.prompt("복사해서 메모장에 붙여 두세요 (다른 기기에서 [📥 불러오기])", json);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(json)
+        .then(() => toast("📋 독서 기록 JSON을 복사했어요"))
+        .catch(show);
+    } else {
+      show();
+    }
+  }
+
+  function openBookImport() {
+    $("#bookImportText").value = "";
+    $("#bookImportError").hidden = true;
+    openModal("#bookImportModal");
+  }
+
+  function runBookImport() {
+    const err = $("#bookImportError");
+    const raw = $("#bookImportText").value.trim();
+    if (!raw) { err.textContent = "붙여넣은 내용이 없어요."; err.hidden = false; return; }
+    let obj;
+    try {
+      obj = JSON.parse(raw);
+    } catch (e) {
+      err.textContent = "JSON 형식이 아니에요. [📋 JSON 복사]한 내용을 그대로 붙여넣어 주세요.";
+      err.hidden = false;
+      return;
+    }
+    if (!obj || !Array.isArray(obj.books)) {
+      err.textContent = "books 목록이 없는 JSON이에요. 복사한 내용인지 확인해 주세요.";
+      err.hidden = false;
+      return;
+    }
+    err.hidden = true;
+    bookStore = bookNormalize(obj);
+    bookSave();
+    closeAllModals();
+    renderBooks();
+    toast("불러왔어요 · 책 " + bookStore.books.length + "권 · 독서록 " + bookStore.logs.length + "편");
+  }
+
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", metaads: "#viewMetaAds", creations: "#viewCreations" };
-  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, creations: CREATIONS_URL, insurance: INS_URL };
+  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", metaads: "#viewMetaAds", books: "#viewBooks", creations: "#viewCreations" };
+  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
 
   async function loadSub(name, url) {
     if (sub[name].loaded && sub[name].data) return sub[name].data;
@@ -3018,6 +3958,7 @@
     else if (name === "metaads") renderMetaAds();
     else if (name === "creations") renderCreations();
     else if (name === "insurance") renderInsurance();
+    else if (name === "books") renderBooks();
   }
 
   async function ensureSub(name) {
@@ -3120,6 +4061,148 @@
 
     const giftRestore = $("#giftRestore");
     if (giftRestore) giftRestore.addEventListener("click", restoreGifts);
+
+    /* 📚 독서 · 책장정리 */
+    const bookSubNav = $("#bookSubNav");
+    if (bookSubNav) {
+      bookSubNav.addEventListener("click", (e) => {
+        const btn = e.target.closest(".booksub-btn");
+        if (btn) setBookTab(btn.dataset.booktab);
+      });
+    }
+    const bookStatusFilter = $("#bookStatusFilter");
+    if (bookStatusFilter) {
+      bookStatusFilter.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-bookstatus]");
+        if (!btn) return;
+        bookState.status = btn.dataset.bookstatus;
+        renderBookShelf();
+      });
+    }
+    const bookFormFilter = $("#bookFormFilter");
+    if (bookFormFilter) {
+      bookFormFilter.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-bookform]");
+        if (!btn) return;
+        bookState.form = btn.dataset.bookform;
+        renderBookShelf();
+      });
+    }
+    const bookShelfList = $("#bookShelfList");
+    if (bookShelfList) {
+      bookShelfList.addEventListener("click", (e) => {
+        const step = e.target.closest("[data-bookstep]");
+        if (step) { bookStepById(step.dataset.bookid, Number(step.dataset.bookstep)); return; }
+        const done = e.target.closest("[data-bookdone]");
+        if (done) { bookMarkDone(done.dataset.bookdone); return; }
+        const edit = e.target.closest("[data-bookedit]");
+        if (edit) openBookModal(edit.dataset.bookedit);
+      });
+    }
+    const bookLogList = $("#bookLogList");
+    if (bookLogList) {
+      bookLogList.addEventListener("click", (e) => {
+        const edit = e.target.closest("[data-logedit]");
+        if (edit) { openLogModal(edit.dataset.logedit); return; }
+        const del = e.target.closest("[data-logdel]");
+        if (del) deleteLog(del.dataset.logdel);
+      });
+    }
+    ["#bookLogAdd", "#bookLogAddEmpty"].forEach((sel) => {
+      const btn = $(sel);
+      if (btn) btn.addEventListener("click", () => openLogModal(null));
+    });
+    ["#bookLogCopy", "#bookShelfCopy"].forEach((sel) => {
+      const btn = $(sel);
+      if (btn) btn.addEventListener("click", bookExportJson);
+    });
+    const bookAdd = $("#bookAdd");
+    if (bookAdd) bookAdd.addEventListener("click", () => openBookModal(null));
+    const bookImport = $("#bookImport");
+    if (bookImport) bookImport.addEventListener("click", openBookImport);
+    const bookImportRun = $("#bookImportRun");
+    if (bookImportRun) bookImportRun.addEventListener("click", runBookImport);
+    const bookImportCancel = $("#bookImportCancel");
+    if (bookImportCancel) bookImportCancel.addEventListener("click", closeAllModals);
+    const bookSaveBtn = $("#bookSave");
+    if (bookSaveBtn) bookSaveBtn.addEventListener("click", saveBookForm);
+    const bookDeleteBtn = $("#bookDelete");
+    if (bookDeleteBtn) bookDeleteBtn.addEventListener("click", deleteEditingBook);
+    const logSaveBtn = $("#logSave");
+    if (logSaveBtn) logSaveBtn.addEventListener("click", saveLogForm);
+    const logDeleteBtn = $("#logDelete");
+    if (logDeleteBtn) {
+      logDeleteBtn.addEventListener("click", () => {
+        if (bookState.logId && deleteLog(bookState.logId)) closeAllModals();
+      });
+    }
+    ["#bookFormSeg", "#bookStatusSeg", "#bookUnitSeg"].forEach((sel) => {
+      const box = $(sel);
+      if (!box) return;
+      box.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        Array.from(box.querySelectorAll("button")).forEach((x) => x.classList.toggle("is-active", x === btn));
+        if (sel === "#bookUnitSeg" && btn.dataset.unit === "%") {
+          const t = $("#bookTotalInput");
+          if (t) t.value = "100";
+        }
+      });
+    });
+    const logStars = $("#logStars");
+    if (logStars) {
+      logStars.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-star]");
+        if (!btn) return;
+        bookState.stars = Number(btn.dataset.star);
+        paintLogStars();
+      });
+    }
+    const logBookSelect = $("#logBookSelect");
+    if (logBookSelect) {
+      logBookSelect.addEventListener("change", () => {
+        $("#logTitleWrap").hidden = logBookSelect.value !== "__custom";
+      });
+    }
+    const bookNowList = $("#bookNowList");
+    if (bookNowList) {
+      bookNowList.addEventListener("click", (e) => {
+        const step = e.target.closest("[data-nowstep]");
+        if (step) { bookStepById(step.dataset.nowstep, 1); return; }
+        const go = e.target.closest("[data-goshelf]");
+        if (go) setBookTab("shelf");
+      });
+    }
+    const bookYearCard = $("#bookYearCard");
+    if (bookYearCard) {
+      bookYearCard.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-bookyear]");
+        if (!btn) return;
+        bookStore.challenge.year = Number(btn.dataset.bookyear);
+        bookStore.updatedAt = bookToday();
+        bookSave();
+        renderBooks();
+      });
+      bookYearCard.addEventListener("change", (e) => {
+        if (e.target.id !== "bookYearGoal") return;
+        const y = bookStore.challenge.year || new Date().getFullYear();
+        bookStore.challenge.goals[y] = bookNum(e.target.value, 0);
+        bookStore.updatedAt = bookToday();
+        bookSave();
+        renderBooks();
+      });
+    }
+    const bookMonthCard = $("#bookMonthCard");
+    if (bookMonthCard) {
+      bookMonthCard.addEventListener("change", (e) => {
+        if (e.target.id !== "bookMonthGoal") return;
+        const mk = bookYmd(new Date()).slice(0, 7);
+        bookStore.challenge.monthGoals[mk] = bookNum(e.target.value, 0);
+        bookStore.updatedAt = bookToday();
+        bookSave();
+        renderBooks();
+      });
+    }
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "/" && document.activeElement !== search && !$("#app").hidden) {

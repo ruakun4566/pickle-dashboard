@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=24">
+<link rel="stylesheet" href="css/style.css?v=25">
 </head>
 <body>
 
@@ -100,7 +100,7 @@
 
   <main class="shell">
 
-    <!-- 화면 전환 (오늘 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 내 보험 / 메타 광고 / 제작물) -->
+    <!-- 화면 전환 (오늘 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 내 보험 / 메타 광고 / 독서 / 제작물) -->
     <nav class="viewswitch" id="viewSwitch" aria-label="화면 선택">
       <button type="button" class="viewswitch-btn is-active" data-view="today">📋 <span class="vl">오늘</span><span class="vs">오늘</span></button>
       <button type="button" class="viewswitch-btn" data-view="sns">📊 <span class="vl">SNS·블로그</span><span class="vs">SNS</span></button>
@@ -110,6 +110,7 @@
       <button type="button" class="viewswitch-btn" data-view="points">✈️ <span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
       <button type="button" class="viewswitch-btn" data-view="insurance">🛡️ <span class="vl">내 보험</span><span class="vs">보험</span></button>
       <button type="button" class="viewswitch-btn" data-view="metaads">📣 <span class="vl">메타 광고</span><span class="vs">메타광고</span></button>
+      <button type="button" class="viewswitch-btn" data-view="books">📚 <span class="vl">독서·책장</span><span class="vs">독서</span></button>
       <button type="button" class="viewswitch-btn" data-view="creations">🎨 <span class="vl">제작물</span><span class="vs">제작물</span></button>
     </nav>
 
@@ -542,6 +543,112 @@
 
     </section>
 
+    <!-- ── 📚 독서 · 책장정리 ───────────────────────────── -->
+    <section class="view view--books" id="viewBooks" hidden aria-labelledby="booksTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">책장 정리 · 독서록 · 독파 챌린지 · 이 기기에 저장</p>
+        <h2 id="booksTitle">📚 독서</h2>
+        <p class="hero-sub" id="booksAsOf">불러오는 중…</p>
+        <div class="bookhero-stats" id="bookHeroStats"></div>
+      </div>
+
+      <!-- 🔖 독서록 -->
+      <div class="bookpanel" id="bookPanelLog">
+        <div class="block">
+          <div class="block-head">
+            <h2>🔖 독서록</h2>
+            <span class="block-sub" id="bookLogSub"></span>
+          </div>
+          <div class="booktools">
+            <button class="btn-soft book-tool" id="bookLogAdd" type="button">＋ 독서록 쓰기</button>
+            <button class="btn-soft book-tool" id="bookLogCopy" type="button">📋 JSON 복사</button>
+          </div>
+          <div class="booklog-list" id="bookLogList"></div>
+          <div class="book-empty" id="bookLogEmpty" hidden>
+            <p class="book-empty-emoji">🔖</p>
+            <p>아직 남긴 독서록이 없어요.<br>읽은 책의 한 줄 감상과 인상 깊은 문장을 남겨 보세요.</p>
+            <button class="btn-soft" id="bookLogAddEmpty" type="button">첫 독서록 쓰기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 📚 소장 도서 -->
+      <div class="bookpanel" id="bookPanelShelf" hidden>
+        <div class="block">
+          <div class="block-head">
+            <h2>📚 소장 도서</h2>
+            <span class="block-sub" id="bookShelfSub"></span>
+          </div>
+          <div class="booktools">
+            <button class="btn-soft book-tool" id="bookAdd" type="button">＋ 새 책 추가</button>
+            <button class="btn-soft book-tool" id="bookShelfCopy" type="button">📋 JSON 복사</button>
+            <button class="btn-soft book-tool" id="bookImport" type="button">📥 불러오기</button>
+          </div>
+          <div class="bookfilter" id="bookStatusFilter" role="tablist" aria-label="읽기 상태 필터"></div>
+          <div class="bookfilter bookfilter--form" id="bookFormFilter" aria-label="책 형태 필터"></div>
+          <div class="bookshelf-list" id="bookShelfList"></div>
+          <div class="book-empty" id="bookShelfEmpty" hidden>
+            <p class="book-empty-emoji">📚</p>
+            <p>조건에 맞는 책이 없어요.<br>[＋ 새 책 추가]로 책장을 채워 보세요.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 🎯 독파 챌린지 -->
+      <div class="bookpanel" id="bookPanelChallenge" hidden>
+        <div class="block">
+          <div class="block-head">
+            <h2>🎯 독파 챌린지</h2>
+            <span class="block-sub" id="bookChallengeSub"></span>
+          </div>
+          <div class="bookchallenge-grid">
+            <div class="bookchallenge-col" id="bookYearCard"></div>
+            <div class="bookchallenge-col" id="bookMonthCard"></div>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <h2>지금 읽는 책</h2>
+            <span class="block-sub">소장 도서에서 자동으로 가져와요</span>
+          </div>
+          <div class="booknow-list" id="bookNowList"></div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <h2>연속 독서 기록</h2>
+            <span class="block-sub">독서록을 남긴 날 기준</span>
+          </div>
+          <div id="bookStreakCard"></div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <h2>챌린지 목록</h2>
+            <span class="block-sub">연간 · 월간 · 완독</span>
+          </div>
+          <div class="bookchallenge-list" id="bookChallengeList"></div>
+        </div>
+      </div>
+
+      <p class="footnote" id="booksNote"></p>
+
+      <!-- 하단 메뉴 (모바일에서는 화면 아래에 붙어 있어요) -->
+      <nav class="booksub" id="bookSubNav" aria-label="독서 메뉴">
+        <button type="button" class="booksub-btn is-active" data-booktab="log" aria-selected="true">
+          <span class="booksub-ico" aria-hidden="true">🔖</span><span class="booksub-label">독서록</span>
+        </button>
+        <button type="button" class="booksub-btn" data-booktab="shelf" aria-selected="false">
+          <span class="booksub-ico" aria-hidden="true">📚</span><span class="booksub-label">소장 도서</span>
+        </button>
+        <button type="button" class="booksub-btn" data-booktab="challenge" aria-selected="false">
+          <span class="booksub-ico" aria-hidden="true">🎯</span><span class="booksub-label">독파 챌린지</span>
+        </button>
+      </nav>
+    </section>
+
     <!-- ── 🎨 제작물 ─────────────────────────────────────── -->
     <section class="view" id="viewCreations" hidden aria-labelledby="creationsTitle">
 
@@ -648,8 +755,123 @@
   </div>
 </div>
 
+<!-- ── 독서 · 책 추가/수정 모달 ───────────────────────── -->
+<div class="modal" id="bookModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="bookModalTitle">
+    <div class="modal-head">
+      <h3 id="bookModalTitle">📚 새 책 추가</h3>
+      <button class="icon-btn" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="bookform">
+      <label class="bfield"><span>제목</span><input id="bookTitleInput" type="text" placeholder="예: 피클로 돈 벌기" autocomplete="off"></label>
+      <label class="bfield"><span>지은이 (선택)</span><input id="bookAuthorInput" type="text" placeholder="예: 김종길" autocomplete="off"></label>
+
+      <div class="bfield">
+        <span>형태</span>
+        <div class="bookseg" id="bookFormSeg" role="group" aria-label="책 형태">
+          <button type="button" data-form="paper">📕 종이책</button>
+          <button type="button" data-form="ebook">📱 전자책</button>
+          <button type="button" data-form="webtoon">💬 웹소설·웹툰</button>
+        </div>
+      </div>
+
+      <div class="bfield">
+        <span>상태</span>
+        <div class="bookseg" id="bookStatusSeg" role="group" aria-label="읽기 상태">
+          <button type="button" data-status="unread">안 읽음</button>
+          <button type="button" data-status="reading">읽는 중</button>
+          <button type="button" data-status="done">완독</button>
+        </div>
+      </div>
+
+      <div class="bfield">
+        <span>진도 단위</span>
+        <div class="bookseg bookseg--4" id="bookUnitSeg" role="group" aria-label="진도 단위">
+          <button type="button" data-unit="권">권</button>
+          <button type="button" data-unit="화">화</button>
+          <button type="button" data-unit="쪽">쪽</button>
+          <button type="button" data-unit="%">%</button>
+        </div>
+      </div>
+
+      <div class="bfield-row">
+        <label class="bfield"><span>현재</span><input id="bookCurrentInput" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <label class="bfield"><span>전체</span><input id="bookTotalInput" type="number" min="0" step="1" inputmode="numeric" placeholder="10"></label>
+      </div>
+
+      <label class="bfield"><span>메모 (선택)</span><input id="bookNoteInput" type="text" placeholder="예: 전자책 · 회사 추천" autocomplete="off"></label>
+
+      <p class="bookform-hint" id="bookFormHint">권·화·쪽은 숫자로 넣고, %는 전체를 100으로 두면 돼요.</p>
+
+      <p class="lock-error" id="bookFormError" role="alert" hidden></p>
+      <div class="bookform-actions">
+        <button class="btn-primary" id="bookSave" type="button">저장</button>
+        <button class="btn-soft" id="bookDelete" type="button" hidden>삭제</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 독서록 쓰기/수정 모달 ─────────────────────────── -->
+<div class="modal" id="bookLogModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="bookLogModalTitle">
+    <div class="modal-head">
+      <h3 id="bookLogModalTitle">🔖 독서록 쓰기</h3>
+      <button class="icon-btn" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="bookform">
+      <label class="bfield"><span>책</span>
+        <select id="logBookSelect"></select>
+      </label>
+      <label class="bfield" id="logTitleWrap" hidden><span>책 제목 직접 입력</span><input id="logTitleInput" type="text" placeholder="예: 새로 읽은 책" autocomplete="off"></label>
+
+      <div class="bfield">
+        <span>별점</span>
+        <div class="bookstars" id="logStars" role="group" aria-label="별점">
+          <button type="button" data-star="1" aria-label="1점">★</button>
+          <button type="button" data-star="2" aria-label="2점">★</button>
+          <button type="button" data-star="3" aria-label="3점">★</button>
+          <button type="button" data-star="4" aria-label="4점">★</button>
+          <button type="button" data-star="5" aria-label="5점">★</button>
+          <span class="bookstars-val" id="logStarVal">0점</span>
+        </div>
+      </div>
+
+      <label class="bfield"><span>인상 깊은 문장 (선택)</span><textarea id="logQuoteInput" rows="2" placeholder="밑줄 그은 문장을 그대로 옮겨 적어 보세요"></textarea></label>
+      <label class="bfield"><span>한 줄 감상</span><textarea id="logReviewInput" rows="3" placeholder="이 책을 한 줄로 남긴다면?"></textarea></label>
+      <label class="bfield"><span>날짜</span><input id="logDateInput" type="date"></label>
+
+      <p class="lock-error" id="logFormError" role="alert" hidden></p>
+      <div class="bookform-actions">
+        <button class="btn-primary" id="logSave" type="button">저장</button>
+        <button class="btn-soft" id="logDelete" type="button" hidden>삭제</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 독서 기록 JSON 불러오기 ───────────────────────── -->
+<div class="modal" id="bookImportModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="bookImportTitle">
+    <div class="modal-head">
+      <h3 id="bookImportTitle">📥 독서 기록 불러오기</h3>
+      <button class="icon-btn" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <p class="modal-sub">다른 기기에서 [📋 JSON 복사]한 내용을 그대로 붙여넣으세요. 지금 이 기기의 책장·독서록이 이 내용으로 바뀝니다.</p>
+    <label class="bfield"><span>JSON</span><textarea id="bookImportText" rows="7" placeholder='{"books": [...], "logs": [...], "challenge": {...}}'></textarea></label>
+    <p class="lock-error" id="bookImportError" role="alert" hidden></p>
+    <div class="bookform-actions">
+      <button class="btn-primary" id="bookImportRun" type="button">불러오기</button>
+      <button class="btn-soft" id="bookImportCancel" type="button">취소</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=33"></script>
+<script src="js/app.js?v=34"></script>
 </body>
 </html>
