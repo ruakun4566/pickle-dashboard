@@ -20,7 +20,9 @@
 | `data/seo.json` | ✍️ 블로그 SEO **글감·제목·키워드·작성 우선순위** — 별도 파일 |
 | `data/trials.json` | 🎯 체험단 **진행·발표 대기 · 플랫폼별 현황 · 추천 후보** — 별도 파일 |
 | `data/meta-ads.json` | 📣 메타 광고 **세팅 내역·게시 전 확인 목록** — 별도 파일 |
+| `data/creations.json` | 🎨 제작물 **이미지·영상·문서·웹앱 누적 목록** — 별도 파일 |
 | `scripts/update_dashboard.py` | 아침 브리핑에서 `dashboard.json` 을 갱신하고 커밋·푸시 |
+| `scripts/add_creation.py` | 새로 만든 이미지·영상·문서를 `creations.json` 에 누적 (원본은 `assets/` 로 복사) |
 | `scripts/sns_snapshot.py` | 날짜별 SNS 스냅샷을 `sns-history.json` 에 누적(같은 날짜는 갱신) |
 | `assets/isometric-room.png` | 아이소메트릭 작업실 일러스트 (현재 화면에서는 미사용) |
 
@@ -75,7 +77,7 @@ python3 scripts/update_dashboard.py --calendar --push
 
 ## 화면에서 할 수 있는 것
 
-맨 위 전환 버튼으로 **📋 오늘 / 📊 SNS·블로그 / ✍️ SEO·글감 / 🎯 체험단 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / 📣 메타 광고** 일곱 화면을 오갑니다.
+맨 위 전환 버튼으로 **📋 오늘 / 📊 SNS·블로그 / ✍️ SEO·글감 / 🎯 체험단 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / 📣 메타 광고 / 🎨 제작물** 여덟 화면을 오갑니다.
 
 > **삭제 · 복원**(2026-12-17 16:18 R 님 지시): 동그란 ✓ 완료 체크를 없애고 기프티콘 탭과 같은 **[삭제]** 버튼으로 바꿨습니다 — 오늘 탭의 할 일·일정, 체험단 선정 건·추천 후보, 마일리지·포인트 소멸 일정, 메타 광고 게시 전 체크리스트. [삭제]를 누르면 목록에서 사라지고 **각 목록 맨 아래 '🗑 삭제한 항목'** 에 모이며, [복원] 또는 [전체 복원]으로 되살립니다(`localStorage` `pickle-daily-hidden-v1`, 기기별 저장). 기프티콘 탭은 기존 ✓ + [삭제] + [삭제된 항목 복원] 방식을 그대로 둡니다.
 
@@ -125,7 +127,7 @@ python3 scripts/sns_snapshot.py --json /tmp/sns-2026-12-17.json --push
 - 파일 구조: `meta` + `history[]`(날짜 오름차순). 각 항목의 `bujalabs` / `tax0story` / `threads_ddpartners` / `threads_bujalab` / `instagram` / `youtube` / `highlights` / `recommended_topics`
 - 형식 예시는 `scripts/sns_snapshot.py` 상단 주석에 있습니다.
 - **확인하지 못한 값은 `null`** 로 둡니다(추정 금지). 인스타는 로그인 벽에 막힌 회차가 있어, 최신 회차가 null이면 화면이 마지막 확인치와 그 날짜를 함께 보여줍니다.
-- `data/dashboard.json` 은 `update_dashboard.py` 가 매일 새로 쓰지만, 위 파일들(`sns-history.json`·`gifticons.json`·`points-history.json`·`seo.json`·`trials.json`·`meta-ads.json`)은 **손대지 않습니다.**
+- `data/dashboard.json` 은 `update_dashboard.py` 가 매일 새로 쓰지만, 위 파일들(`sns-history.json`·`gifticons.json`·`points-history.json`·`seo.json`·`trials.json`·`meta-ads.json`·`creations.json`)은 **손대지 않습니다.**
 
 ## ✍️ SEO · 글감 (`data/seo.json`)
 
@@ -144,6 +146,35 @@ python3 scripts/sns_snapshot.py --json /tmp/sns-2026-12-17.json --push
 - 이미지: `assets/meta-ad-creative.jpg`(광고 소재 원본) · `assets/meta-ad-preview.png`(광고 관리자 미리보기 화면)
 - `dashboard.json` 과 별도 파일이라 매일 아침 `update_dashboard.py` 가 건드리지 않습니다. 세팅이 바뀌면 이 파일만 갱신하면 됩니다.
 - 매일 아침 SNS 스캔(`work/YYYY-MM-DD-sns/summary.md`)의 「추천 글감」을 옮겨 적으면 됩니다.
+
+## 🎨 제작물 (`data/creations.json`)
+
+R 님 지시(2026-12-17 20:58) — *"앞으로 이미지든 영상이든 무엇이든 만들면 항상 데일리 대시보드에 저장해줘"*.
+새로 만든 것(이미지 · 영상 · 문서 · 웹앱)을 **한 건씩 누적**해 두는 탭입니다.
+
+- 구조: `items[]`(제작일 최신순) · `asOfLabel` · `note`
+- 각 항목: `id` · `title` · `kind`(`image`\|`video`\|`doc`\|`app`\|`other`) · `kindLabel` · `typeLabel`(예: `이미지 (PNG · 1080×1350)`) · `madeAt` · `madeAtLabel` · `file`(원본 경로) · `download` · `fileLabel` · `summary` · `captions[]`({label, text, note}) · `tags[]` · (영상은 `poster`)
+- 카드: 미리보기 썸네일 → 누르면 **크게 보기(모달)** + `⬇ 원본 내려받기` / `↗ 새 탭` · 한 줄 멘트는 접어 두고 펼쳐 봄 · [삭제]/[복원]
+- 상단 요약 카드: 누적 건수(유형별) · 최근 제작 · 원본 보관 위치 · 유형 칩(전체/이미지/영상/문서/웹앱)
+
+### 새 제작물 추가하는 법
+
+```bash
+# 원본을 assets/ 로 복사하면서 한 건 추가 (권장)
+python3 scripts/add_creation.py --src ~/다운로드/poster.png \
+  --title "4층 연금 안내 1p" --kind image \
+  --type "이미지 (PNG · 1080×1350)" --made-at 2026-12-17 \
+  --summary "한 줄 설명" --tags 연금,인포그래픽 --push
+
+# 한 줄 멘트(captions)까지 넣을 때는 JSON 으로 여러 건 한번에
+python3 scripts/add_creation.py --json /tmp/creations.json --push
+```
+
+- `--src` 는 실행한 폴더 기준 상대경로(없으면 저장소 기준). 원본을 `assets/` 로 복사하고 `file`·`download` 를 채웁니다.
+- 같은 `id` 가 이미 있으면 중복으로 쌓지 않고 그 항목만 갱신합니다.
+- PNG·JPEG 는 가로×세로·용량을 읽어 `fileLabel` 을 자동으로 만듭니다.
+- `dashboard.json` 과 별도 파일이라 매일 아침 `update_dashboard.py` 가 건드리지 않습니다.
+- 첫 등록: `assets/4tier-pension-1p.png` — 「4층 연금 안내 1p 인포그래픽 (국민연금 최상단)」 (2026-12-17)
 
 ## 🔒 비밀번호 잠금 (v2)
 

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=20">
+<link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
 
@@ -100,7 +100,7 @@
 
   <main class="shell">
 
-    <!-- 화면 전환 (오늘 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 메타 광고) -->
+    <!-- 화면 전환 (오늘 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 메타 광고 / 제작물) -->
     <nav class="viewswitch" id="viewSwitch" aria-label="화면 선택">
       <button type="button" class="viewswitch-btn is-active" data-view="today">📋 <span class="vl">오늘</span><span class="vs">오늘</span></button>
       <button type="button" class="viewswitch-btn" data-view="sns">📊 <span class="vl">SNS·블로그</span><span class="vs">SNS</span></button>
@@ -109,6 +109,7 @@
       <button type="button" class="viewswitch-btn" data-view="gifti">🎁 <span class="vl">기프티콘</span><span class="vs">기프티콘</span></button>
       <button type="button" class="viewswitch-btn" data-view="points">✈️ <span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
       <button type="button" class="viewswitch-btn" data-view="metaads">📣 <span class="vl">메타 광고</span><span class="vs">메타광고</span></button>
+      <button type="button" class="viewswitch-btn" data-view="creations">🎨 <span class="vl">제작물</span><span class="vs">제작물</span></button>
     </nav>
 
     <div class="view" id="viewToday">
@@ -458,6 +459,30 @@
 
     </section>
 
+    <!-- ── 🎨 제작물 ─────────────────────────────────────── -->
+    <section class="view" id="viewCreations" hidden aria-labelledby="creationsTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">이미지 · 영상 · 문서 · 웹앱 · 만든 것은 전부 여기에</p>
+        <h2 id="creationsTitle">🎨 제작물</h2>
+        <p class="hero-sub" id="creationsAsOf">불러오는 중…</p>
+      </div>
+
+      <div class="stat-grid" id="creationSummary"></div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>만든 것 모음</h2>
+          <span class="block-sub" id="creationCountSub"></span>
+        </div>
+        <div class="metricchips" id="creationKinds" role="tablist" aria-label="제작물 유형"></div>
+        <div class="creation-list" id="creationList"></div>
+      </div>
+
+      <p class="footnote" id="creationsNote"></p>
+
+    </section>
+
     <footer class="foot">
       <p>피클이 매일 아침 브리핑 때 자동으로 갱신해요.<br><span id="footStamp"></span></p>
       <p class="foot-note">✓ 지운 항목은 이 브라우저(이 기기)에 저장되고, 각 목록 맨 아래 [삭제한 항목]에서 복원할 수 있어요.</p>
@@ -523,8 +548,25 @@
   </div>
 </div>
 
+<!-- ── 제작물 크게 보기 ───────────────────────────────── -->
+<div class="modal modal--wide" id="creationModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="creationModalTitle">
+    <div class="modal-head">
+      <h3 id="creationModalTitle">제작물</h3>
+      <button class="icon-btn" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="creation-zoom" id="creationZoom"></div>
+    <p class="creation-zoom-meta" id="creationZoomMeta"></p>
+    <div class="creation-zoom-actions">
+      <a class="btn-soft" id="creationZoomDownload" href="#" download>⬇ 원본 내려받기</a>
+      <a class="btn-soft" id="creationZoomOpen" href="#" target="_blank" rel="noopener noreferrer">↗ 새 탭에서 열기</a>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=24"></script>
+<script src="js/app.js?v=25"></script>
 </body>
 </html>

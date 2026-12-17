@@ -932,8 +932,8 @@
   }
 
   /* =========================================================
-     📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / ✍️ SEO·글감 / 📣 메타 광고
-     · data/sns-history.json · data/gifticons.json · data/points-history.json · data/seo.json · data/meta-ads.json
+     📊 SNS·블로그 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / ✍️ SEO·글감 / 📣 메타 광고 / 🎨 제작물
+     · data/sns-history.json · data/gifticons.json · data/points-history.json · data/seo.json · data/meta-ads.json · data/creations.json
      · dashboard.json 과 분리된 파일이라 update_dashboard.py 가 건드리지 않는다
      ========================================================= */
   const SNS_URL = "data/sns-history.json";
@@ -942,6 +942,7 @@
   const SEO_URL = "data/seo.json";
   const TRIALS_URL = "data/trials.json";
   const META_URL = "data/meta-ads.json";
+  const CREATIONS_URL = "data/creations.json";
 
   const sub = {
     sns: { loaded: false, data: null, metric: "blog_today" },
@@ -950,6 +951,7 @@
     seo: { loaded: false, data: null },
     trials: { loaded: false, data: null },
     metaads: { loaded: false, data: null },
+    creations: { loaded: false, data: null, kind: "all" },
   };
 
   function fmtNum(n) {
@@ -1995,6 +1997,238 @@
     if (note) note.textContent = d.note || "";
   }
 
+  /* ── 🎨 제작물 ─────────────────────────────────────── */
+  /* 새로 만든 이미지·영상·문서·웹앱을 한자리에 누적한다.
+     data/creations.json 의 items[] 를 제작일 최신순으로 보여 주고,
+     카드를 누르면 원본을 크게 보고 내려받거나 새 탭에서 열 수 있다. */
+  const CREATION_KIND_LABEL = { image: "이미지", video: "영상", doc: "문서", app: "웹앱", other: "기타" };
+  const CREATION_KIND_ICON = { image: "🖼️", video: "🎬", doc: "📄", app: "🧩", other: "📦" };
+
+  function openCreationZoom(item) {
+    const ttl = $("#creationModalTitle");
+    const zoom = $("#creationZoom");
+    const meta = $("#creationZoomMeta");
+    const dl = $("#creationZoomDownload");
+    const open = $("#creationZoomOpen");
+    const src = item.file || "";
+    const kind = item.kind || "other";
+
+    if (ttl) ttl.textContent = item.title || "제작물";
+    if (zoom) {
+      zoom.innerHTML = "";
+      if (src && kind === "image") {
+        const img = el("img", "creation-zoom-img");
+        img.src = src;
+        img.alt = item.title || "";
+        zoom.appendChild(img);
+      } else if (src && kind === "video") {
+        const v = document.createElement("video");
+        v.className = "creation-zoom-video";
+        v.src = src;
+        v.controls = true;
+        if (item.poster) v.poster = item.poster;
+        zoom.appendChild(v);
+      } else {
+        const ico = el("span", "creation-zoom-ico", CREATION_KIND_ICON[kind] || "📦");
+        zoom.appendChild(ico);
+        zoom.appendChild(el("p", "creation-zoom-none", "이 유형은 화면 미리보기 없이 원본으로 열어요. 아래 버튼을 눌러 주세요."));
+      }
+    }
+    if (meta) {
+      meta.textContent = [item.typeLabel || CREATION_KIND_LABEL[kind], item.fileLabel, item.madeAtLabel || item.madeAt]
+        .filter(Boolean).join(" · ");
+    }
+    if (dl) {
+      dl.href = item.download || src || "#";
+      dl.setAttribute("download", "");
+      dl.hidden = !src;
+    }
+    if (open) {
+      open.href = src || "#";
+      open.hidden = !src;
+    }
+    openModal("#creationModal");
+  }
+
+  function creationCard(item) {
+    const kind = item.kind || "other";
+    const src = item.file || "";
+    const card = el("article", "creation-card");
+
+    const thumb = el("figure", "creation-thumb");
+    const poster = kind === "video" ? (item.poster || "") : (kind === "image" ? src : "");
+    if (poster) {
+      const img = el("img", "creation-thumb-img");
+      img.src = poster;
+      img.alt = item.title || "";
+      img.loading = "lazy";
+      thumb.appendChild(img);
+      if (kind === "video") thumb.appendChild(el("span", "creation-play", "▶"));
+      thumb.appendChild(el("span", "creation-zoom-hint", "🔍 크게 보기"));
+      thumb.setAttribute("role", "button");
+      thumb.tabIndex = 0;
+      thumb.addEventListener("click", () => openCreationZoom(item));
+      thumb.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCreationZoom(item); }
+      });
+    } else {
+      thumb.classList.add("is-placeholder");
+      thumb.appendChild(el("span", "creation-thumb-ico", CREATION_KIND_ICON[kind] || "📦"));
+      thumb.appendChild(el("span", "creation-thumb-kind", CREATION_KIND_LABEL[kind] || "기타"));
+    }
+    card.appendChild(thumb);
+
+    const body = el("div", "creation-body");
+    const head = el("div", "creation-head");
+    head.appendChild(el("span", "creation-badge", CREATION_KIND_ICON[kind] + " " + (item.kindLabel || CREATION_KIND_LABEL[kind] || "기타")));
+    if (item.madeAt) head.appendChild(el("span", "creation-date", item.madeAtLabel || item.madeAt));
+    body.appendChild(head);
+
+    body.appendChild(el("h3", "creation-title", item.title || ""));
+    const typeLine = [item.typeLabel, item.fileLabel].filter(Boolean).join(" · ");
+    if (typeLine) body.appendChild(el("p", "creation-type", typeLine));
+    if (item.summary) body.appendChild(el("p", "creation-summary", item.summary));
+
+    if (Array.isArray(item.captions) && item.captions.length) {
+      const det = el("details", "creation-captions");
+      det.appendChild(el("summary", null, "한 줄 멘트 " + item.captions.length + "개 보기"));
+      const ul = el("ul", "creation-caption-list");
+      item.captions.forEach((c) => {
+        const li = el("li", "creation-caption");
+        li.appendChild(el("b", "creation-caption-label", c.label || ""));
+        li.appendChild(el("span", "creation-caption-text", c.text || ""));
+        if (c.note) li.appendChild(el("span", "creation-caption-note", c.note));
+        ul.appendChild(li);
+      });
+      det.appendChild(ul);
+      body.appendChild(det);
+    }
+
+    if (Array.isArray(item.tags) && item.tags.length) {
+      const tags = el("div", "creation-tags");
+      item.tags.forEach((t) => tags.appendChild(el("span", "creation-tag", "#" + t)));
+      body.appendChild(tags);
+    }
+
+    const acts = el("div", "creation-actions");
+    if (src) {
+      const dl = el("a", "btn-soft btn-mini", "⬇ 원본 내려받기");
+      dl.href = item.download || src;
+      dl.setAttribute("download", "");
+      acts.appendChild(dl);
+      const op = el("a", "btn-soft btn-mini", "↗ 새 탭");
+      op.href = src;
+      op.target = "_blank";
+      op.rel = "noopener noreferrer";
+      acts.appendChild(op);
+    }
+    acts.appendChild(delBtn("creations", item.id, item.title, renderCreations));
+    body.appendChild(acts);
+    card.appendChild(body);
+    return card;
+  }
+
+  function renderCreations() {
+    const d = sub.creations.data;
+    const asOf = $("#creationsAsOf");
+    if (!d) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
+
+    const items = (Array.isArray(d.items) ? d.items : []).slice()
+      .sort((a, b) => String(b.madeAt || "").localeCompare(String(a.madeAt || "")));
+    const counts = { all: items.length };
+    ["image", "video", "doc", "app", "other"].forEach((k) => {
+      counts[k] = items.filter((i) => (i.kind || "other") === k).length;
+    });
+    const newest = items[0];
+
+    if (asOf) {
+      asOf.textContent = d.asOfLabel
+        || (newest ? "최근 제작 " + (newest.madeAtLabel || newest.madeAt) : "아직 저장된 제작물이 없어요.");
+    }
+
+    /* ① 요약 카드 */
+    const summary = $("#creationSummary");
+    if (summary) {
+      summary.innerHTML = "";
+      summary.appendChild(statCard({
+        icon: "🎨",
+        name: "누적 제작물",
+        tag: "저장됨",
+        value: items.length + "건",
+        meta: ["이미지 " + counts.image, "영상 " + counts.video, "문서 " + counts.doc, "웹앱 " + counts.app].join(" · "),
+      }));
+      if (newest) {
+        summary.appendChild(statCard({
+          icon: "🕒",
+          name: "최근 제작",
+          value: shortDate(newest.madeAt) || "—",
+          meta: newest.title || "",
+        }));
+      }
+      summary.appendChild(statCard({
+        icon: "📁",
+        name: "원본 보관",
+        value: "assets/",
+        meta: "원본 파일을 저장소에 함께 두고 카드에서 바로 내려받아요",
+      }));
+    }
+
+    /* ② 유형 칩 */
+    const kinds = ["all", "image", "video", "doc", "app", "other"].filter((k) => k === "all" || counts[k] > 0);
+    if (kinds.indexOf(sub.creations.kind) === -1) sub.creations.kind = "all";
+    const chips = $("#creationKinds");
+    if (chips) {
+      chips.innerHTML = "";
+      kinds.forEach((k) => {
+        const on = sub.creations.kind === k;
+        const b = el("button", "metricchip" + (on ? " is-active" : ""),
+          k === "all"
+            ? "전체 " + counts.all
+            : CREATION_KIND_ICON[k] + " " + CREATION_KIND_LABEL[k] + " " + counts[k]);
+        b.type = "button";
+        b.setAttribute("role", "tab");
+        b.setAttribute("aria-selected", on ? "true" : "false");
+        b.addEventListener("click", () => {
+          sub.creations.kind = k;
+          renderCreations();
+        });
+        chips.appendChild(b);
+      });
+    }
+
+    /* ③ 카드 목록 */
+    const list = $("#creationList");
+    const shown = items
+      .filter((it) => sub.creations.kind === "all" || (it.kind || "other") === sub.creations.kind)
+      .filter((it) => !isHidden("creations", it.id));
+    if (list) {
+      list.innerHTML = "";
+      shown.forEach((it) => list.appendChild(creationCard(it)));
+      const deleted = deletedBlock(["creations"], renderCreations);
+      if (deleted) list.appendChild(deleted);
+      if (!items.length) {
+        const empty = el("div", "creation-empty");
+        empty.appendChild(el("p", "empty-emoji", "🎨"));
+        empty.appendChild(el("p", null, "아직 저장된 제작물이 없어요."));
+        empty.appendChild(el("p", "creation-empty-sub", "이미지·영상·문서를 만들면 여기에 차곡차곡 쌓여요."));
+        list.appendChild(empty);
+      }
+    }
+
+    const countSub = $("#creationCountSub");
+    if (countSub) {
+      countSub.textContent = items.length
+        ? shown.length + "건 · 최신 제작순"
+        : "";
+    }
+
+    const note = $("#creationsNote");
+    if (note) note.textContent = d.note || "";
+  }
+
   /* ── 🎯 체험단 ─────────────────────────────────────── */
   /* 선정된 건만 보여 준다 — 발표 대기·결과 대기·미선정은 숨김 */
   function trialIsSelected(p) {
@@ -2164,8 +2398,8 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", metaads: "#viewMetaAds" };
-  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL };
+  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", metaads: "#viewMetaAds", creations: "#viewCreations" };
+  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, creations: CREATIONS_URL };
 
   async function loadSub(name, url) {
     if (sub[name].loaded && sub[name].data) return sub[name].data;
@@ -2192,6 +2426,7 @@
     else if (name === "seo") renderSeo();
     else if (name === "trials") renderTrials();
     else if (name === "metaads") renderMetaAds();
+    else if (name === "creations") renderCreations();
   }
 
   async function ensureSub(name) {
