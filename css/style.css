@@ -2444,3 +2444,8 @@ p { margin: 0; }
 .ins-idea-body { font-size: 11px; color: var(--ink-2); line-height: 1.65; margin-top: 6px; word-break: keep-all; }
 
 .datatable tr.is-clickable { cursor: pointer; }
+
+/* 내 보험 월별 표는 열이 5개뿐이라 기본 최소폭을 줄인다 (모바일 가로 스크롤 최소화) */
+.datatable.ins-table { min-width: 520px; }
+.datatable.ins-table th, .datatable.ins-table td { padding: 8px 7px; white-space: nowrap; }
+.datatable.ins-table th:first-child, .datatable.ins-table td:first-child { white-space: normal; }
