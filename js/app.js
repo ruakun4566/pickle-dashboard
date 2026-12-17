@@ -2748,9 +2748,9 @@
 
     const sub = $("#insuranceCalSub");
     if (sub) {
-      const bits = [(y) + "년 " + (m + 1) + "월 · 이번 달 예상 " + fmtWon(total)];
-      if (nextPay) bits.push("다음 결제 " + insYmd(nextPay.date) + " " + (nextPay.c.insurer || ""));
-      bits.push("칸을 누르면 계약 카드로 이동");
+      const bits = [(m + 1) + "월 예상 " + fmtWon(total)];
+      if (nextPay) bits.push("다음 결제 " + insYmd(nextPay.date).slice(5) + " " + (nextPay.c.insurer || ""));
+      bits.push("칸을 누르면 카드로 이동");
       sub.textContent = bits.join(" · ");
     }
 
@@ -2786,8 +2786,10 @@
         .map((c) => (c.insurer || "").replace("화재", ""));
       if (rcNames.length) {
         const uniq = Array.from(new Set(rcNames));
-        const label = "재청구 " + uniq.join("·") + (rcNames.length > 1 ? " " + rcNames.length + "건" : "");
-        cell.appendChild(el("div", "ins-cal-item ins-cal-item--recharge", label));
+        const label = rcNames.length > 1 ? "재청구 " + rcNames.length + "건" : "재청구 " + uniq.join("·");
+        const rc = el("div", "ins-cal-item ins-cal-item--recharge", label);
+        rc.title = "재청구 " + uniq.join("·") + " · " + d + "일";
+        cell.appendChild(rc);
       }
       grid.appendChild(cell);
     }
