@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=23">
+<link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
 
@@ -380,12 +380,33 @@
         <div class="ins-alerts" id="insuranceAlerts"></div>
       </div>
 
+      <div class="block" id="insuranceRuleBlock" hidden>
+        <div class="block-head">
+          <h2 id="insuranceRuleTitle">알림 규칙</h2>
+          <span class="block-sub">단톡방 자동 알림</span>
+        </div>
+        <div class="ins-rule" id="insuranceRule"></div>
+      </div>
+
       <div class="stat-grid" id="insuranceSummary"></div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>결제일 캘린더</h2>
+          <span class="block-sub" id="insuranceCalSub"></span>
+        </div>
+        <div class="ins-cal" id="insuranceCalendar"></div>
+      </div>
 
       <div class="block">
         <div class="block-head">
           <h2>계약별 현황</h2>
           <span class="block-sub" id="insuranceCountSub"></span>
+        </div>
+        <div class="ins-tools">
+          <button class="btn-soft ins-tool-btn" id="insCopyJson" type="button">복사용 JSON</button>
+          <button class="btn-soft ins-tool-btn" id="insResetEdits" type="button">수정 되돌리기</button>
+          <span class="ins-tools-hint">카드의 ✏️ 로 결제수단·갱신일·보장을 직접 고쳐 저장할 수 있어요 (이 기기에 저장).</span>
         </div>
         <div class="ins-list" id="insuranceList"></div>
       </div>
@@ -629,6 +650,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=30"></script>
+<script src="js/app.js?v=31"></script>
 </body>
 </html>

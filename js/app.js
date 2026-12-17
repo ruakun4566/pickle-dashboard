@@ -2399,10 +2399,11 @@
     if (note) note.textContent = [d.excluded, d.note].filter(Boolean).join(" ");
   }
 
-  /* ── 🛡️ 내 보험 ───────────────────────────────────── */
-  /* data/insurance.json 의 계약 목록·월별 인출 이력·확인할 것을 그린다.
+/* ── 🛡️ 내 보험 ───────────────────────────────────── */
+  /* data/insurance.json 의 계약 목록·월별 인출 이력·결제일 캘린더·확인할 것을 그린다.
      상태 4종: ok(정상 인출) / scheduled(출금 예정) / check(확인 필요) / overdue(미납·실효 주의)
-     실효 예고일이 있으면 오늘 기준 D-day 를 계산해 배지로 붙인다. */
+     실효 예고일이 있으면 오늘 기준 D-day 를 계산해 배지로 붙인다.
+     카드의 ✏️ 로 결제수단·갱신일·보장 등을 화면에서 고쳐 이 기기(localStorage)에 저장한다. */
   const INS_STATUS = {
     ok: { label: "정상 인출", tone: "ok" },
     scheduled: { label: "출금 예정", tone: "info" },
@@ -2410,6 +2411,22 @@
     overdue: { label: "미납·실효 주의", tone: "danger" },
   };
   const INS_ORDER = { overdue: 0, check: 1, scheduled: 2, ok: 3 };
+  const INS_EDIT_KEY = "pickle-daily-ins-edit-v1";
+  const INS_FIELDS = [
+    { k: "premium", label: "월 보험료(원)", type: "number", ph: "예: 31720" },
+    { k: "payDay", label: "결제일(1~31)", type: "number", ph: "예: 10" },
+    { k: "method", label: "결제수단", type: "text", ph: "카드 / 계좌이체 / 현금" },
+    { k: "methodDetail", label: "카드사·계좌", type: "text", ph: "모르면 비워두세요" },
+    { k: "lastPaid", label: "최종 납입월", type: "text", ph: "예: 2026.10" },
+    { k: "lapseDate", label: "실효 예정일", type: "date" },
+    { k: "renewalDate", label: "갱신일", type: "date" },
+    { k: "maturityDate", label: "만기일", type: "date" },
+    { k: "coverage", label: "주요 보장 (한 줄에 하나)", type: "textarea", ph: "예: 암 진단비 3,000만원" },
+    { k: "manager", label: "담당자", type: "text" },
+    { k: "managerPhone", label: "담당자 연락처", type: "text" },
+    { k: "memo", label: "메모", type: "textarea" },
+  ];
+  let insEditId = null;
 
   function insMeta(key) {
     return INS_STATUS[key] || INS_STATUS.check;
@@ -2430,7 +2447,6 @@
     b.title = dateStr + " 기준";
     return b;
   }
-
   function insRow(dl, key, node) {
     const r = el("div", "ins-row");
     r.appendChild(el("dt", null, key));
@@ -2441,42 +2457,149 @@
     dl.appendChild(r);
   }
 
-  function insContractCard(c) {
+  /* 이 기기에 저장한 수정값 */
+  function insOverrides() {
+    const o = readJSON(localStorage, INS_EDIT_KEY);
+    return o && typeof o === "object" ? o : {};
+  }
+  function insMerged(c) {
+    const o = insOverrides()[c.id];
+    return o ? Object.assign({}, c, o) : Object.assign({}, c);
+  }
+  function insYmd(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  /* 매월 day 일 중 오늘 이후 가장 가까운 날짜 (없으면 다음 달) */
+  function insNextForDay(day) {
+    const n = Number(day);
+    if (!n || n < 1) return null;
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const curLast = new Date(y, m + 1, 0).getDate();
+    const cur = new Date(y, m, Math.min(n, curLast));
+    if (startOfDay(cur) >= startOfDay(now)) return cur;
+    const nextLast = new Date(y, m + 2, 0).getDate();
+    return new Date(y, m + 1, Math.min(n, nextLast));
+  }
+  function insPayText(c) {
+    const day = c.payDay ? "매월 " + c.payDay + "일" : "결제일 미확인";
+    const method = c.method || "결제수단 미확인";
+    const detail = c.methodDetail ? " · " + c.methodDetail : "";
+    return day + " · " + method + detail;
+  }
+  function insNextRecharge(c) {
+    const days = Array.isArray(c.rechargeDays) ? c.rechargeDays : [];
+    let best = null;
+    days.forEach((d) => {
+      const dt = insNextForDay(d);
+      if (dt && (!best || dt < best)) best = dt;
+    });
+    return best;
+  }
+
+  function insContractCard(base) {
+    if (insEditId === base.id) return insEditForm(base);
+    const c = insMerged(base);
     const card = el("article", "ins-card ins-card--" + insMeta(c.status).tone);
-    card.id = "ins-" + String(c.id || c.product || "");
+    card.id = "ins-" + String(base.id || "");
 
     const head = el("div", "ins-head");
     const who = el("div", "ins-who");
     who.appendChild(el("span", "ins-insurer", c.insurer || ""));
     who.appendChild(insBadge(c.status));
     head.appendChild(who);
+    const right = el("div", "ins-head-right");
     const money = el("div", "ins-money");
     money.appendChild(el("strong", null, fmtWon(c.premium)));
     money.appendChild(el("span", null, "/월"));
-    head.appendChild(money);
+    right.appendChild(money);
+    const editBtn = el("button", "ins-edit-btn", "✏️");
+    editBtn.type = "button";
+    editBtn.title = "이 계약 정보 수정";
+    editBtn.setAttribute("aria-label", (c.product || "") + " 정보 수정");
+    editBtn.addEventListener("click", () => {
+      insEditId = base.id;
+      renderInsurance();
+    });
+    right.appendChild(editBtn);
+    head.appendChild(right);
     card.appendChild(head);
 
     card.appendChild(el("h3", "ins-product", c.product || ""));
-    const under = [c.policyNo ? "증권 " + c.policyNo : "", c.payLabel || ""].filter(Boolean).join(" · ");
-    if (under) card.appendChild(el("p", "ins-sub", under));
+    const under = [c.policyNo ? "증권 " + c.policyNo : "", insPayText(c)].filter(Boolean).join(" · ");
+    card.appendChild(el("p", "ins-sub", under));
 
     const dl = el("dl", "ins-rows");
 
     if (c.lastPaid || c.lastPaidNote) {
       const dd = el("span");
       if (c.lastPaid) dd.appendChild(el("b", "ins-strong", c.lastPaid));
-      if (c.lastPaidNote) dd.appendChild(el("span", "ins-row-note", c.lastPaidNote));
+      if (c.lastPaidNote) dd.appendChild(el("span", "ins-row-note", " " + c.lastPaidNote));
       insRow(dl, "최종 납입월", dd);
     }
 
-    const lapse = el("span", "ins-lapse");
+    const next = insNextForDay(c.payDay);
+    if (next) {
+      const dd = el("span");
+      dd.appendChild(document.createTextNode(insYmd(next) + " "));
+      const b = insDdayBadge(insYmd(next));
+      if (b) dd.appendChild(b);
+      insRow(dl, "다음 결제일", dd);
+    }
+
     if (c.lapseDate) {
+      const lapse = el("span", "ins-lapse");
       lapse.appendChild(document.createTextNode(c.lapseDate + " "));
       const b = insDdayBadge(c.lapseDate);
       if (b) lapse.appendChild(b);
       insRow(dl, c.lapseLabel || "실효 예정", lapse);
     }
+
+    const rc = insNextRecharge(c);
+    if (rc) {
+      const dd = el("span");
+      dd.appendChild(document.createTextNode(insYmd(rc) + " "));
+      const b = insDdayBadge(insYmd(rc));
+      if (b) dd.appendChild(b);
+      dd.appendChild(el("span", "ins-row-note", " 재청구 " + (c.rechargeDays || []).join("·") + "일"));
+      insRow(dl, "다음 재청구", dd);
+    }
+
     if (c.lapseNote) insRow(dl, c.lapseDate ? "안내" : "확인 사항", c.lapseNote);
+
+    const renew = [];
+    if (c.renewalDate) {
+      const b = insDdayBadge(c.renewalDate);
+      const span = el("span");
+      span.appendChild(document.createTextNode(c.renewalDate + " "));
+      if (b) span.appendChild(b);
+      renew.push(span);
+    }
+    if (c.maturityDate) {
+      const span = el("span");
+      span.appendChild(document.createTextNode(c.maturityDate));
+      renew.push(span);
+    }
+    if (renew.length) {
+      const dd = el("span", "ins-renew");
+      renew.forEach((n, i) => {
+        if (i) dd.appendChild(document.createTextNode(" · "));
+        dd.appendChild(n);
+      });
+      insRow(dl, "갱신·만기", dd);
+    } else {
+      insRow(dl, "갱신·만기", "미확인 · ✏️ 에서 입력");
+    }
+
+    const cov = Array.isArray(c.coverage) ? c.coverage.filter(Boolean) : [];
+    if (cov.length) {
+      const ul = el("ul", "ins-cover");
+      cov.forEach((t) => ul.appendChild(el("li", null, t)));
+      insRow(dl, "주요 보장", ul);
+    } else {
+      insRow(dl, "주요 보장", "미확인 · ✏️ 에서 입력");
+    }
 
     if (c.manager) {
       const mgr = el("span");
@@ -2507,6 +2630,84 @@
     return card;
   }
 
+  function insEditForm(base) {
+    const c = insMerged(base);
+    const form = el("form", "ins-card ins-card--edit");
+    form.id = "ins-" + String(base.id || "");
+    form.appendChild(el("h3", "ins-product", "✏️ " + (base.product || "") + " 수정"));
+    form.appendChild(el("p", "ins-sub", "바꾼 값은 이 기기에만 저장돼요. [복사용 JSON]으로 피클에게 보내면 데이터 파일에도 반영해요."));
+
+    const grid = el("div", "ins-edit-grid");
+    INS_FIELDS.forEach((f) => {
+      const wrap = el("label", "ins-edit-field" + (f.type === "textarea" ? " is-wide" : ""));
+      wrap.appendChild(el("span", null, f.label));
+      const input = document.createElement(f.type === "textarea" ? "textarea" : "input");
+      input.className = "ins-edit-input";
+      if (f.type !== "textarea") input.type = f.type;
+      if (f.ph) input.placeholder = f.ph;
+      if (f.type === "textarea") input.rows = f.k === "coverage" ? 3 : 2;
+      let val = c[f.k];
+      if (f.k === "coverage" && Array.isArray(val)) val = val.join("\n");
+      input.value = val === null || val === undefined ? "" : String(val);
+      input.dataset.k = f.k;
+      wrap.appendChild(input);
+      grid.appendChild(wrap);
+    });
+
+    const sw = el("label", "ins-edit-field");
+    sw.appendChild(el("span", null, "상태"));
+    const sel = document.createElement("select");
+    sel.className = "ins-edit-input";
+    sel.dataset.k = "status";
+    Object.keys(INS_STATUS).forEach((k) => {
+      const opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = INS_STATUS[k].label;
+      if (k === c.status) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sw.appendChild(sel);
+    grid.appendChild(sw);
+    form.appendChild(grid);
+
+    const actions = el("div", "ins-edit-actions");
+    const save = el("button", "btn-primary ins-edit-save", "저장");
+    save.type = "button";
+    const cancel = el("button", "btn-soft", "취소");
+    cancel.type = "button";
+    cancel.addEventListener("click", () => {
+      insEditId = null;
+      renderInsurance();
+    });
+    save.addEventListener("click", () => {
+      const patch = {};
+      Array.from(form.querySelectorAll("[data-k]")).forEach((input) => {
+        const k = input.dataset.k;
+        let v = String(input.value || "").trim();
+        if (k === "coverage") {
+          v = v ? v.split("\n").map((s) => s.trim()).filter(Boolean) : [];
+        } else if (k === "premium" || k === "payDay") {
+          v = v === "" ? "" : Number(v.replace(/[^0-9]/g, ""));
+        }
+        patch[k] = v;
+      });
+      const all = insOverrides();
+      all[base.id] = Object.assign({}, all[base.id] || {}, patch);
+      writeJSON(localStorage, INS_EDIT_KEY, all);
+      insEditId = null;
+      renderInsurance();
+      toast("저장했어요 · 이 기기에 보관했어요");
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      save.click();
+    });
+    actions.appendChild(save);
+    actions.appendChild(cancel);
+    form.appendChild(actions);
+    return form;
+  }
+
   function insAlertCard(a) {
     const card = el("article", "ins-alert ins-alert--" + (a.tone || "warn"));
     const head = el("div", "ins-alert-head");
@@ -2524,6 +2725,69 @@
       }
     }
     return card;
+  }
+
+  /* 매월 며칠에 어느 카드·계좌에서 얼마가 나가는지 */
+  function renderInsCalendar(contracts) {
+    const box = $("#insuranceCalendar");
+    if (!box) return;
+    box.innerHTML = "";
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    const todayD = now.getDate();
+
+    const pays = contracts.filter((c) => Number(c.payDay) > 0);
+    const total = pays.reduce((s, c) => s + (Number(c.premium) || 0), 0);
+    let nextPay = null;
+    pays.forEach((c) => {
+      const d = insNextForDay(c.payDay);
+      if (d && (!nextPay || d < nextPay.date)) nextPay = { date: d, c };
+    });
+
+    const sub = $("#insuranceCalSub");
+    if (sub) {
+      const bits = [(y) + "년 " + (m + 1) + "월 · 이번 달 예상 " + fmtWon(total)];
+      if (nextPay) bits.push("다음 결제 " + insYmd(nextPay.date) + " " + (nextPay.c.insurer || ""));
+      bits.push("칸을 누르면 계약 카드로 이동");
+      sub.textContent = bits.join(" · ");
+    }
+
+    const grid = el("div", "ins-cal-grid");
+    ["일", "월", "화", "수", "목", "금", "토"].forEach((w) => grid.appendChild(el("div", "ins-cal-w", w)));
+    const firstDow = new Date(y, m, 1).getDay();
+    for (let i = 0; i < firstDow; i++) grid.appendChild(el("div", "ins-cal-cell is-empty"));
+
+    for (let d = 1; d <= lastDay; d++) {
+      const cell = el("div", "ins-cal-cell" + (d === todayD ? " is-today" : ""));
+      cell.appendChild(el("div", "ins-cal-day", String(d)));
+      contracts.forEach((c) => {
+        if (Number(c.payDay) === d) {
+          const item = el("button", "ins-cal-item ins-cal-item--pay");
+          item.type = "button";
+          item.title = (c.product || "") + " · " + insPayText(c) + " · " + fmtWon(c.premium);
+          item.appendChild(el("b", null, (c.insurer || "").replace("화재", "")));
+          item.appendChild(el("span", "ins-cal-amt", fmtWon(c.premium)));
+          item.appendChild(el("span", "ins-cal-method", c.method || ""));
+          item.addEventListener("click", () => {
+            const target = document.getElementById("ins-" + c.id);
+            if (target) {
+              target.scrollIntoView({ behavior: "smooth", block: "center" });
+              target.classList.add("is-flash");
+              setTimeout(() => target.classList.remove("is-flash"), 1400);
+            }
+          });
+          cell.appendChild(item);
+        }
+        if ((c.rechargeDays || []).indexOf(d) >= 0) {
+          const r = el("div", "ins-cal-item ins-cal-item--recharge", "재청구 " + (c.insurer || "").replace("화재", ""));
+          cell.appendChild(r);
+        }
+      });
+      grid.appendChild(cell);
+    }
+    box.appendChild(grid);
   }
 
   function renderInsurance() {
@@ -2567,18 +2831,39 @@
       alertBlock.hidden = alerts.length === 0;
     }
 
+    const rule = d.alertRule;
+    const ruleBlock = $("#insuranceRuleBlock");
+    const ruleBox = $("#insuranceRule");
+    if (ruleBlock && ruleBox) {
+      ruleBox.innerHTML = "";
+      if (rule && (rule.items || []).length) {
+        ruleBlock.hidden = false;
+        const t = $("#insuranceRuleTitle");
+        if (t) t.textContent = rule.title || "알림 규칙";
+        const ul = el("ul", "ins-rule-list");
+        rule.items.forEach((t2) => ul.appendChild(el("li", null, t2)));
+        ruleBox.appendChild(ul);
+        if (rule.note) ruleBox.appendChild(el("p", "ins-rule-note", rule.note));
+      } else {
+        ruleBlock.hidden = true;
+      }
+    }
+
     const summary = $("#insuranceSummary");
     if (summary) {
       summary.innerHTML = "";
       (d.summary || []).forEach((cfg) => summary.appendChild(statCard(cfg)));
     }
 
-    const contracts = (Array.isArray(d.contracts) ? d.contracts : []).slice().sort((a, b) => {
+    const contracts = (Array.isArray(d.contracts) ? d.contracts : []).map(insMerged).slice().sort((a, b) => {
       const oa = INS_ORDER[a.status] === undefined ? 9 : INS_ORDER[a.status];
       const ob = INS_ORDER[b.status] === undefined ? 9 : INS_ORDER[b.status];
       if (oa !== ob) return oa - ob;
       return String(a.insurer || "").localeCompare(String(b.insurer || ""));
     });
+
+    renderInsCalendar(contracts);
+
     const list = $("#insuranceList");
     if (list) {
       list.innerHTML = "";
@@ -2588,6 +2873,34 @@
     if (countSub) {
       const total = contracts.reduce((s, c) => s + (Number(c.premium) || 0), 0);
       countSub.textContent = contracts.length + "건 · 월 " + fmtWon(total) + " · 주의 순";
+    }
+
+    const copyBtn = $("#insCopyJson");
+    if (copyBtn) {
+      copyBtn.onclick = () => {
+        const json = JSON.stringify(insOverrides(), null, 2);
+        const show = () => window.prompt("복사해서 피클에게 붙여 주세요", json);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(json).then(() => toast("수정 내용 JSON을 복사했어요")).catch(show);
+        } else {
+          show();
+        }
+      };
+    }
+    const resetBtn = $("#insResetEdits");
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        if (!Object.keys(insOverrides()).length) {
+          toast("되돌릴 수정이 없어요");
+          return;
+        }
+        if (window.confirm("이 기기에 저장한 수정 내용을 모두 지울까요?")) {
+          removeKey(localStorage, INS_EDIT_KEY);
+          insEditId = null;
+          renderInsurance();
+          toast("수정 내용을 지웠어요");
+        }
+      };
     }
 
     const tbl = $("#insuranceHistory");
