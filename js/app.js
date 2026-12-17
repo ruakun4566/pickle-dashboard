@@ -89,9 +89,10 @@
     writeJSON(localStorage, DONE_KEY, state.done);
   }
 
-  /* ── 완료 체크 (모든 탭 공통) ────────────────────────
-     키는 `sns:card:bujalabs` 처럼 '탭:종류:항목' 꼴로 두고
-     오늘 탭의 항목과 같은 저장소(pickle-daily-done-v1)에 남긴다. */
+  /* ── 완료 체크 (기한·해야 할 일 항목만) ────────────────
+     오늘 탭 할 일·일정, 체험단 진행/추천 후보, 기프티콘, 포인트 소멸 일정,
+     메타 광고 게시 전 체크리스트에만 둔다. SNS·SEO·현황 카드에는 두지 않는다.
+     키는 '탭:종류:항목' 꼴로 두고 오늘 탭의 항목과 같은 저장소(pickle-daily-done-v1)에 남긴다. */
   function isChecked(key) {
     return state.done[key] === true;
   }
@@ -1177,7 +1178,7 @@
     const pt = (prev && prev.tax0story) || {};
 
     grid.appendChild(statCard({
-      icon: "📘", name: "bujalabs", tag: "든든파트너스", checkKey: "sns:card:bujalabs",
+      icon: "📘", name: "bujalabs", tag: "든든파트너스",
       value: fmtNum(b.visitors_total), delta: diffOf(b.visitors_total, pb.visitors_total),
       meta: "누적 방문(명)",
       rows: [
@@ -1188,7 +1189,7 @@
     }));
 
     grid.appendChild(statCard({
-      icon: "📗", name: "tax0story", tag: "달러파이프라인", checkKey: "sns:card:tax0story",
+      icon: "📗", name: "tax0story", tag: "달러파이프라인",
       value: fmtNum(t.visitors_total), delta: diffOf(t.visitors_total, pt.visitors_total),
       meta: "누적 방문(명)",
       rows: [
@@ -1201,7 +1202,7 @@
     const dd = latest.threads_ddpartners || {};
     const pdd = (prev && prev.threads_ddpartners) || {};
     grid.appendChild(statCard({
-      icon: "🧵", name: "스레드 @your_ddpartners", checkKey: "sns:card:threads_ddpartners",
+      icon: "🧵", name: "스레드 @your_ddpartners",
       value: fmtNum(dd.followers), delta: diffOf(dd.followers, pdd.followers),
       meta: "팔로워(명) · 최근 조회 " + (dd.recent_views_text || "—"),
       rows: [
@@ -1212,7 +1213,7 @@
     const bl = latest.threads_bujalab || {};
     const pbl = (prev && prev.threads_bujalab) || {};
     grid.appendChild(statCard({
-      icon: "🧵", name: "스레드 @buja.lab", checkKey: "sns:card:threads_bujalab",
+      icon: "🧵", name: "스레드 @buja.lab",
       value: fmtNum(bl.followers), delta: diffOf(bl.followers, pbl.followers),
       meta: "팔로워(명) · 최근 30일 조회 " + fmtNum(bl.recent_views),
       rows: [
@@ -1224,7 +1225,7 @@
     const igLatest = latest.instagram || {};
     const igKnown = igLatest.bujalab_followers !== null && igLatest.bujalab_followers !== undefined;
     grid.appendChild(statCard({
-      icon: "📸", name: "인스타 2계정", checkKey: "sns:card:instagram", tag: igKnown ? null : (igLast ? shortDate(igLast.entry.date) + " 확인" : "미확인"),
+      icon: "📸", name: "인스타 2계정", tag: igKnown ? null : (igLast ? shortDate(igLast.entry.date) + " 확인" : "미확인"),
       value: igKnown ? fmtNum(igLatest.bujalab_followers) + " / " + fmtNum(igLatest.ddpartners_followers)
         : igLast ? fmtNum(igLast.value) + " / " + fmtNum(igLast.entry.instagram.ddpartners_followers) : "—",
       meta: igKnown ? "@buja.lab / @your_ddpartners 팔로워" : "@buja.lab / @your_ddpartners · 최근 확인치",
@@ -1234,7 +1235,7 @@
     const yt = latest.youtube || {};
     const pyt = (prev && prev.youtube) || {};
     grid.appendChild(statCard({
-      icon: "▶️", name: "유튜브 텍스머니랩", tag: "@taxmoneylabs", checkKey: "sns:card:youtube",
+      icon: "▶️", name: "유튜브 텍스머니랩", tag: "@taxmoneylabs",
       value: fmtNum(yt.total_views), delta: diffOf(yt.total_views, pyt.total_views),
       meta: "총 조회수(회)",
       rows: [
@@ -1341,33 +1342,27 @@
     const box = $("#snsInsight");
     if (!box) return;
     box.innerHTML = "";
-    const insightKey = "sns:insight:" + latest.date;
     const card = el("div", "insight-card");
     const head = el("div", "insight-head");
     head.appendChild(el("p", "insight-date", latest.date + " 기준 핵심"));
-    head.appendChild(checkBtn(insightKey));
     card.appendChild(head);
     card.appendChild(el("p", "insight-text", latest.highlights || "요약이 아직 없어요."));
-    markChecked(card, insightKey);
     box.appendChild(card);
 
     const topics = latest.recommended_topics || [];
     if (topics.length) {
       const wrap = el("div", "topic-list");
       topics.forEach((tp, i) => {
-        const topicKey = "sns:topic:" + latest.date + ":" + i;
         const c = el("article", "topic-card");
         const h = el("h3", "topic-title");
         h.appendChild(el("span", "topic-no", String(i + 1)));
         h.appendChild(document.createTextNode(tp.title || ""));
         const hrow = el("div", "topic-head");
         hrow.appendChild(h);
-        hrow.appendChild(checkBtn(topicKey));
         c.appendChild(hrow);
         if (tp.channel) c.appendChild(el("p", "topic-channel", tp.channel));
         if (tp.why) c.appendChild(el("p", "topic-line", "왜: " + tp.why));
         if (tp.format) c.appendChild(el("p", "topic-line", "형식: " + tp.format));
-        markChecked(c, topicKey);
         wrap.appendChild(c);
       });
       box.appendChild(wrap);
@@ -1530,7 +1525,6 @@
       grid.appendChild(statCard({
         icon: p.icon || "•",
         name: p.label || k,
-        checkKey: "points:card:" + k,
         tag: p.estimated ? "추정" : (found ? shortDate(found.entry.date) + " 기준" : "미확인"),
         value: found ? fmtNum(found.value) + (unit === "원" ? "원" : unit === "마일" ? "마일" : "P") : "—",
         delta: found ? diffOf(found.value, prevFound) : null,
@@ -1695,13 +1689,11 @@
 
   function seoCard(item, index) {
     const rank = item.rank || index + 1;
-    const key = "seo:" + (item.blog || "") + ":" + (item.title || rank);
     const card = el("article", "seo-card" + (rank === 1 ? " is-top" : ""));
 
     const head = el("div", "seo-head");
     head.appendChild(el("span", "seo-rank" + (rank === 1 ? " is-top" : ""), rank + "순위"));
     if (item.blogLabel || item.blog) head.appendChild(el("span", "seo-blog", item.blogLabel || item.blog));
-    head.appendChild(checkBtn(key));
     card.appendChild(head);
 
     card.appendChild(el("h3", "seo-title", item.title || ""));
@@ -1712,7 +1704,6 @@
     if (item.format) card.appendChild(seoLine("형식 · ", item.format));
     if (item.reuse) card.appendChild(seoLine("재활용 · ", item.reuse));
     if (item.est) card.appendChild(seoLine("예상 ", item.est));
-    markChecked(card, key);
     return card;
   }
 
@@ -1772,7 +1763,6 @@
 
   function metaSetupCard(item) {
     const isCreative = item.kind === "creative";
-    const key = "meta:setup:" + (item.name || "");
     const card = el("article", "meta-card" + (isCreative ? " meta-card--creative" : ""));
 
     const main = el("div", "meta-card-main");
@@ -1794,7 +1784,6 @@
     const body = el("div", "meta-card-body");
     const head = el("div", "meta-head");
     head.appendChild(el("span", "meta-kind", item.badge || ""));
-    head.appendChild(checkBtn(key));
     body.appendChild(head);
     body.appendChild(el("h3", "meta-name", item.name || ""));
     if (item.rows && item.rows.length) body.appendChild(metaRows(item.rows));
@@ -1822,7 +1811,6 @@
       card.appendChild(p);
     }
     if (item.note) card.appendChild(el("p", "meta-note", item.note));
-    markChecked(card, key);
     return card;
   }
 
@@ -1966,7 +1954,6 @@
     if (pflist) {
       pflist.innerHTML = "";
       (d.platforms || []).forEach((p) => {
-        const key = "trial:platform:" + p.id;
         const row = el("article", "trial-row trial-row--platform");
         const body = el("div", "trial-body");
         const top = el("div", "trial-top");
@@ -1976,10 +1963,7 @@
         body.appendChild(el("p", "trial-stats", p.stats || ""));
         if (p.status) body.appendChild(el("p", "trial-state", p.status));
         if (p.note) body.appendChild(el("p", "trial-note", p.note));
-        const right = el("div", "trial-right");
-        right.appendChild(checkBtn(key, renderTrials));
-        row.append(body, right);
-        markChecked(row, key);
+        row.appendChild(body);
         pflist.appendChild(row);
       });
     }
