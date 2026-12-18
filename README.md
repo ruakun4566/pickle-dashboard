@@ -18,6 +18,7 @@
 | `data/gifticons.json` | 🎁 기프티콘 보유 현황 (만료 임박순) — 별도 파일 |
 | `data/points-history.json` | ✈️ 마일리지·포인트 **잔액 기록** — 별도 파일 |
 | `data/seo.json` | ✍️ 블로그 SEO **글감·제목·키워드·작성 우선순위** — 별도 파일 |
+| `data/news.json` | 📰 보험·경제·연금 **뉴스 브리핑** (날짜·오전/저녁별 누적 보관) — 별도 파일 |
 | `data/trials.json` | 🎯 체험단 **진행·발표 대기 · 플랫폼별 현황 · 추천 후보** — 별도 파일 |
 | `data/meta-ads.json` | 📣 메타 광고 **세팅 내역·게시 전 확인 목록** — 별도 파일 |
 | `data/creations.json` | 🎨 제작물 **이미지·영상·문서·웹앱 누적 목록** — 별도 파일 |
@@ -79,7 +80,7 @@ python3 scripts/update_dashboard.py --calendar --push
 
 ## 화면에서 할 수 있는 것
 
-맨 위 전환 버튼으로 **📋 오늘 / 📊 SNS·블로그 / ✍️ SEO·글감 / 🎯 체험단 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / 📣 메타 광고 / 🎨 제작물** 여덟 화면을 오갑니다.
+맨 위 전환 버튼으로 **📋 오늘 / 📰 뉴스 브리핑 / 📊 SNS·블로그 / ✍️ SEO·글감 / 🎯 체험단 / 🎁 기프티콘 / ✈️ 마일리지·포인트 / 🛡️ 내 보험 / 📣 메타 광고 / 🎨 제작물** 아홉 화면을 오갑니다.
 
 > **삭제 · 복원**(2026-12-17 16:18 R 님 지시): 동그란 ✓ 완료 체크를 없애고 기프티콘 탭과 같은 **[삭제]** 버튼으로 바꿨습니다 — 오늘 탭의 할 일·일정, 체험단 선정 건·추천 후보, 마일리지·포인트 소멸 일정, 메타 광고 게시 전 체크리스트. [삭제]를 누르면 목록에서 사라지고 **각 목록 맨 아래 '🗑 삭제한 항목'** 에 모이며, [복원] 또는 [전체 복원]으로 되살립니다(`localStorage` `pickle-daily-hidden-v1`, 기기별 저장). 기프티콘 탭은 기존 ✓ + [삭제] + [삭제된 항목 복원] 방식을 그대로 둡니다.
 
@@ -146,6 +147,15 @@ python3 scripts/sns_snapshot.py --json /tmp/sns-2026-12-17.json --push
 - 형식 예시는 `scripts/sns_snapshot.py` 상단 주석에 있습니다.
 - **확인하지 못한 값은 `null`** 로 둡니다(추정 금지). 인스타는 로그인 벽에 막힌 회차가 있어, 최신 회차가 null이면 화면이 마지막 확인치와 그 날짜를 함께 보여줍니다.
 - `data/dashboard.json` 은 `update_dashboard.py` 가 매일 새로 쓰지만, 위 파일들(`sns-history.json`·`gifticons.json`·`points-history.json`·`seo.json`·`trials.json`·`meta-ads.json`·`creations.json`)은 **손대지 않습니다.**
+
+## 📰 뉴스 브리핑 (`data/news.json`)
+
+- 구조: `updatedAt` · `asOfLabel` · `note` · `days[]`(최신순 누적)
+- 각 day: `id` · `date` · `dateLabel` · `slot`(`morning`/`evening`) · `slotLabel` · `headline` · `categories[]`
+- 각 카테고리: `key`(`insurance`/`economy`/`pension`) · `name` · `icon` · `summary` · `items[]`
+- 각 항목: `title` · `summary` · `points[]` · `source` · `link`
+- 날짜 칩을 눌러 이전 브리핑도 다시 볼 수 있습니다. 매일 03:00(오전 브리핑) / 19:00(저녁 결산)에 새 day를 `days` 맨 앞에 추가합니다.
+- `dashboard.json`과 별도 파일이라 매일 아침 `update_dashboard.py`가 건드리지 않습니다.
 
 ## ✍️ SEO · 글감 (`data/seo.json`)
 

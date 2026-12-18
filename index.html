@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=25">
+<link rel="stylesheet" href="css/style.css?v=26">
 </head>
 <body>
 
@@ -103,6 +103,7 @@
     <!-- 화면 전환 (오늘 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 내 보험 / 메타 광고 / 독서 / 제작물) -->
     <nav class="viewswitch" id="viewSwitch" aria-label="화면 선택">
       <button type="button" class="viewswitch-btn is-active" data-view="today">📋 <span class="vl">오늘</span><span class="vs">오늘</span></button>
+      <button type="button" class="viewswitch-btn" data-view="news">📰 <span class="vl">뉴스 브리핑</span><span class="vs">뉴스</span></button>
       <button type="button" class="viewswitch-btn" data-view="sns">📊 <span class="vl">SNS·블로그</span><span class="vs">SNS</span></button>
       <button type="button" class="viewswitch-btn" data-view="seo">✍️ <span class="vl">SEO·글감</span><span class="vs">글감</span></button>
       <button type="button" class="viewswitch-btn" data-view="trials">🎯 <span class="vl">체험단</span><span class="vs">체험단</span></button>
@@ -239,6 +240,29 @@
     </section>
 
     </div><!-- /viewToday -->
+
+    <!-- ── 📰 보험·경제·연금 뉴스 브리핑 ─────────────────── -->
+    <section class="view" id="viewNews" hidden aria-labelledby="newsTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">보험 · 경제 · 연금 · 매일 03:00 / 19:00 갱신</p>
+        <h2 id="newsTitle">📰 뉴스 브리핑</h2>
+        <p class="hero-sub" id="newsAsOf">불러오는 중…</p>
+        <p class="news-headline" id="newsHeadline" hidden></p>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>오늘의 브리핑</h2>
+          <span class="block-sub">날짜를 눌러 지난 브리핑 보기</span>
+        </div>
+        <div class="newsdays" id="newsDays" role="tablist" aria-label="브리핑 날짜"></div>
+        <div class="news-cats" id="newsCats"></div>
+      </div>
+
+      <p class="footnote" id="newsNote"></p>
+
+    </section>
 
     <!-- ── 📊 SNS·블로그 누적 추이 ───────────────────────── -->
     <section class="view" id="viewSns" hidden aria-labelledby="snsTitle">
@@ -872,6 +896,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=35"></script>
+<script src="js/app.js?v=36"></script>
 </body>
 </html>

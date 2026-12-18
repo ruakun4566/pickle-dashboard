@@ -1532,6 +1532,89 @@ p { margin: 0; }
 .seo-line:last-child { margin-bottom: 0; }
 
 /* =========================================================
+   📰 보험·경제·연금 뉴스 브리핑
+   ========================================================= */
+.news-headline {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  background: var(--card-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  word-break: keep-all;
+}
+.newsdays {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.news-day {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line-strong); background: var(--card);
+  color: var(--ink-2); border-radius: var(--radius-pill);
+  padding: 6px 12px; font-size: 12px; font-weight: 700;
+}
+.news-day.is-active {
+  background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink);
+}
+.news-day-slot {
+  font-size: 10.5px; font-weight: 800; color: var(--muted);
+}
+.news-day.is-active .news-day-slot { color: var(--accent-ink); }
+.news-slot {
+  font-size: 12px; font-weight: 700; color: var(--accent-ink);
+  margin: 0 0 12px;
+}
+.news-cats { display: flex; flex-direction: column; gap: 18px; }
+.news-block-head { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+.news-block-icon { font-size: 17px; line-height: 1; }
+.news-block-name { font-size: 16px; font-weight: 800; color: var(--ink); }
+.news-block-summary {
+  font-size: 12.5px; color: var(--muted); line-height: 1.55;
+  margin: 0 0 10px; word-break: keep-all;
+}
+.news-list { display: flex; flex-direction: column; gap: 10px; }
+.news-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 14px 15px 12px;
+  box-shadow: var(--shadow);
+}
+.news-title {
+  font-size: 14.5px; font-weight: 800; line-height: 1.45;
+  color: var(--ink); letter-spacing: -.015em;
+  margin: 0 0 7px; word-break: keep-all;
+}
+.news-summary {
+  font-size: 13px; line-height: 1.65; color: var(--ink-2);
+  margin: 0 0 8px; word-break: keep-all;
+}
+.news-points {
+  margin: 0 0 9px; padding-left: 17px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.news-points li {
+  font-size: 12.5px; line-height: 1.58; color: var(--ink-2);
+  word-break: keep-all;
+}
+.news-source {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 11.5px; color: var(--muted); margin: 0;
+}
+.news-link {
+  color: var(--accent-ink); font-weight: 700;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.news-empty { font-size: 13px; color: var(--muted); padding: 12px 0; }
+
+@media (max-width: 520px) {
+  .news-card { padding: 13px 13px 11px; }
+  .news-title { font-size: 14px; }
+}
+
+/* =========================================================
    📣 메타 광고
    ========================================================= */
 .stat-card.tone-amber .stat-value { color: var(--amber); }

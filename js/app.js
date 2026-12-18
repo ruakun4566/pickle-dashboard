@@ -938,6 +938,7 @@
      · dashboard.json 과 분리된 파일이라 update_dashboard.py 가 건드리지 않는다
      ========================================================= */
   const SNS_URL = "data/sns-history.json";
+  const NEWS_URL = "data/news.json";
   const GIFT_URL = "data/gifticons.json";
   const POINTS_URL = "data/points-history.json";
   const SEO_URL = "data/seo.json";
@@ -947,6 +948,7 @@
   const INS_URL = "data/insurance.json";
 
   const sub = {
+    news: { loaded: false, data: null, dayIndex: 0 },
     sns: { loaded: false, data: null, metric: "blog_today" },
     gifti: { loaded: false, data: null },
     points: { loaded: false, data: null, metric: "koreanair" },
@@ -1781,6 +1783,112 @@
 
     const deleted = deletedBlock(["points:exp"], renderPoints);
     if (deleted) box.appendChild(deleted);
+  }
+
+  /* ── 📰 보험·경제·연금 뉴스 브리핑 ──────────────────── */
+  function newsDayList() {
+    const d = sub.news.data;
+    if (!d) return [];
+    if (Array.isArray(d.days)) return d.days.slice();
+    if (Array.isArray(d.categories) || Array.isArray(d.items)) return [d];
+    return [];
+  }
+
+  function renderNews() {
+    const d = sub.news.data;
+    const asOf = $("#newsAsOf");
+    const headline = $("#newsHeadline");
+    const daysWrap = $("#newsDays");
+    const cats = $("#newsCats");
+    const note = $("#newsNote");
+    if (!d) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
+    if (asOf) asOf.textContent = d.asOfLabel || d.updatedAt || "";
+    if (note) note.textContent = d.note || "";
+
+    const days = newsDayList();
+    if (!days.length) {
+      if (headline) headline.hidden = true;
+      if (daysWrap) daysWrap.innerHTML = "";
+      if (cats) {
+        cats.innerHTML = "";
+        cats.appendChild(el("p", "news-empty", "아직 뉴스 브리핑이 없어요. 다음 브리핑 때 올라와요."));
+      }
+      return;
+    }
+    let idx = sub.news.dayIndex || 0;
+    if (idx < 0 || idx >= days.length) idx = 0;
+    sub.news.dayIndex = idx;
+    const day = days[idx];
+
+    if (headline) {
+      if (day.headline) {
+        headline.textContent = day.headline;
+        headline.hidden = false;
+      } else {
+        headline.hidden = true;
+      }
+    }
+
+    if (daysWrap) {
+      daysWrap.innerHTML = "";
+      days.forEach((x, i) => {
+        const b = el("button", "news-day" + (i === idx ? " is-active" : ""));
+        b.type = "button";
+        b.setAttribute("role", "tab");
+        b.setAttribute("aria-selected", i === idx ? "true" : "false");
+        b.appendChild(el("span", "news-day-date", x.dateLabel || x.date || ""));
+        if (x.slot === "morning" || x.slot === "evening") {
+          b.appendChild(el("span", "news-day-slot", x.slot === "evening" ? "저녁" : "오전"));
+        }
+        b.addEventListener("click", () => {
+          sub.news.dayIndex = i;
+          renderNews();
+        });
+        daysWrap.appendChild(b);
+      });
+    }
+
+    if (cats) {
+      cats.innerHTML = "";
+      if (day.slotLabel) cats.appendChild(el("p", "news-slot", day.slotLabel));
+      const list = Array.isArray(day.categories) ? day.categories : [];
+      list.forEach((cat) => {
+        const block = el("div", "news-block news-block--" + (cat.key || "etc"));
+        const head = el("div", "news-block-head");
+        head.appendChild(el("span", "news-block-icon", cat.icon || "•"));
+        head.appendChild(el("h3", "news-block-name", cat.name || ""));
+        block.appendChild(head);
+        if (cat.summary) block.appendChild(el("p", "news-block-summary", cat.summary));
+
+        const cards = el("div", "news-list");
+        (cat.items || []).forEach((it) => {
+          const card = el("article", "news-card");
+          card.appendChild(el("h4", "news-title", it.title || ""));
+          if (it.summary) card.appendChild(el("p", "news-summary", it.summary));
+          if (Array.isArray(it.points) && it.points.length) {
+            const ul = el("ul", "news-points");
+            it.points.forEach((pt) => ul.appendChild(el("li", null, pt)));
+            card.appendChild(ul);
+          }
+          const foot = el("p", "news-source");
+          if (it.source) foot.appendChild(el("span", "news-source-name", it.source));
+          if (it.link) {
+            const a = el("a", "news-link", "원문 보기 ↗");
+            a.href = it.link;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            foot.appendChild(a);
+          }
+          card.appendChild(foot);
+          cards.appendChild(card);
+        });
+        block.appendChild(cards);
+        cats.appendChild(block);
+      });
+    }
   }
 
   /* ── ✍️ 블로그 SEO · 글감 ──────────────────────────── */
@@ -3928,8 +4036,8 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", metaads: "#viewMetaAds", books: "#viewBooks", creations: "#viewCreations" };
-  const SUB_URL = { sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", metaads: "#viewMetaAds", books: "#viewBooks", creations: "#viewCreations" };
+  const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
 
   async function loadSub(name, url) {
     if (sub[name].loaded && sub[name].data) return sub[name].data;
@@ -3950,7 +4058,8 @@
   }
 
   function renderSub(name) {
-    if (name === "sns") renderSns();
+    if (name === "news") renderNews();
+    else if (name === "sns") renderSns();
     else if (name === "gifti") renderGifti();
     else if (name === "points") renderPoints();
     else if (name === "seo") renderSeo();
