@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "SNS·블로그 누적 추이",
-    "updated_at": "2026-12-18T08:11:06+09:00",
+    "updated_at": "2026-12-19T08:14:27+09:00",
     "schema_version": 1,
     "note": "매일 아침 SNS·블로그 성과 수집 결과를 날짜별 스냅샷으로 누적한다. 값이 확인되지 않은 항목은 null (추정 금지). dashboard.json 과 별도 파일이라 update_dashboard.py 가 dashboard.json 을 덮어써도 이 기록은 유지된다.",
     "channels": {
@@ -414,6 +414,67 @@
       ],
       "recommended_note": "보조: 원베일리 글은 2.8만·144에서 4일째 정체 → 보유세·양도세 계산형 후속 / 88세 할머니 글 3.9천·좋아요 40 → 노인 빈곤·간병보험 연결 / @buja.lab 팔로워 1,025로 @your_ddpartners(130)보다 8배 많지만 신규 글 도달은 13·32회로 더 낮음 — 크로스포스팅 소재 선별 점검",
       "source": "work/2026-12-18-sns/summary.md"
+    },
+    {
+      "date": "2026-12-19",
+      "as_of": "2026-12-19 08:15",
+      "bujalabs": {
+        "visitors_total": 110325,
+        "visitors_today": 20,
+        "neighbors": 4326,
+        "new_posts": 2
+      },
+      "tax0story": {
+        "visitors_total": 23789,
+        "visitors_today": 2,
+        "neighbors": 4687,
+        "new_posts": 0
+      },
+      "threads_ddpartners": {
+        "followers": 129,
+        "recent_views_text": "17만회",
+        "top_post_likes": 144,
+        "top_post_note": "원베일리 매물 글 — 좋아요 144·조회 2.8만·답글 17 (5일째 정체) / SGI 8(조회 1.2만·전일 4.1천→3배, 공유 8) · 해킹 7(1.8천) · 유튜브 보험광고 2(531) · 보험설명서 2(330) · 신혼부부 2(221) · 챗GPT 소송 1(451) · 강남 매물 1(177) · 저축성보험 0(133)"
+      },
+      "threads_bujalab": {
+        "followers": 1025,
+        "recent_views": 3711,
+        "net_followers_30d": -6,
+        "note": "30일 조회 3,707(+13)·조회한 사람 2,549(+45)·반응 44(+1) · 신규 4건: 강남 매물 55회·챗GPT 소송 30회·SGI 27회(전일 13)·저축성보험 6회"
+      },
+      "instagram": {
+        "bujalab_followers": null,
+        "ddpartners_followers": null,
+        "note": "로그인 벽 5일째 — 미확인 (마지막 확인 12-15: 1,915 / 221)"
+      },
+      "youtube": {
+        "total_views": 4068,
+        "video_count": 30,
+        "new_uploads": 1
+      },
+      "highlights": "bujalabs 심야 2건 발행(상해 여행 코스·연말정산 교육비 공제), 누적 110,325(+54)·이웃 4,326(+5). tax0story 신규 0건·오늘 방문 2(전일 44). 스레드 @your_ddpartners SGI 글이 조회 4.1천→1.2만(3배)·좋아요 8·공유 8로 급등, 신규 3건(챗GPT 소송 451·강남 매물 177·저축성보험 133). @buja.lab 팔로워 1,025(0)·강남 매물 55회. 유튜브 쇼츠 1편 추가(30개)·총조회 4,068(+21).",
+      "recommended_topics": [
+        {
+          "title": "저축성보험 비과세 한도 축소 논의 — 10년 유지 월 150만·일시납 1억, 지금 가입자에게 생기는 변화",
+          "channel": "bujalabs 블로그 + 스레드 카드",
+          "why": "12-18 저녁 양 계정에 올린 새 글(보험연구원 조사 인용, @your_ddpartners 133회·@buja.lab 6회). 정부가 비과세 제도 손질을 검토 중이라는 새 이슈로 현행 한도와 개편 시나리오를 정리할 수 있음",
+          "format": "블로그는 현행 vs 개편 시나리오·월소득 구간별 절세액 표, 스레드는 「한도 낮아지면 나에게 생기는 일 3줄」 카드"
+        },
+        {
+          "title": "SGI서울보증·어센틱금융그룹 인수설 후속 — 공시로 보는 예보 지분 매각 타임라인",
+          "channel": "@your_ddpartners 스레드 후속 + 블로그",
+          "why": "SGI 글이 24시간에 4.1천→1.2만(3배)·좋아요 8·공유 8로 지금 가장 뜨거운 소재. 같은 글이 @buja.lab에서는 27회 — @your_ddpartners에서만 도는 주제",
+          "format": "스레드는 「소문 vs 공시 3줄」 카드 + 댓글 질문, 블로그는 예보 지분 매각 일정·공시 기준 표"
+        },
+        {
+          "title": "연말정산 교육비 공제 확대 — 예능학원·연령 기준, 내 아이 학원비 공제되는지",
+          "channel": "bujalabs 블로그 계산형 + 스레드 카드",
+          "why": "12-18 23:59 발행 글(8시간 경과·댓글 0)이 연말정산 시즌 키워드. 블로그 조회수는 미확인이라 스레드 반응으로 검증 필요",
+          "format": "학원 유형별 공제 여부·연령 기준 표, 스레드는 「학원비 공제 3줄 체크」 카드"
+        }
+      ],
+      "recommended_note": "보조: 강남 매물 글은 양 계정 7시간 새 신규(@your_ddpartners 177회·@buja.lab 55회) → 원베일리 2.8만 정체 후속 계산형 / 유튜브 신규 쇼츠 「148만 원 버는 연말 연금 꿀팁」(8회) → 연금저축·IRP 세액공제 연말 체크 소재 / 처브 복리 7% 댓글 8 유지 → 「복리 7%는 확정인가」 tax0story",
+      "source": "work/2026-12-19-sns/summary.md"
     }
   ]
 }
