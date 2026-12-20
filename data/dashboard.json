@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T03:06:39+09:00",
+    "generated_at": "2026-12-21T03:06:49+09:00",
     "generated_date": "2026-12-21",
     "owner": "R",
-    "briefing": "12/21(월) 오전 치아 DB 콜·위클리뷰·킬링PT·15시 펫보험 미팅·안승규님 통화(30분 겹침) | SH 서류 D-3(12/24) | 메타 리드 4명 미착수 · 기존 37명 | 오늘 11시 문자 연동 리마인드·체험단 발표 확인",
-    "version": 32
+    "briefing": "12/21(월) 치아 DB 콜·위클리뷰·킬링PT·15시 펫보험 미팅/15:30 안승규님 통화(30분 겹침) | SH 서류 D-3(12/24) | 메타 리드 4명 미착수 · 기존 37명 | 11시 문자 연동 리마인드·체험단 발표 확인",
+    "version": 33
   },
   "schedule": [
     {
-      "date": "2026-12-20",
+      "date": "2026-12-21",
       "time": "00:30",
       "title": "SH 서류 제출 12/24까지",
       "category": "life",
@@ -16,49 +16,65 @@
       "note": ""
     },
     {
-      "date": "2026-12-20",
-      "time": "04:00",
-      "title": "https://www.instagram.com/decomi_kr?hvrq=MWJpZmlyZmVnNjgxYg==",
+      "date": "2026-12-21",
+      "time": "01:30",
+      "title": "박호득",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-20",
-      "time": "04:30",
-      "title": "https://n.news.naver.com/article/047/0002539307",
+      "date": "2026-12-21",
+      "time": "05:30",
+      "title": "치아 DB 콜",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-20",
+      "date": "2026-12-21",
+      "time": "06:30",
+      "title": "쇼핑리스트",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-21",
+      "time": "07:00",
+      "title": "개인 업무 (해야 되는 일)",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-21",
+      "time": "07:30",
+      "title": "치과 리플렛은 나중에",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-21",
+      "time": "07:45",
+      "title": "이번달 청약될 것 같은 건들은 누구누구 얼마?",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-21",
       "time": "08:00",
-      "title": "매주 - 빨래",
+      "title": "나는 오늘 할 일",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-20",
-      "time": "09:00",
-      "title": "YAT1 - 9.7 (3)",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-20",
-      "time": "09:30",
-      "title": "해야 할 일",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-20",
-      "time": "22:00",
-      "title": "매주 - 환수",
+      "date": "2026-12-21",
+      "time": "15:30",
+      "title": "안승규님 통화 후 주중미팅 (증권철)",
       "category": "life",
       "place": "",
       "note": ""
