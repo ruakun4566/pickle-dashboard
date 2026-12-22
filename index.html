@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=29">
 </head>
 <body>
 
@@ -110,6 +110,7 @@
       <button type="button" class="viewswitch-btn" data-view="gifti">🎁 <span class="vl">기프티콘</span><span class="vs">기프티콘</span></button>
       <button type="button" class="viewswitch-btn" data-view="points">✈️ <span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
       <button type="button" class="viewswitch-btn" data-view="insurance">🛡️ <span class="vl">내 보험</span><span class="vs">보험</span></button>
+      <button type="button" class="viewswitch-btn" data-view="calc">🧮 <span class="vl">연금·세액공제</span><span class="vs">연금계산</span></button>
       <button type="button" class="viewswitch-btn" data-view="metaads">📣 <span class="vl">메타 광고</span><span class="vs">메타광고</span></button>
       <button type="button" class="viewswitch-btn" data-view="books">📚 <span class="vl">독서·책장</span><span class="vs">독서</span></button>
       <button type="button" class="viewswitch-btn" data-view="creations">🎨 <span class="vl">제작물</span><span class="vs">제작물</span></button>
@@ -715,6 +716,265 @@
 
     </section>
 
+    <!-- ── 🧮 연금·세액공제 계산기 ────────────────────────── -->
+    <section class="view" id="viewCalc" hidden aria-labelledby="calcTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">상담용 간편 계산기 · 입력값은 이 기기에만 저장</p>
+        <h2 id="calcTitle">🧮 연금·세액공제 계산기</h2>
+        <p class="hero-sub">상담 중 휴대폰에서 고객과 바로 입력해 보는 계산기예요. 세액공제 환급액과 노후 부족액을 계산하고, 핵심 기준을 한눈에 확인하세요.</p>
+        <div class="calc-subnav" id="calcSubNav" role="tablist" aria-label="계산기 선택">
+          <button type="button" class="calc-sub-btn is-active" data-calctab="credit" role="tab" aria-selected="true">🧾 세액공제 환급</button>
+          <button type="button" class="calc-sub-btn" data-calctab="gap" role="tab" aria-selected="false">📉 연금 갭</button>
+          <button type="button" class="calc-sub-btn" data-calctab="rules" role="tab" aria-selected="false">📌 핵심 기준</button>
+        </div>
+      </div>
+
+      <!-- 1. 세액공제 환급액 -->
+      <div class="calcpanel" id="calcPanelCredit">
+        <div class="block">
+          <div class="block-head">
+            <h2>세액공제 환급액 간편 계산기</h2>
+            <span class="block-sub">연금저축 · IRP · ISA 만기 전환</span>
+          </div>
+
+          <div class="panel-card calc-card">
+            <div class="calc-presets" aria-label="빠른 프리셋">
+              <button class="btn-soft calc-preset" type="button" data-credit-preset="600">월 50만(연 600)</button>
+              <button class="btn-soft calc-preset" type="button" data-credit-preset="900">연 900만 풀납입</button>
+              <button class="btn-soft calc-preset" type="button" data-credit-preset="1200">ISA 전환 포함 1,200만</button>
+            </div>
+
+            <div class="calc-seg" id="calcIncomeType" role="group" aria-label="소득 기준">
+              <button type="button" class="calc-seg-btn is-active" data-incometype="salary">총급여 기준</button>
+              <button type="button" class="calc-seg-btn" data-incometype="total">종합소득금액 기준</button>
+            </div>
+
+            <div class="calc-grid">
+              <label class="calc-field">
+                <span id="calcIncomeLabel">총급여 <small>만원</small></span>
+                <input id="calcIncome" type="number" inputmode="numeric" min="0" step="100" placeholder="예: 5000" autocomplete="off">
+              </label>
+              <label class="calc-field">
+                <span>연금저축 납입 <small>연 · 만원 · 한도 600</small></span>
+                <input id="calcPension" type="number" inputmode="numeric" min="0" step="10" autocomplete="off">
+              </label>
+              <label class="calc-field">
+                <span>IRP 납입 <small>연 · 만원 · 합산 900</small></span>
+                <input id="calcIrp" type="number" inputmode="numeric" min="0" step="10" autocomplete="off">
+              </label>
+              <label class="calc-field">
+                <span>ISA 만기 전환 <small>만원 · 10% 최대 300</small></span>
+                <input id="calcIsa" type="number" inputmode="numeric" min="0" step="100" autocomplete="off">
+              </label>
+            </div>
+            <p class="calc-inline-hint" id="calcIncomeHint">총급여 5,500만원 이하 → 16.5% · 초과 → 13.2% (지방소득세 포함)</p>
+
+            <div class="calc-result" aria-live="polite">
+              <p class="calc-result-label">예상 환급세액 (지방소득세 포함)</p>
+              <p class="calc-result-big" id="calcCreditRefund">—</p>
+              <p class="calc-result-sub" id="calcCreditRefundSub"></p>
+            </div>
+
+            <div class="calc-stats">
+              <div class="calc-stat">
+                <span class="calc-stat-k">인정 공제대상 금액</span>
+                <span class="calc-stat-v tone-accent" id="calcCreditBase">—</span>
+                <span class="calc-stat-sub" id="calcCreditBaseSub"></span>
+              </div>
+              <div class="calc-stat">
+                <span class="calc-stat-k">적용 공제율</span>
+                <span class="calc-stat-v" id="calcCreditRate">—</span>
+                <span class="calc-stat-sub" id="calcCreditRateSub"></span>
+              </div>
+              <div class="calc-stat">
+                <span class="calc-stat-k">남은 한도</span>
+                <span class="calc-stat-v" id="calcCreditLeft">—</span>
+                <span class="calc-stat-sub" id="calcCreditLeftSub"></span>
+              </div>
+              <div class="calc-stat">
+                <span class="calc-stat-k">추가 납입 시 추가 환급 가능액</span>
+                <span class="calc-stat-v tone-red" id="calcCreditExtra">—</span>
+                <span class="calc-stat-sub" id="calcCreditExtraSub"></span>
+              </div>
+            </div>
+
+            <div class="calc-bars">
+              <div class="calc-bar-row">
+                <div class="calc-bar-head"><span class="calc-bar-name">연금저축 한도 (600만원)</span><span class="calc-bar-val" id="calcBarPensionVal">—</span></div>
+                <div class="calc-track"><div class="calc-fill" id="calcBarPension"></div></div>
+              </div>
+              <div class="calc-bar-row">
+                <div class="calc-bar-head"><span class="calc-bar-name">연금저축+IRP 합산 한도 (900만원)</span><span class="calc-bar-val" id="calcBarSumVal">—</span></div>
+                <div class="calc-track"><div class="calc-fill tone-green" id="calcBarSum"></div></div>
+              </div>
+              <div class="calc-bar-row">
+                <div class="calc-bar-head"><span class="calc-bar-name">ISA 전환 추가 한도 (300만원)</span><span class="calc-bar-val" id="calcBarIsaVal">—</span></div>
+                <div class="calc-track"><div class="calc-fill tone-blue" id="calcBarIsa"></div></div>
+              </div>
+            </div>
+
+            <p class="calc-inline-hint calc-inline-hint--note" id="calcCreditNote"></p>
+          </div>
+
+          <p class="footnote">예상 환급세액은 공제대상 금액 × 공제율로 계산한 최대치예요. 실제 환급액은 산출세액·다른 세액공제·기납부세액에 따라 달라질 수 있어요.</p>
+        </div>
+      </div>
+
+      <!-- 2. 연금 갭(노후 부족액) -->
+      <div class="calcpanel" id="calcPanelGap" hidden>
+        <div class="block">
+          <div class="block-head">
+            <h2>연금 갭(노후 부족액) 간편 계산기</h2>
+            <span class="block-sub">월 부족액 · 필요 총자산 · 월 권장 적립액</span>
+          </div>
+
+          <div class="panel-card calc-card">
+            <div class="calc-seg" id="calcGapMode" role="group" aria-label="필요자산 계산 방식">
+              <button type="button" class="calc-seg-btn is-active" data-gapmode="simple">단순 합산</button>
+              <button type="button" class="calc-seg-btn" data-gapmode="real">물가·운용 수익률 반영</button>
+            </div>
+
+            <div class="calc-grid">
+              <label class="calc-field">
+                <span>현재 나이 <small>세</small></span>
+                <input id="calcAge" type="number" inputmode="numeric" min="20" max="90" step="1" autocomplete="off">
+              </label>
+              <label class="calc-field">
+                <span>희망 은퇴나이 <small>세</small></span>
+                <input id="calcRetireAge" type="number" inputmode="numeric" min="30" max="90" step="1" autocomplete="off">
+              </label>
+              <label class="calc-field">
+                <span>기대수명 <small>세</small></span>
+                <input id="calcLife" type="number" inputmode="numeric" min="60" max="110" step="1" autocomplete="off">
+              </label>
+              <label class="calc-field">
+                <span>목표 월생활비 <small>만원</small></span>
+                <input id="calcGoal" type="number" inputmode="numeric" min="0" step="10" autocomplete="off">
+              </label>
+              <label class="calc-field">
+                <span>국민연금 <small>월 · 만원</small></span>
+                <input id="calcNj" type="number" inputmode="numeric" min="0" step="10" autocomplete="off">
+              </label>
+              <label class="calc-field">
+                <span>퇴직연금 <small>월 · 만원</small></span>
+                <input id="calcDc" type="number" inputmode="numeric" min="0" step="10" autocomplete="off">
+              </label>
+              <label class="calc-field">
+                <span>개인연금 <small>월 · 만원</small></span>
+                <input id="calcPp" type="number" inputmode="numeric" min="0" step="10" autocomplete="off">
+              </label>
+              <label class="calc-field">
+                <span>해외·기타자산 <small>월 · 만원</small></span>
+                <input id="calcEtc" type="number" inputmode="numeric" min="0" step="10" autocomplete="off">
+              </label>
+              <label class="calc-field calc-field--wide" id="calcInflWrap" hidden>
+                <span>물가상승률 <small>연 %</small></span>
+                <input id="calcInfl" type="number" inputmode="decimal" min="0" max="10" step="0.1" autocomplete="off">
+              </label>
+              <label class="calc-field calc-field--wide" id="calcReturnWrap" hidden>
+                <span>운용수익률 <small>연 % · 은퇴 전후 동일</small></span>
+                <input id="calcReturn" type="number" inputmode="decimal" min="0" max="15" step="0.1" autocomplete="off">
+              </label>
+            </div>
+
+            <div class="calc-result" aria-live="polite">
+              <p class="calc-result-label">은퇴 후 월 부족액</p>
+              <p class="calc-result-big" id="calcGapShortfall">—</p>
+              <p class="calc-result-sub" id="calcGapShortfallSub"></p>
+            </div>
+
+            <div class="calc-stats">
+              <div class="calc-stat">
+                <span class="calc-stat-k" id="calcGapAssetK">필요 총자산 (단순 합산)</span>
+                <span class="calc-stat-v tone-accent" id="calcGapAsset">—</span>
+                <span class="calc-stat-sub" id="calcGapAssetSub"></span>
+              </div>
+              <div class="calc-stat">
+                <span class="calc-stat-k">월 권장 적립액</span>
+                <span class="calc-stat-v" id="calcGapMonthly">—</span>
+                <span class="calc-stat-sub" id="calcGapMonthlySub"></span>
+              </div>
+              <div class="calc-stat">
+                <span class="calc-stat-k">은퇴까지 남은 기간</span>
+                <span class="calc-stat-v" id="calcGapYears">—</span>
+                <span class="calc-stat-sub" id="calcGapYearsSub"></span>
+              </div>
+              <div class="calc-stat">
+                <span class="calc-stat-k">예상 월수령액 합계</span>
+                <span class="calc-stat-v" id="calcGapIncome">—</span>
+                <span class="calc-stat-sub" id="calcGapIncomeSub"></span>
+              </div>
+            </div>
+
+            <p class="calc-assume" id="calcGapAssume"></p>
+
+            <div class="calc-chart-block">
+              <p class="calc-chart-title">월 현금흐름 — 목표 생활비 대비 예상 수령액</p>
+              <div class="calc-stack" id="calcGapStackFlow" role="img" aria-label="월 현금흐름 가로 막대"></div>
+              <div class="calc-legend" id="calcGapLegendFlow"></div>
+            </div>
+
+            <div class="calc-chart-block">
+              <p class="calc-chart-title">은퇴기간 필요자산 충당 구조 <small>(단순 합산 기준 · 물가·수익 미반영)</small></p>
+              <div class="calc-stack" id="calcGapStackAsset" role="img" aria-label="은퇴기간 필요자산 가로 막대"></div>
+              <div class="calc-legend" id="calcGapLegendAsset"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 핵심 기준 요약 -->
+      <div class="calcpanel" id="calcPanelRules" hidden>
+        <div class="block">
+          <div class="block-head">
+            <h2>핵심 기준 요약</h2>
+            <span class="block-sub">2026년 귀속 기준 · 상담용</span>
+          </div>
+
+          <div class="calc-rules">
+            <article class="calc-rule">
+              <h3>💰 납입 한도 · 세액공제</h3>
+              <ul>
+                <li><b>연금저축</b> 연 600만원까지 세액공제</li>
+                <li><b>연금저축 + IRP</b> 합산 연 900만원까지</li>
+                <li><b>ISA 만기 전환</b> 만기 후 60일 이내 연금저축·IRP로 옮기면 전환금액의 10%, 최대 300만원 추가 → <b>합산 최대 1,200만원</b></li>
+              </ul>
+            </article>
+            <article class="calc-rule">
+              <h3>📊 세액공제율 (지방소득세 포함)</h3>
+              <ul>
+                <li><b>16.5%</b> 총급여 5,500만원 이하 · 종합소득금액 4,500만원 이하</li>
+                <li><b>13.2%</b> 총급여 5,500만원 초과 · 종합소득금액 4,500만원 초과</li>
+                <li>900만원 풀납입 시 최대 <b>148.5만원</b>(16.5%) · <b>118.8만원</b>(13.2%)</li>
+                <li>ISA 전환 포함 1,200만원 시 최대 <b>198만원</b>(16.5%) · <b>158.4만원</b>(13.2%)</li>
+              </ul>
+            </article>
+            <article class="calc-rule">
+              <h3>🏦 연금 수령 시 세금</h3>
+              <ul>
+                <li><b>연금소득세 5.5%</b> 55~69세 · <b>4.4%</b> 70~79세 · <b>3.3%</b> 80세 이상 (지방소득세 포함)</li>
+                <li>세액공제 받은 납입금과 운용수익에만 부과 · 만 55세 이상, 가입 5년 경과 후 연금 수령</li>
+                <li>55세 이전 중도 인출 시 <b>기타소득세 16.5%</b></li>
+              </ul>
+            </article>
+            <article class="calc-rule">
+              <h3>📌 사적연금 분리과세 기준</h3>
+              <ul>
+                <li>연간 사적연금 수령액 <b>1,500만원 이하</b> → 3.3~5.5% 저율 분리과세로 종결</li>
+                <li><b>1,500만원 초과</b> → 전액 종합과세 또는 16.5% 분리과세 중 선택</li>
+                <li>공적연금(국민연금)과 퇴직금 이전 재원(퇴직소득세)은 이 기준에서 제외</li>
+              </ul>
+            </article>
+          </div>
+
+          <p class="calc-notice">※ 세법 개정 여부는 납입/수령 시점에 다시 확인하세요.</p>
+          <p class="footnote" id="calcNote">이 계산기는 상담용 참고값이에요. 실제 세액공제·환급액은 산출세액·다른 세액공제·기납부세액에 따라 달라지고, 연금 갭 계산은 물가·수익률·수령액 변동을 단순화한 가정치예요.</p>
+        </div>
+      </div>
+
+    </section>
+
     <footer class="foot">
       <p>피클이 매일 아침 브리핑 때 자동으로 갱신해요.<br><span id="footStamp"></span></p>
       <p class="foot-note">✓ 지운 항목은 이 브라우저(이 기기)에 저장되고, 각 목록 맨 아래 [삭제한 항목]에서 복원할 수 있어요.</p>
@@ -914,6 +1174,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=36"></script>
+<script src="js/app.js?v=37"></script>
 </body>
 </html>

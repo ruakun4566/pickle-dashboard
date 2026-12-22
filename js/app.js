@@ -4035,8 +4035,355 @@
     toast("불러왔어요 · 책 " + bookStore.books.length + "권 · 독서록 " + bookStore.logs.length + "편");
   }
 
+  /* ── 🧮 연금·세액공제 계산기 ─────────────────────────
+     · 입력값은 pickle-daily-pension-calc-v1 에만 저장 (다른 키와 분리)
+     · 세액공제: 연금저축 600 / 합산 900 / ISA 만기 전환 10%·최대 300 추가 (총 1,200)
+       공제율 16.5%(총급여 5,500·종합소득 4,500 이하) / 13.2%(초과), 지방소득세 포함
+     · 연금 갭: 단순 합산 또는 물가·운용 수익률 반영(실질수익률) */
+  const CALC_KEY = "pickle-daily-pension-calc-v1";
+  const CALC_DEFAULTS = {
+    tab: "credit",
+    incomeType: "salary", income: 5000, pension: 600, irp: 300, isa: 0,
+    age: 46, retireAge: 65, life: 90, goal: 300,
+    nj: 120, dc: 80, pp: 40, etc: 0,
+    gapMode: "simple", infl: 2.5, retRate: 4.0,
+  };
+  const CALC_INPUT_KEYS = {
+    calcIncome: "income", calcPension: "pension", calcIrp: "irp", calcIsa: "isa",
+    calcAge: "age", calcRetireAge: "retireAge", calcLife: "life", calcGoal: "goal",
+    calcNj: "nj", calcDc: "dc", calcPp: "pp", calcEtc: "etc",
+    calcInfl: "infl", calcReturn: "retRate",
+  };
+  const CALC_INPUT_IDS = {
+    income: "calcIncome", pension: "calcPension", irp: "calcIrp", isa: "calcIsa",
+    age: "calcAge", retireAge: "calcRetireAge", life: "calcLife", goal: "calcGoal",
+    nj: "calcNj", dc: "calcDc", pp: "calcPp", etc: "calcEtc",
+    infl: "calcInfl", retRate: "calcReturn",
+  };
+  const CALC_PANELS = { credit: "#calcPanelCredit", gap: "#calcPanelGap", rules: "#calcPanelRules" };
+  let calcData = null;
+
+  function calcLoad() {
+    const saved = readJSON(localStorage, CALC_KEY);
+    const d = Object.assign({}, CALC_DEFAULTS);
+    if (saved && typeof saved === "object") {
+      Object.keys(CALC_DEFAULTS).forEach((k) => {
+        if (saved[k] !== undefined && saved[k] !== null) d[k] = saved[k];
+      });
+    }
+    return d;
+  }
+  function calcSave() {
+    if (calcData) writeJSON(localStorage, CALC_KEY, calcData);
+  }
+  function fmtManwon(v, dec) {
+    if (!isFinite(v)) return "—";
+    const sign = v < 0 ? "−" : "";
+    const a = Math.abs(v);
+    if (dec) {
+      const r = Math.round(a * 10) / 10;
+      return sign + r.toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "만원";
+    }
+    const n = Math.round(a);
+    const eok = Math.floor(n / 10000);
+    const man = n % 10000;
+    let s = "";
+    if (eok > 0) s += eok.toLocaleString("ko-KR") + "억";
+    if (man > 0 || eok === 0) s += (eok > 0 ? " " : "") + man.toLocaleString("ko-KR") + "만원";
+    return sign + s;
+  }
+  function fmtMonthly(v) {
+    if (!isFinite(v)) return "—";
+    const r = v >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
+    return "약 " + r.toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "만원";
+  }
+  function calcSetText(sel, text) {
+    const n = $(sel);
+    if (n) n.textContent = text;
+  }
+
+  function calcApplyIncomeType() {
+    const isSalary = calcData.incomeType !== "total";
+    $$("#calcIncomeType .calc-seg-btn").forEach((b) => {
+      const on = b.dataset.incometype === (isSalary ? "salary" : "total");
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    const lbl = $("#calcIncomeLabel");
+    if (lbl) lbl.innerHTML = (isSalary ? "총급여" : "종합소득금액") + " <small>만원</small>";
+    calcSetText(
+      "#calcIncomeHint",
+      (isSalary ? "총급여 5,500만원 이하 → 16.5% · 초과 → 13.2%" : "종합소득금액 4,500만원 이하 → 16.5% · 초과 → 13.2%") + " (지방소득세 포함)"
+    );
+  }
+
+  function calcApplyGapMode() {
+    const isReal = calcData.gapMode === "real";
+    $$("#calcGapMode .calc-seg-btn").forEach((b) => {
+      const on = b.dataset.gapmode === (isReal ? "real" : "simple");
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    const iw = $("#calcInflWrap");
+    const rw = $("#calcReturnWrap");
+    if (iw) iw.hidden = !isReal;
+    if (rw) rw.hidden = !isReal;
+  }
+
+  function calcApplyForm() {
+    Object.keys(CALC_INPUT_IDS).forEach((k) => {
+      const n = $(`#${CALC_INPUT_IDS[k]}`);
+      if (n) n.value = calcData[k];
+    });
+    calcApplyIncomeType();
+    calcApplyGapMode();
+  }
+
+  function calcSetTab(tab) {
+    if (!CALC_PANELS[tab]) tab = "credit";
+    calcData.tab = tab;
+    $$("#calcSubNav .calc-sub-btn").forEach((b) => {
+      const on = b.dataset.calctab === tab;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    Object.keys(CALC_PANELS).forEach((k) => {
+      const n = $(CALC_PANELS[k]);
+      if (n) n.hidden = k !== tab;
+    });
+  }
+
+  function calcRenderCredit() {
+    const d = calcData;
+    const isSalary = d.incomeType !== "total";
+    const threshold = isSalary ? 5500 : 4500;
+    const income = Math.max(0, Number(d.income) || 0);
+    const rate = income > threshold ? 0.132 : 0.165;
+    const pct = (rate * 100).toFixed(1);
+    const pensionIn = Math.max(0, Number(d.pension) || 0);
+    const irpIn = Math.max(0, Number(d.irp) || 0);
+    const isaIn = Math.max(0, Number(d.isa) || 0);
+
+    const pensionOk = Math.min(pensionIn, 600);
+    const irpOk = Math.min(Math.max(0, 900 - pensionOk), irpIn);
+    const sumOk = pensionOk + irpOk;
+    const isaExtra = Math.min(isaIn * 0.1, 300);
+    const base = sumOk + isaExtra;
+    const refundMan = base * rate; // 만원
+    const refundWon = Math.round(base * 10000 * rate);
+
+    const leftPension = Math.max(0, 600 - pensionOk);
+    const leftSum = Math.max(0, 900 - sumOk);
+    const leftIsa = Math.max(0, 300 - isaExtra);
+    const extraRefund = leftSum * rate;
+    const extraIsaRefund = leftIsa * rate;
+
+    calcSetText("#calcCreditRefund", fmtManwon(refundMan, true));
+    calcSetText("#calcCreditRefundSub", "공제대상 " + fmtManwon(base) + " × " + pct + "% = " + refundWon.toLocaleString("ko-KR") + "원");
+
+    calcSetText("#calcCreditBase", fmtManwon(base));
+    calcSetText("#calcCreditBaseSub", "연금저축 " + fmtNum(pensionOk) + "만 + IRP " + fmtNum(irpOk) + "만 + ISA 추가 " + fmtNum(isaExtra) + "만원");
+
+    calcSetText("#calcCreditRate", pct + "%");
+    if (income > 0) {
+      calcSetText("#calcCreditRateSub", (isSalary ? "총급여 " : "종합소득 " ) + fmtNum(income) + "만원 " + (income > threshold ? "초과" : "이하"));
+    } else {
+      calcSetText("#calcCreditRateSub", "소득 입력 전 · 기본 16.5%로 계산");
+    }
+
+    calcSetText("#calcCreditLeft", "합산 " + fmtNum(leftSum) + "만원");
+    calcSetText("#calcCreditLeftSub", "연금저축 " + fmtNum(leftPension) + "만 · ISA 추가 " + fmtNum(leftIsa) + "만원");
+
+    calcSetText("#calcCreditExtra", (extraRefund > 0 ? "+" : "") + fmtManwon(extraRefund, true));
+    const extraParts = [leftSum > 0 ? "남은 합산 한도 " + fmtNum(leftSum) + "만 × " + pct + "%" : "합산 한도 소진"];
+    extraParts.push(leftIsa > 0 ? "ISA 전환 시 최대 +" + fmtManwon(extraIsaRefund, true) : "ISA 추가 한도 소진");
+    calcSetText("#calcCreditExtraSub", extraParts.join(" · "));
+
+    const barPension = $("#calcBarPension");
+    if (barPension) barPension.style.width = Math.min(100, (pensionOk / 600) * 100).toFixed(1) + "%";
+    calcSetText("#calcBarPensionVal", fmtNum(pensionOk) + " / 600만원");
+    const barSum = $("#calcBarSum");
+    if (barSum) barSum.style.width = Math.min(100, (sumOk / 900) * 100).toFixed(1) + "%";
+    calcSetText("#calcBarSumVal", fmtNum(sumOk) + " / 900만원");
+    const barIsa = $("#calcBarIsa");
+    if (barIsa) barIsa.style.width = Math.min(100, (isaExtra / 300) * 100).toFixed(1) + "%";
+    calcSetText("#calcBarIsaVal", fmtNum(isaExtra) + " / 300만원" + (isaIn > 0 ? " (전환 " + fmtNum(isaIn) + "만원)" : ""));
+
+    const notes = [];
+    const excess = Math.max(0, pensionIn + irpIn - sumOk);
+    if (excess > 0) notes.push("한도 초과로 공제대상에서 빠진 금액: " + fmtNum(excess) + "만원");
+    if (isaIn > 0) {
+      notes.push("ISA 만기 후 60일 이내 연금저축·IRP로 전환해야 추가 공제 대상이에요");
+      if (isaIn > 3000) notes.push("ISA 전환액이 3,000만원을 넘어 추가 공제대상은 300만원 상한을 적용했어요");
+    } else {
+      notes.push("ISA 만기 전환액은 연금저축·IRP 납입액과 별도로 추가 한도(전환액의 10%, 최대 300만원)에만 반영돼요. 전환금액을 납입액에 함께 적었다면 ISA 칸은 비워 두세요.");
+    }
+    calcSetText("#calcCreditNote", notes.join(" / "));
+  }
+
+  function calcRenderStack(selStack, selLegend, segs, scale) {
+    const stack = $(selStack);
+    const legend = $(selLegend);
+    if (!stack || !legend) return;
+    stack.innerHTML = "";
+    legend.innerHTML = "";
+    if (!segs.length || !(scale > 0)) {
+      legend.appendChild(el("p", "calc-empty-msg", "목표 월생활비와 예상 월수령액을 입력하면 막대로 보여 드려요."));
+      return;
+    }
+    segs.forEach((s) => {
+      const w = Math.max(0, Math.min(100, (s.v / scale) * 100));
+      const bar = el("span", s.cls);
+      bar.style.width = w.toFixed(2) + "%";
+      bar.title = s.name + " " + fmtManwon(s.v);
+      stack.appendChild(bar);
+      const item = el("span");
+      item.appendChild(el("i", s.cls));
+      item.appendChild(document.createTextNode(s.name + " "));
+      item.appendChild(el("b", null, fmtManwon(s.v)));
+      legend.appendChild(item);
+    });
+  }
+
+  function calcRenderGap() {
+    const d = calcData;
+    const age = Math.max(0, Number(d.age) || 0);
+    const retireAge = Math.max(0, Number(d.retireAge) || 0);
+    const life = Math.max(0, Number(d.life) || 0);
+    const goal = Math.max(0, Number(d.goal) || 0);
+    const src = [
+      { name: "국민연금", cls: "calc-seg-nj", v: Math.max(0, Number(d.nj) || 0) },
+      { name: "퇴직연금", cls: "calc-seg-dc", v: Math.max(0, Number(d.dc) || 0) },
+      { name: "개인연금", cls: "calc-seg-pp", v: Math.max(0, Number(d.pp) || 0) },
+      { name: "해외·기타", cls: "calc-seg-etc", v: Math.max(0, Number(d.etc) || 0) },
+    ];
+    const incomeSum = src.reduce((a, s) => a + s.v, 0);
+    const shortfall = Math.max(0, goal - incomeSum);
+    const surplus = Math.max(0, incomeSum - goal);
+    const yearsToRetire = Math.max(0, retireAge - age);
+    const retireYears = Math.max(0, life - retireAge);
+    const monthsToRetire = Math.round(yearsToRetire * 12);
+    const simpleTotal = shortfall * 12 * retireYears;
+
+    const isReal = d.gapMode === "real";
+    const g = Math.max(0, Number(d.infl) || 0) / 100;
+    const r = Math.max(0, Number(d.retRate) || 0) / 100;
+    let needTotal = simpleTotal;
+    let monthly = 0;
+    let assetK = "필요 총자산 (단순 합산)";
+    let assetSub = "";
+    let monthlySub = "";
+    let assume = "";
+
+    if (isReal) {
+      const rr = (1 + r) / (1 + g) - 1;
+      const factor = Math.abs(rr) < 1e-9 ? retireYears : (1 - Math.pow(1 + rr, -retireYears)) / rr;
+      const needReal = shortfall * 12 * factor;
+      const nominal = shortfall * 12 * Math.pow(1 + g, yearsToRetire) * factor;
+      needTotal = nominal;
+      let monthlyReal = 0;
+      if (monthsToRetire > 0 && nominal > 0) {
+        const i = Math.pow(1 + r, 1 / 12) - 1;
+        monthly = i === 0 ? nominal / monthsToRetire : (nominal * i) / (Math.pow(1 + i, monthsToRetire) - 1);
+        monthlyReal = monthly / Math.pow(1 + g, yearsToRetire);
+      }
+      assetK = "필요 총자산 (물가·수익 반영)";
+      assetSub = retireYears > 0
+        ? "은퇴 시점 명목 · 오늘 물가 기준 " + fmtManwon(needReal)
+        : "기대수명이 은퇴나이보다 짧아요";
+      monthlySub = monthsToRetire > 0
+        ? "은퇴까지 " + yearsToRetire + "년 · 현재 가치 월 " + fmtNum(Math.round(monthlyReal)) + "만원"
+        : "이미 은퇴 나이예요";
+      const firstYear = shortfall * Math.pow(1 + g, yearsToRetire);
+      assume = "가정: 물가상승 연 " + (g * 100).toFixed(1) + "%, 운용수익 연 " + (r * 100).toFixed(1) +
+        "% → 실질수익 연 " + (rr * 100).toFixed(2) + "%. 은퇴 첫해 생활비는 물가만큼 올라 월 " + fmtNum(Math.round(firstYear)) +
+        "만원이 되고 매년 " + (g * 100).toFixed(1) + "%씩 오르며, 적립금과 은퇴자금은 연 " + (r * 100).toFixed(1) +
+        "%씩 불어난다고 단순 계산했어요. 세금·건강보험료·의료비·수령액 변동은 반영하지 않았어요.";
+    } else {
+      monthly = monthsToRetire > 0 ? simpleTotal / monthsToRetire : 0;
+      assetSub = retireYears > 0
+        ? "월 부족 " + fmtManwon(shortfall) + " × 12개월 × " + retireYears + "년"
+        : "기대수명이 은퇴나이보다 짧아요";
+      monthlySub = monthsToRetire > 0
+        ? "은퇴까지 " + yearsToRetire + "년(" + monthsToRetire + "개월) 동안 나눠 적립 · 수익 0% 가정"
+        : "이미 은퇴 나이예요";
+      assume = "가정: 물가상승·운용수익 0%. 은퇴 후 매월 부족액이 그대로 유지된다고 보고 (기대수명 " + life + "세 − 은퇴 " +
+        retireAge + "세 = " + retireYears + "년) × 12개월을 단순 합산했어요. 세금·건강보험료·의료비는 반영하지 않았어요.";
+    }
+
+    calcSetText("#calcGapShortfall", fmtManwon(shortfall));
+    if (shortfall > 0) {
+      calcSetText("#calcGapShortfallSub", "목표 월생활비 " + fmtNum(goal) + "만원 − 예상 월수령액 " + fmtNum(incomeSum) + "만원");
+    } else if (surplus > 0) {
+      calcSetText("#calcGapShortfallSub", "예상 월수령액이 목표 월생활비보다 " + fmtManwon(surplus) + " 많아요");
+    } else {
+      calcSetText("#calcGapShortfallSub", "목표 월생활비와 예상 월수령액을 입력하세요");
+    }
+
+    calcSetText("#calcGapAssetK", assetK);
+    calcSetText("#calcGapAsset", fmtManwon(needTotal));
+    calcSetText("#calcGapAssetSub", assetSub);
+    calcSetText("#calcGapMonthly", monthsToRetire > 0 && monthly > 0 ? fmtMonthly(monthly) : (monthsToRetire > 0 ? "0만원" : "—"));
+    calcSetText("#calcGapMonthlySub", monthlySub);
+    calcSetText("#calcGapYears", yearsToRetire + "년");
+    calcSetText("#calcGapYearsSub", "은퇴 후 생활 " + retireYears + "년 · " + retireAge + "세 → " + life + "세");
+    calcSetText("#calcGapIncome", fmtManwon(incomeSum));
+    calcSetText("#calcGapIncomeSub", "국민 " + fmtNum(src[0].v) + " · 퇴직 " + fmtNum(src[1].v) + " · 개인 " + fmtNum(src[2].v) + " · 해외·기타 " + fmtNum(src[3].v) + "만원 (월)");
+
+    const assumeEl = $("#calcGapAssume");
+    if (assumeEl) assumeEl.textContent = assume;
+
+    const flowSegs = src.filter((s) => s.v > 0).map((s) => ({ cls: s.cls, name: s.name, v: s.v }));
+    if (shortfall > 0) flowSegs.push({ cls: "calc-seg-gap", name: "부족액", v: shortfall });
+    calcRenderStack("#calcGapStackFlow", "#calcGapLegendFlow", flowSegs, Math.max(goal, incomeSum, 1));
+
+    const assetSegs = src.filter((s) => s.v > 0 && retireYears > 0).map((s) => ({ cls: s.cls, name: s.name, v: s.v * 12 * retireYears }));
+    if (shortfall > 0 && retireYears > 0) assetSegs.push({ cls: "calc-seg-gap", name: "준비 필요", v: simpleTotal });
+    calcRenderStack("#calcGapStackAsset", "#calcGapLegendAsset", assetSegs, Math.max(goal * 12 * retireYears, 1));
+  }
+
+  function calcRender() {
+    if (!calcData) return;
+    calcRenderCredit();
+    calcRenderGap();
+  }
+
+  function calcInit() {
+    const box = $("#viewCalc");
+    if (!box) return;
+    calcData = calcLoad();
+    calcApplyForm();
+    calcSetTab(calcData.tab || "credit");
+    calcRender();
+
+    box.addEventListener("input", (e) => {
+      const key = CALC_INPUT_KEYS[e.target.id];
+      if (!key) return;
+      const raw = e.target.value;
+      calcData[key] = raw === "" ? 0 : Math.max(0, Number(raw) || 0);
+      calcSave();
+      calcRender();
+    });
+    box.addEventListener("click", (e) => {
+      const tabBtn = e.target.closest("[data-calctab]");
+      if (tabBtn) { calcSetTab(tabBtn.dataset.calctab); calcSave(); return; }
+      const typeBtn = e.target.closest("[data-incometype]");
+      if (typeBtn) { calcData.incomeType = typeBtn.dataset.incometype; calcApplyIncomeType(); calcSave(); calcRender(); return; }
+      const modeBtn = e.target.closest("[data-gapmode]");
+      if (modeBtn) { calcData.gapMode = modeBtn.dataset.gapmode; calcApplyGapMode(); calcSave(); calcRender(); return; }
+      const presetBtn = e.target.closest("[data-credit-preset]");
+      if (presetBtn) {
+        const p = presetBtn.dataset.creditPreset;
+        if (p === "600") { calcData.pension = 600; calcData.irp = 0; calcData.isa = 0; }
+        else if (p === "900") { calcData.pension = 600; calcData.irp = 300; calcData.isa = 0; }
+        else if (p === "1200") { calcData.pension = 600; calcData.irp = 300; calcData.isa = 3000; }
+        calcApplyForm(); calcSave(); calcRender();
+      }
+    });
+  }
+
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", metaads: "#viewMetaAds", books: "#viewBooks", creations: "#viewCreations" };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", metaads: "#viewMetaAds", books: "#viewBooks", creations: "#viewCreations" };
   const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
 
   async function loadSub(name, url) {
@@ -4068,6 +4415,7 @@
     else if (name === "creations") renderCreations();
     else if (name === "insurance") renderInsurance();
     else if (name === "books") renderBooks();
+    else if (name === "calc") calcRender();
   }
 
   async function ensureSub(name) {
@@ -4338,6 +4686,7 @@
     try { saved = localStorage.getItem(THEME_KEY) || "light"; } catch (e) { /* ignore */ }
     applyTheme(saved);
     wire();
+    calcInit();
 
     renderHello();
 
