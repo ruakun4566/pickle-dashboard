@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=30">
+<link rel="stylesheet" href="css/style.css?v=31">
 </head>
 <body>
 
@@ -93,9 +93,19 @@
       </span>
     </div>
     <div class="topbar-actions">
+      <button class="icon-btn" id="shareManageBtn" type="button" aria-label="공유 관리" title="공유 링크 관리">🔗</button>
       <button class="icon-btn" id="settingsBtn" type="button" aria-label="비밀번호 설정" title="비밀번호 설정">🔒</button>
       <button class="icon-btn" id="themeBtn" type="button" aria-label="다크 모드로 전환" title="다크 모드"><span id="themeIcon">🌙</span></button>
     </div>
+  </header>
+
+  <!-- ── 공유 모드 헤더 (?share=<view> 로 열었을 때만 표시) ── -->
+  <header class="share-head" id="shareHead" hidden>
+    <div class="share-head-left">
+      <span class="share-head-ico" id="shareHeadIco" aria-hidden="true">🔗</span>
+      <h1 class="share-head-title" id="shareHeadTitle">공유 페이지</h1>
+    </div>
+    <p class="share-badge">든든한금융파트너스 · 전경일</p>
   </header>
 
   <main class="shell">
@@ -116,6 +126,12 @@
       <button type="button" class="viewswitch-btn" data-view="books">📚 <span class="vl">독서·책장</span><span class="vs">독서</span></button>
       <button type="button" class="viewswitch-btn" data-view="creations">🎨 <span class="vl">제작물</span><span class="vs">제작물</span></button>
     </nav>
+
+    <!-- 공유 가능 탭에서만 보이는 공유 버튼 바 (로그인 상태) -->
+    <div class="share-bar" id="shareBar" hidden>
+      <span class="share-bar-text">이 페이지는 외부에 공유할 수 있어요. 링크를 받은 사람은 비밀번호 없이 이 페이지만 열립니다.</span>
+      <button class="btn-soft share-bar-btn" id="sharePageBtn" type="button">🔗 이 페이지 공유</button>
+    </div>
 
     <div class="view" id="viewToday">
 
@@ -1049,6 +1065,9 @@
       <p class="footnote" id="monNote"></p>
     </section>
 
+    <!-- 공유 모드 풋터 (?share=<view> 로 열었을 때만 표시) -->
+    <footer class="share-foot" id="shareFoot" hidden>※ 본 화면은 안내용 공유 페이지입니다.</footer>
+
     <footer class="foot">
       <p>피클이 매일 아침 브리핑 때 자동으로 갱신해요.<br><span id="footStamp"></span></p>
       <p class="foot-note">✓ 지운 항목은 이 브라우저(이 기기)에 저장되고, 각 목록 맨 아래 [삭제한 항목]에서 복원할 수 있어요.</p>
@@ -1246,8 +1265,37 @@
   </div>
 </div>
 
+<!-- ── 🔗 공유 링크 모달 ────────────────────────────────── -->
+<div class="modal" id="shareModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-head">
+      <h3 id="shareModalTitle">🔗 공유 링크</h3>
+      <button class="icon-btn" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+
+    <div class="share-current" id="shareCurrent">
+      <p class="share-current-title" id="shareCurrentTitle"></p>
+      <div class="share-url-row">
+        <input class="share-url" id="shareUrlInput" type="text" readonly aria-label="이 페이지 공유 링크">
+        <button class="btn-primary share-copy" id="shareCopyBtn" type="button">링크 복사</button>
+      </div>
+      <a class="share-preview" id="sharePreviewLink" href="#" target="_blank" rel="noopener noreferrer">↗ 새 창으로 미리보기</a>
+      <p class="share-note">※ 이 링크는 비밀번호 없이 해당 페이지 1개만 보여줍니다. 다른 대시보드 탭은 1112 잠금이 유지됩니다.</p>
+      <textarea class="share-copy-fallback" id="shareCopyFallback" rows="2" readonly hidden aria-label="복사용 공유 링크"></textarea>
+      <p class="share-copy-hint" id="shareCopyHint" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="share-all">
+      <p class="share-all-title">공유 가능한 페이지 전체</p>
+      <ul class="share-list" id="shareList"></ul>
+      <p class="share-all-note">허용된 페이지만 비밀번호 없이 열립니다. 그 외 탭은 1112 잠금이 유지돼요.</p>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=38"></script>
+<script src="js/app.js?v=39"></script>
 </body>
 </html>

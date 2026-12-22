@@ -31,6 +31,25 @@
   };
   const PASSWORD_TEXT = "1112";
 
+  /* ── 외부 공유(화이트리스트) ─────────────────────────
+     ?share=<view> 로 열면 비밀번호 없이 해당 탭 1개만 단독 화면으로 연다.
+     허용 목록에 없는 값이거나 파라미터가 없으면 기존 1112 잠금 화면.
+     · calc / monitor : 앱에 내장된 데이터(네트워크 요청 없음)
+     · news / creations : 공개용 자료 JSON만 따로 읽음
+     개인·업무·계정 정보가 있는 나머지 탭은 절대 허용하지 않는다. */
+  const SHARE_PREFIX = "pickle-daily-share-";
+  const SHARE_VIEWS = {
+    calc: { title: "연금·세액공제 계산기", icon: "🧮" },
+    monitor: { title: "모바일 모니터링", icon: "✅" },
+    news: { title: "뉴스 브리핑", icon: "📰" },
+    creations: { title: "제작물", icon: "🎨" },
+  };
+  let shareMode = null; // null | "calc" | "monitor" | "news" | "creations"
+  // 공유 모드에서 저장하는 값은 개인 localStorage 키와 부딪히지 않게 따른 키를 쓴다
+  function shareKey(key) {
+    return shareMode ? SHARE_PREFIX + String(key).replace(/^pickle-daily-/, "") : key;
+  }
+
   const CAT_LABEL = {
     today: "오늘 일정",
     content: "체험단·블로그",
@@ -153,7 +172,7 @@
   const HIDDEN_HINT = "지운 건은 이 브라우저(이 기기)에 저장돼요. [복원]을 누르면 원래 자리로 돌아옵니다.";
 
   function hiddenStore() {
-    const saved = readJSON(localStorage, HIDDEN_KEY);
+    const saved = readJSON(localStorage, shareKey(HIDDEN_KEY));
     return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
   }
   function hiddenList(group) {
@@ -168,7 +187,7 @@
     const arr = Array.isArray(all[group]) ? all[group] : [];
     if (!arr.some((h) => h && h.id === id)) arr.push({ id: id, label: label || id, at: Date.now() });
     all[group] = arr;
-    writeJSON(localStorage, HIDDEN_KEY, all);
+    writeJSON(localStorage, shareKey(HIDDEN_KEY), all);
     if (onChange) onChange();
     toast("목록에서 지웠어요 · 맨 아래 [삭제한 항목]에서 되살릴 수 있어요");
   }
@@ -177,7 +196,7 @@
     const left = hiddenList(group).filter((h) => !h || h.id !== id);
     if (left.length) all[group] = left;
     else delete all[group];
-    writeJSON(localStorage, HIDDEN_KEY, all);
+    writeJSON(localStorage, shareKey(HIDDEN_KEY), all);
     if (onChange) onChange();
     toast("삭제한 항목을 되살렸어요");
   }
@@ -212,7 +231,7 @@
       e.preventDefault();
       const store = hiddenStore();
       groups.forEach((g) => { delete store[g]; });
-      writeJSON(localStorage, HIDDEN_KEY, store);
+      writeJSON(localStorage, shareKey(HIDDEN_KEY), store);
       if (onChange) onChange();
       toast("삭제한 항목을 모두 되살렸어요");
     });
@@ -528,6 +547,7 @@
     document.body.style.overflow = "";
     $("#lockScreen").hidden = true;
     $("#app").hidden = false;
+    updateShareBar();
     if (!state.data) loadData();
     else renderAll();
   }
@@ -4064,7 +4084,7 @@
   let calcData = null;
 
   function calcLoad() {
-    const saved = readJSON(localStorage, CALC_KEY);
+    const saved = readJSON(localStorage, shareKey(CALC_KEY));
     const d = Object.assign({}, CALC_DEFAULTS);
     if (saved && typeof saved === "object") {
       Object.keys(CALC_DEFAULTS).forEach((k) => {
@@ -4074,7 +4094,7 @@
     return d;
   }
   function calcSave() {
-    if (calcData) writeJSON(localStorage, CALC_KEY, calcData);
+    if (calcData) writeJSON(localStorage, shareKey(CALC_KEY), calcData);
   }
   function fmtManwon(v, dec) {
     if (!isFinite(v)) return "—";
@@ -4645,11 +4665,11 @@
     return String(s == null ? "" : s).toLowerCase().replace(/\s+/g, " ").trim();
   }
   function monLoadChecked() {
-    const saved = readJSON(localStorage, MONITOR_KEY);
+    const saved = readJSON(localStorage, shareKey(MONITOR_KEY));
     return saved && typeof saved === "object" && saved.checked && typeof saved.checked === "object" ? saved.checked : {};
   }
   function monSaveChecked() {
-    writeJSON(localStorage, MONITOR_KEY, { checked: monState.checked });
+    writeJSON(localStorage, shareKey(MONITOR_KEY), { checked: monState.checked });
   }
   function monAllQuestions() {
     const out = [];
@@ -5025,6 +5045,7 @@
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (v !== "today") ensureSub(v);
+    updateShareBar();
   }
 
   let subResizeTimer = null;
@@ -5055,6 +5076,17 @@
 
     $("#settingsBtn").addEventListener("click", openSettings);
     $("#themeBtn").addEventListener("click", toggleTheme);
+
+    /* 🔗 공유 링크 */
+    const shareManageBtn = $("#shareManageBtn");
+    if (shareManageBtn) {
+      shareManageBtn.addEventListener("click", () => {
+        openShareModal(isShareableView(state.view) ? state.view : null);
+      });
+    }
+    const sharePageBtn = $("#sharePageBtn");
+    if (sharePageBtn) sharePageBtn.addEventListener("click", () => openShareModal(state.view));
+    bindShareCopy();
 
     $("#settingsSeg").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-panel]");
@@ -5267,8 +5299,173 @@
     });
   }
 
+  /* ── 🔗 외부 공유 ──────────────────────────────────
+     · 공유 가능 탭 상단의 [이 페이지 공유] · 상단 🔗 버튼(공유 관리)에서 연다.
+     · ?share=<view> 링크는 비밀번호 없이 그 탭 1개만 단독으로 보여 준다. */
+  function isShareableView(view) {
+    return typeof view === "string" && Object.prototype.hasOwnProperty.call(SHARE_VIEWS, view);
+  }
+  function shareUrl(view) {
+    const base = location.origin + location.pathname;
+    return base + "?share=" + encodeURIComponent(view);
+  }
+  function updateShareBar() {
+    const bar = $("#shareBar");
+    if (!bar) return;
+    bar.hidden = !(!shareMode && isShareableView(state.view));
+  }
+  function fallbackShareCopy(text) {
+    const ta = $("#shareCopyFallback");
+    let ok = false;
+    if (ta) {
+      ta.value = text;
+      ta.hidden = false;
+      try { ta.focus(); ta.select(); } catch (e) { /* ignore */ }
+      try { ok = document.execCommand && document.execCommand("copy"); } catch (e) { ok = false; }
+    }
+    if (!ok) {
+      const input = $("#shareUrlInput");
+      if (input) { try { input.focus(); input.select(); } catch (e) { /* ignore */ } }
+    }
+    return ok;
+  }
+  function copyShareText(text, onDone) {
+    const done = (ok) => { if (onDone) onDone(ok); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => done(true), () => done(fallbackShareCopy(text)));
+        return;
+      }
+    } catch (e) { /* fall through */ }
+    done(fallbackShareCopy(text));
+  }
+  function renderShareList() {
+    const ul = $("#shareList");
+    if (!ul) return;
+    ul.innerHTML = "";
+    Object.keys(SHARE_VIEWS).forEach((v) => {
+      const meta = SHARE_VIEWS[v];
+      const li = el("li", "share-item");
+      li.appendChild(el("span", "share-item-ico", meta.icon));
+      const body = el("span", "share-item-body");
+      body.appendChild(el("b", "share-item-title", meta.title));
+      body.appendChild(el("span", "share-item-url", shareUrl(v)));
+      li.appendChild(body);
+      const copy = el("button", "btn-soft share-item-btn", "복사");
+      copy.type = "button";
+      copy.setAttribute("aria-label", meta.title + " 공유 링크 복사");
+      copy.addEventListener("click", () => {
+        copyShareText(shareUrl(v), (ok) => {
+          copy.textContent = ok ? "복사됨 ✓" : "직접 복사";
+          const hint = $("#shareCopyHint");
+          if (hint) {
+            hint.textContent = ok
+              ? meta.title + " 링크를 복사했어요."
+              : "자동 복사가 안 되면 선택된 주소를 길게 눌러 복사하세요.";
+          }
+          if (ok) toast(meta.title + " 링크를 복사했어요");
+          setTimeout(() => { copy.textContent = "복사"; }, 1800);
+        });
+      });
+      li.appendChild(copy);
+      ul.appendChild(li);
+    });
+  }
+  function openShareModal(view) {
+    const cur = isShareableView(view) ? view : null;
+    const box = $("#shareCurrent");
+    const hint = $("#shareCopyHint");
+    const fb = $("#shareCopyFallback");
+    if (hint) hint.textContent = "";
+    if (fb) { fb.hidden = true; fb.value = ""; }
+    if (box) {
+      box.hidden = !cur;
+      if (cur) {
+        const meta = SHARE_VIEWS[cur];
+        $("#shareCurrentTitle").textContent = meta.icon + " " + meta.title + " 공유 링크";
+        $("#shareUrlInput").value = shareUrl(cur);
+        $("#sharePreviewLink").href = shareUrl(cur);
+      }
+    }
+    renderShareList();
+    openModal("#shareModal");
+  }
+  function bindShareCopy() {
+    const btn = $("#shareCopyBtn");
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      const input = $("#shareUrlInput");
+      const url = input ? input.value : "";
+      if (!url) return;
+      copyShareText(url, (ok) => {
+        const hint = $("#shareCopyHint");
+        if (hint) {
+          hint.textContent = ok
+            ? "링크를 복사했어요 ✓"
+            : "자동 복사가 안 되면 위 주소를 길게 눌러 복사하세요";
+        }
+        toast(ok ? "공유 링크를 복사했어요" : "주소를 선택했어요 · 길게 눌러 복사하세요");
+      });
+    });
+  }
+
+  /* ── 공유 모드 부팅 (?share=<view>, 화이트리스트만) ─── */
+  function wireShareUi() {
+    $$("[data-close]").forEach((n) => n.addEventListener("click", closeAllModals));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const openM = $$(".modal").find((m) => !m.hidden);
+        if (openM) closeAllModals();
+      }
+    });
+  }
+
+  function bootShare(view) {
+    shareMode = view;
+    const meta = SHARE_VIEWS[view];
+    document.body.classList.add("is-share-mode");
+    document.body.dataset.shareView = view;
+    state.unlocked = true;
+    document.body.style.overflow = "";
+
+    // 잠금 화면은 띄우지 않고 앱 껍데기(상단 탭·설정·풋터)는 CSS 로 숨긴다
+    const lock = $("#lockScreen");
+    if (lock) { lock.hidden = true; lock.classList.remove("is-visible"); }
+    const app = $("#app");
+    if (app) app.hidden = false;
+
+    // 공유 헤더·풋터
+    const head = $("#shareHead");
+    if (head) {
+      const ico = $("#shareHeadIco");
+      if (ico) ico.textContent = meta.icon;
+      const title = $("#shareHeadTitle");
+      if (title) title.textContent = meta.title;
+      head.hidden = false;
+    }
+    const foot = $("#shareFoot");
+    if (foot) foot.hidden = false;
+    document.title = meta.icon + " " + meta.title + " · 든든한금융파트너스";
+
+    applyTheme("light");
+    wireShareUi();
+
+    // 해당 탭 1개만 표시한다 — 다른 탭·개인 데이터 JSON(dashboard/sns/gifti/points/seo/trials/meta-ads/insurance/books)은 건드리지 않는다
+    setView(view);
+    if (view === "calc") calcInit();
+    else if (view === "monitor") monInit();
+  }
+
   /* ── 시작 ─────────────────────────────────────────── */
   function boot() {
+    const params = new URLSearchParams(location.search);
+    const hasShare = params.has("share");
+    const shareParam = hasShare ? params.get("share") : null;
+    if (hasShare && isShareableView(shareParam)) {
+      bootShare(shareParam);
+      return;
+    }
+
     let saved = "light";
     try { saved = localStorage.getItem(THEME_KEY) || "light"; } catch (e) { /* ignore */ }
     applyTheme(saved);
@@ -5279,6 +5476,11 @@
     renderHello();
 
     clearLegacyKeys();
+    if (hasShare) {
+      // 허용되지 않은 ?share=... 값 — 파라미터를 무시하고 무조건 1112 잠금 화면
+      showLock();
+      return;
+    }
     if (isUnlocked()) openApp();
     else showLock();
   }

@@ -245,6 +245,25 @@ python3 scripts/add_creation.py --json /tmp/creations.json --push
 - 세션 키를 v2로 올렸기 때문에(`pickle-daily-session-v2`·`pickle-daily-keep-v2`) 예전 자동 로그인은 한 번 무효화됩니다.
 - 검색엔진 색인 차단: `<meta name="robots" content="noindex, nofollow">`
 
+## 🔗 외부 공유 링크 (특정 페이지 단독 공개)
+
+대시보드 전체는 `1112` 잠금이 유지되지만, **허용된 탭 1개만** 비밀번호 없이 단독으로 보여 주는 공유 링크를 만들 수 있습니다.
+형식: `https://ruakun4566.github.io/pickle-dashboard/?share=<view>`
+
+| view | 페이지 | 공유 URL |
+| --- | --- | --- |
+| `calc` | 🧮 연금·세액공제 계산기 | https://ruakun4566.github.io/pickle-dashboard/?share=calc |
+| `monitor` | ✅ 모바일 모니터링 (완전판매 모니터링 가이드) | https://ruakun4566.github.io/pickle-dashboard/?share=monitor |
+| `news` | 📰 뉴스 브리핑 | https://ruakun4566.github.io/pickle-dashboard/?share=news |
+| `creations` | 🎨 제작물 | https://ruakun4566.github.io/pickle-dashboard/?share=creations |
+
+- **허용 목록(화이트리스트)**: `js/app.js`의 `SHARE_VIEWS` — `calc`·`monitor`는 앱에 내장된 데이터만 쓰고(네트워크 요청 없음), `news`·`creations`는 공개용 자료 JSON(`data/news.json`·`data/creations.json`)만 읽습니다. 개인·업무·계정 정보가 있는 나머지 탭(`today`·`sns`·`seo`·`trials`·`gifti`·`points`·`insurance`·`metaads`·`books`)은 절대 공유 목록에 넣지 않습니다.
+- **공유 모드(`?share=<view>`)**: 비밀번호 잠금을 건너뛰고 그 탭 1개만 표시합니다. 상단 탭 내비·설정(🔒)·기본 풋터·다른 `#view*` 섹션은 숨김·비활성. 대신 공유 헤더(`든든한금융파트너스 · 전경일` 배지)와 풋터(`※ 본 화면은 안내용 공유 페이지입니다.`)가 표시됩니다. 개인 데이터 JSON(`dashboard.json` 등)은 fetch하지 않습니다.
+- **차단**: `?share=` 값이 없거나 허용 목록에 없으면(예: `?share=insurance`·`?share=today`) 파라미터를 무시하고 **무조건 `1112` 잠금 화면**이 뜹니다(이미 로그인된 브라우저라도 잠금). URL에서 `?share=`를 지우고 열어도 잠금 화면입니다.
+- **공유 UI(로그인 상태)**: 공유 가능 탭 상단의 `🔗 이 페이지 공유` 바, 우상단 `🔗`(공유 관리) 버튼 → 공유 링크 모달(현재 페이지 링크 · [링크 복사](`navigator.clipboard` 실패 시 선택 가능한 textarea 폴백) · [새 창으로 미리보기] · 전체 공유 가능 링크 목록).
+- **저장소 분리**: 공유 모드에서 계산기 입력값·모니터링 체크는 `pickle-daily-share-pension-calc-v1`·`pickle-daily-share-monitoring-v1` 등 `pickle-daily-share-` 접두어 키에 저장돼 개인 키(`pickle-daily-pension-calc-v1`·`pickle-daily-monitoring-v1`)와 섞이지 않습니다.
+- 새 탭을 공유 목록에 추가하려면 `js/app.js`의 `SHARE_VIEWS`에 항목을 더하고, 그 탭에 개인정보·내부 업무 정보가 정말 없는지 내용을 확인하세요.
+
 ## 직접 고치고 올리기
 
 ```bash
