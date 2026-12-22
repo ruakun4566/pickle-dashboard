@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=29">
+<link rel="stylesheet" href="css/style.css?v=30">
 </head>
 <body>
 
@@ -111,6 +111,7 @@
       <button type="button" class="viewswitch-btn" data-view="points">✈️ <span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
       <button type="button" class="viewswitch-btn" data-view="insurance">🛡️ <span class="vl">내 보험</span><span class="vs">보험</span></button>
       <button type="button" class="viewswitch-btn" data-view="calc">🧮 <span class="vl">연금·세액공제</span><span class="vs">연금계산</span></button>
+      <button type="button" class="viewswitch-btn" data-view="monitor">✅ <span class="vl">모니터링</span><span class="vs">모니터링</span></button>
       <button type="button" class="viewswitch-btn" data-view="metaads">📣 <span class="vl">메타 광고</span><span class="vs">메타광고</span></button>
       <button type="button" class="viewswitch-btn" data-view="books">📚 <span class="vl">독서·책장</span><span class="vs">독서</span></button>
       <button type="button" class="viewswitch-btn" data-view="creations">🎨 <span class="vl">제작물</span><span class="vs">제작물</span></button>
@@ -975,6 +976,79 @@
 
     </section>
 
+    <!-- ── ✅ 모바일 모니터링 (완전판매 모니터링 사전 안내 가이드) ── -->
+    <section class="view" id="viewMonitor" hidden aria-labelledby="monitorTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">KB손해보험 완전판매 모니터링 · 사전 안내용</p>
+        <h2 id="monitorTitle">✅ 모바일 모니터링</h2>
+        <p class="hero-sub">고객이 보험사 모니터링 전화를 받기 전에, 어떤 문항이 오고 어떻게 답해야 하는지 10초 만에 훑어보는 실전 가이드예요.</p>
+        <p class="mon-compliance">※ 고객이 실제 설명을 들으신 내용과 가입 상품 조건에 맞게 정확히 답변할 수 있도록 돕는 사전 안내용입니다. 불완전판매 항목 선택 시 보완 후 재모니터링이 진행됩니다.</p>
+        <div class="mon-copy-row">
+          <button type="button" class="btn-primary mon-copy-btn" id="monCopyBtn">📋 고객 안내 멘트 복사</button>
+          <span class="mon-copy-state" id="monCopyState" role="status" aria-live="polite"></span>
+        </div>
+        <textarea class="mon-copy-fallback" id="monCopyFallback" rows="8" readonly hidden aria-label="복사용 고객 안내 멘트"></textarea>
+      </div>
+
+      <!-- 검색 · 필터 -->
+      <div class="block mon-tools">
+        <label class="mon-search">
+          <span class="mon-search-ico" aria-hidden="true">🔎</span>
+          <input id="monSearch" type="search" inputmode="search" autocomplete="off" placeholder="검색: 원금 · 실손 · 중복 · 성형 · 갱신 · 서류 · 알릴의무">
+        </label>
+        <div class="mon-filters" id="monFilters" role="group" aria-label="문항 필터">
+          <button type="button" class="mon-filter is-active" data-monfilter="all" aria-pressed="true">전체 <b id="monCountAll">0</b></button>
+          <button type="button" class="mon-filter" data-monfilter="hot" aria-pressed="false">🔥 많이 틀리는 항목만 <b id="monCountHot">0</b></button>
+          <button type="button" class="mon-filter" data-monfilter="silson" aria-pressed="false">실손 <b id="monCountSilson">0</b></button>
+          <button type="button" class="mon-filter" data-monfilter="basic" aria-pressed="false">기본·서명·서류 <b id="monCountBasic">0</b></button>
+        </div>
+        <p class="mon-result-note" id="monResultNote" aria-live="polite"></p>
+      </div>
+
+      <!-- 🔥 많이 틀리는 핵심 항목 TOP 7 -->
+      <div class="block mon-top-block">
+        <div class="block-head">
+          <h2>🔥 많이 틀리는 핵심 항목 TOP 7</h2>
+          <span class="block-sub">모니터링 전 이 7개만 먼저 확인</span>
+        </div>
+        <div class="mon-top-list" id="monTopList"></div>
+      </div>
+
+      <!-- 섹션별 전체 문항 가이드 -->
+      <div class="block">
+        <div class="block-head">
+          <h2>📋 섹션별 전체 문항 가이드</h2>
+          <span class="block-sub" id="monGuideSub"></span>
+        </div>
+        <div class="mon-guide" id="monGuide"></div>
+      </div>
+
+      <!-- 품질보증 · 참고 TIP -->
+      <div class="block">
+        <div class="block-head">
+          <h2>🛡 품질보증 · 참고 TIP</h2>
+        </div>
+        <div class="mon-tips" id="monTips"></div>
+      </div>
+
+      <!-- 자가 점검 체크박스 -->
+      <div class="block">
+        <div class="block-head">
+          <h2>☑ 상담 전 자가 점검</h2>
+          <span class="block-sub" id="monCheckSub"></span>
+        </div>
+        <div class="mon-check-card">
+          <ul class="mon-check-list" id="monCheckList"></ul>
+          <div class="mon-check-foot">
+            <button type="button" class="btn-soft mon-check-reset" id="monCheckReset">↺ 체크 초기화</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="footnote" id="monNote"></p>
+    </section>
+
     <footer class="foot">
       <p>피클이 매일 아침 브리핑 때 자동으로 갱신해요.<br><span id="footStamp"></span></p>
       <p class="foot-note">✓ 지운 항목은 이 브라우저(이 기기)에 저장되고, 각 목록 맨 아래 [삭제한 항목]에서 복원할 수 있어요.</p>
@@ -1174,6 +1248,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=37"></script>
+<script src="js/app.js?v=38"></script>
 </body>
 </html>

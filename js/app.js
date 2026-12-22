@@ -4382,8 +4382,595 @@
     });
   }
 
+  /* =========================================================
+     ✅ 모바일 모니터링 (완전판매 모니터링 사전 안내 가이드)
+     · 상담 전 고객과 함께 훑어보는 카드형 가이드
+     · 보험사가 늘어나면 MONITOR_SOURCES 배열에 company 필드와 함께
+       항목을 추가하면 된다 (화면은 첫 번째 보험사 데이터를 렌더링).
+     · 고객 실명·대리점명 등 개인정보는 적지 않는다(익명 처리).
+     ========================================================= */
+  const MONITOR_KEY = "pickle-daily-monitoring-v1";
+
+  const MONITOR_SOURCES = [
+    {
+      company: "KB손해보험",
+      title: "KB손해보험 완전판매 모니터링",
+      updated: "2026-12-22",
+      notice:
+        "고객님의 계약관리 담당자는 ○○대리점입니다. 완전판매 모니터링은 고객님께 상품의 중요 사항이 정확하게 설명되었는지를 회사가 확인하는 제도입니다. 답변하신 내용은 향후 민원 발생 시 중요한 근거자료로 활용되오니 정확한 답변 부탁드립니다.",
+      top: [
+        { q: "중도해지 원금보장?", a: "중도해지시, 원금보장 안됨", note: "일부 상품 해지환급금 발생" },
+        { q: "만기 원금보장?", a: "만기시 환급금 없음", note: "순수보장형 기준, 상품별 상이" },
+        { q: "기존 / 6개월 내 소멸 계약 & 비교설명", a: "기존 계약 유무 + 비교설명 들었음", note: "세트 문항 주의!" },
+        { q: "실손 자기부담률 (4세대)", a: "급여 20% / 중증비급여 30%", note: "세대별·상품별 확인" },
+        { q: "갱신형 보험료 변동", a: "인상 또는 인하 될 수 있음", note: "'동일' 오답 주의!" },
+        { q: "성형·비만·임신·한방 비급여", a: "보장받을 수 없음", note: "" },
+        { q: "실손 중복가입 보상", a: "중복 불가, 실제 손해액 한도 비례보상", note: "" },
+      ],
+      sections: [
+        {
+          key: "basic",
+          title: "① 기본문항",
+          sub: "안내 확인 + 3문항",
+          confirm: {
+            title: "안내문구 확인",
+            prompt: "완전판매 모니터링 안내문 확인 — 계약관리 담당자 ○○대리점",
+            answer: "확인함",
+            tip: "안내문 아래 [확인]을 눌러야 다음 문항으로 넘어가요.",
+          },
+          questions: [
+            {
+              id: "b1",
+              no: 1,
+              title: "우편물 수령지 확인",
+              prompt: "고객님의 우편물 수령지는 오류 없이 맞는지 확인하셨습니까?",
+              ok: ["예"],
+              neutral: ["아니오"],
+              tip: "주소가 바뀌었거나 틀렸으면 '아니오'를 고른 뒤 새 주소를 입력해요. 주소 변경 건은 재모니터링 대상에서 제외돼요.",
+            },
+            {
+              id: "b2",
+              no: 2,
+              title: "설계사·대리점 등록증 제시 확인",
+              prompt: "모집질서 문란행위를 확인할 수 있는 설계사·대리점 등록증을 고객님께 제시하도록 되어 있는데, 확인하셨나요?",
+              ok: ["예"],
+              neutral: ["아니오"],
+              tip: "설계사·대리점 등록증을 직접 봤는지 확인해요.",
+            },
+            {
+              id: "b3",
+              no: 3,
+              title: "보험사 명칭·업무내용·금지행위 등 고지의무 설명",
+              prompt: "모집인은 보험회사의 명칭, 업무내용, 금지행위 등 고지하여야 할 의무를 알고 있으며, 해당 내용을 설명 들으셨나요?",
+              ok: ["예"],
+              neutral: ["아니오"],
+              tip: "보험회사 명칭·업무내용·금지행위 등 고지의무를 설명 들었는지 확인해요.",
+            },
+          ],
+        },
+        {
+          key: "sign",
+          title: "② 자필서명",
+          sub: "1문항",
+          questions: [
+            {
+              id: "s1",
+              no: 1,
+              title: "계약자·피보험자 직접 서명",
+              prompt: "청약서와 상품설명서에 계약자 ○○○, 피보험자 ○○○(법정대리인)께서 직접 서명하셨나요?",
+              ok: ["예, 직접 서명하였습니다."],
+              wrong: ["아니오, 직접 서명하지 않았습니다."],
+              tip: "계약자·피보험자(법정대리인) 본인이 직접 서명해야 해요. 대리 서명·누락은 품질보증해지 사유예요.",
+            },
+          ],
+        },
+        {
+          key: "product",
+          title: "③ 상품설명",
+          sub: "12문항 · 오답 주의",
+          questions: [
+            {
+              id: "p1",
+              no: 1,
+              title: "금융소비자보호법 중요사항 설명",
+              prompt: "설계사는 금융상품에 관한 중요사항을 설명하여야 하며, 관련 설명서를 제공하고 소비자가 설명 내용을 이해하였는지 확인하여야 합니다. 약관의 중요한 내용을 충분히 설명 들으셨나요?",
+              ok: ["예, 설명 들었습니다."],
+              wrong: ["아니오, 설명 듣지 못했습니다."],
+              tip: "금소법상 설명의무 — 중요사항을 충분히 설명 들었음을 확인해요.",
+            },
+            {
+              id: "p2",
+              no: 2,
+              hot: true,
+              title: "중도해지 시 원금보장 여부",
+              prompt: "중도해지 시 원금보장이 된다고 들으셨나요? 아니면 보증금·계약체결비용·관리비용·위험보험료·해지환급금 등을 안내받아 설명 들으셨나요?",
+              ok: ["중도해지시, 원금보장 안된다고 설명들었습니다."],
+              okNote: "일부 상품은 해지환급금이 발생하지만 '원금보장'이 아니에요.",
+              wrong: ["원금보장이 된다고 설명 들었습니다.", "설명 듣지 못했습니다."],
+              tip: "중도해지하면 원금이 보장되지 않아요. 해지환급금은 상품별 약관을 확인하세요.",
+            },
+            {
+              id: "p3",
+              no: 3,
+              hot: true,
+              title: "만기 시 원금보장 여부",
+              prompt: "만기 시 내신 원금이 보장된다고 들으셨나요? 아니면 돌려받는 환급금이 없다고 들으셨나요?",
+              ok: ["만기시 환급금 없음"],
+              okNote: "순수보장형 기준 · 상품별 확인",
+              wrong: ["원금보장이 된다고 설명 들었습니다.", "설명 듣지 못했습니다."],
+              tip: "순수보장형은 만기 환급금이 없어요. 환급금이 있는 상품이면 약관의 환급금을 확인하세요.",
+            },
+            {
+              id: "p4",
+              no: 4,
+              hot: true,
+              title: "기존 유지중·6개월 내 소멸 계약 유무",
+              prompt: "이번 신규계약을 가입할 때 기존에 유지 중이거나 6개월 이내에 소멸된 보험계약이 있으십니까?",
+              ok: ["예"],
+              neutral: ["아니오"],
+              okNote: "해당 시 '예' · 없으면 '아니오' — 바로 다음 비교설명 문항(p5)과 연동",
+              setWith: "p5",
+              tip: "세트 문항! 기존 계약이 있으면 '예'를 고르고, 이어지는 비교설명 문항(p5)도 '예, 설명 들었습니다.'로 답해야 해요.",
+            },
+            {
+              id: "p5",
+              no: 5,
+              title: "기존계약·신규계약 비교 설명",
+              prompt: "기존계약과 이번 신규계약의 중요사항에 대해 비교 설명을 들으셨나요?",
+              ok: ["예, 설명 들었습니다."],
+              wrong: ["아니오, 설명 듣지 못했습니다."],
+              setWith: "p4",
+              tip: "p4에서 '예'라면 비교설명도 들었는지 반드시 확인해요 — p4와 세트 문항이에요.",
+            },
+            {
+              id: "p6",
+              no: 6,
+              title: "계약 전 알릴의무 직접 작성",
+              prompt: "고객님의 과거병력이나 건강상태 등 보험회사에 알려야 하는 계약 전 알릴의무 사항을 고객님께서 직접 작성하셨습니까?",
+              ok: ["예"],
+              neutral: ["아니오"],
+              tip: "설계사가 대신 적은 게 아니라 고객 본인이 직접 작성·확인했는지 봐요.",
+            },
+            {
+              id: "p7",
+              no: 7,
+              title: "설계사에게만 알리고 미기재 시 불이익 안내",
+              prompt: "계약 전 알릴의무 사항을 설계사 등에게만 알리고 청약서에는 기재하지 않거나, 청약서에 사실과 다르게 기재한 경우 보험계약이 해지되거나 보험금 지급이 제한될 수 있다는 내용을 충분히 확인하고 작성하셨나요?",
+              ok: ["예"],
+              neutral: ["아니오"],
+              tip: "설계사에게만 말하고 청약서에 빠뜨리면 해지·보험금 지급 제한 사유가 될 수 있어요.",
+            },
+            {
+              id: "p8",
+              no: 8,
+              title: "보험금 청구권 소멸시효 3년",
+              prompt: "보험금 청구권 소멸시효는 3년으로, 그 기간을 경과하면 청구권이 제한된다는 설명을 들으셨나요?",
+              ok: ["예"],
+              neutral: ["아니오"],
+              tip: "보험금 청구권 소멸시효는 3년이에요.",
+            },
+            {
+              id: "p9",
+              no: 9,
+              hot: true,
+              tags: ["silson"],
+              title: "실손 자기부담률 (급여·중증비급여)",
+              prompt: "가입하신 실손의료비는 급여와 중증비급여의 자기부담률이 다르며, 각각 몇 %인지 알고 계십니까?",
+              ok: ["급여 20% 중증비급여 30%"],
+              okNote: "4세대 실손 기준, 타 세대는 별도 확인",
+              wrong: ["급여 10% 중증비급여 20%", "급여 10%", "아예 모름"],
+              tip: "4세대 실손은 급여 20%, 중증비급여 30%예요. 1~3세대는 자기부담률이 다르니 가입 상품 기준으로 확인하세요.",
+            },
+            {
+              id: "p10",
+              no: 10,
+              hot: true,
+              tags: ["silson"],
+              title: "갱신형 특약 보험료 변동",
+              prompt: "갱신형 특약(최초심사형·회복형/재심사형, 3년 후 갱신형 등)의 보험료는 갱신 시점에 변경될 수 있다고 설명 들으셨나요?",
+              ok: ["인상 또는 인하 될 수 있다고 설명 들었습니다."],
+              wrong: ["동일하다고 설명 들었습니다.", "설명 듣지 못했습니다."],
+              tip: "'보험료 동일'은 오답! 갱신 시점에 인상 또는 인하될 수 있어요.",
+            },
+            {
+              id: "p11",
+              no: 11,
+              hot: true,
+              tags: ["silson"],
+              title: "성형·비만·임신·한방 비급여 보장",
+              prompt: "성형수술, 치료목적이 아닌 의료비나 비만·임신 관련 의료비, 한방 비급여 의료비도 보상받을 수 있다고 설명 들으셨나요?",
+              ok: ["보장받을 수 없다고 설명 들었습니다."],
+              wrong: ["보장받을 수 있다고 설명 들었습니다.", "설명 듣지 못했습니다."],
+              tip: "치료목적 외(성형·교정·비만·임신·한방 비급여)는 보장 대상이 아니에요.",
+            },
+            {
+              id: "p12",
+              no: 12,
+              hot: true,
+              tags: ["silson"],
+              title: "실손 중복가입 시 보상",
+              prompt: "실손의료비는 실제 발생한 손해를 보장합니다. 중복 가입 시 보험금을 중복으로 받을 수 있는지, 아니면 실제 손해액을 한도로 비례보상되는지 설명 들으셨나요?",
+              ok: ["중복으로 받을 수 없고, 실제 손해액을 한도로 비례보상된다고 설명 들었습니다."],
+              wrong: ["중복으로 보험금을 받을 수 있다고 설명 들었습니다.", "설명 듣지 못했습니다."],
+              tip: "여러 실손에 가입해도 실제 손해액 한도 내 비례보상 — 중복 보상은 안 돼요.",
+            },
+          ],
+        },
+        {
+          key: "docs",
+          title: "④ 서류전달",
+          sub: "1문항 · 3세부",
+          questions: [
+            {
+              id: "d1",
+              no: 1,
+              title: "상품설명서·약관·계약자보관용 청약서",
+              prompt: "상품설명서와 약관, 계약자보관용 청약서를 모바일 또는 서류로 받으셨나요?",
+              docs: ["상품설명서", "약관", "계약자보관용 청약서"],
+              ok: ["받음"],
+              wrong: ["못 받음"],
+              tip: "세 서류 모두 받았는지 하나씩 확인해요. 모바일 수령도 '받음'이에요.",
+            },
+          ],
+        },
+      ],
+      tips: [
+        { icon: "📮", title: "우편물 수령지 주소", text: "주소가 바뀌었거나 틀렸으면 '아니오'를 선택한 뒤 새 주소를 입력하세요. 주소 변경 건은 재모니터링 대상에서 제외돼요." },
+        { icon: "🔁", title: "불완전판매 항목은 재모니터링", text: "불완전판매에 해당하는 항목을 고르면 보완 절차를 거친 뒤 모니터링 상담원이 다시 안내해요." },
+        { icon: "🛡", title: "품질보증해지 3대 기본원칙", text: "청약서류 미교부, 자필서명 누락, 중요내용 미설명에 해당하면 청약일로부터 3개월 내 청약 취소를 요청할 수 있어요." },
+        { icon: "📄", title: "서류는 모바일 수령도 인정", text: "상품설명서·약관·계약자보관용 청약서를 모바일로 받았어도 '받음'이에요. 세 가지 모두 받았는지 확인하세요." },
+        { icon: "🗣", title: "답변 기준", text: "실제로 설명 들으신 내용과 가입한 상품 조건에 맞게 답변해야 해요. 헷갈리면 추측하지 말고 약관·증권을 확인하세요." },
+      ],
+      checks: [
+        { id: "c1", text: "우편물 수령지 주소가 맞는지 확인했다 (바뀌었으면 새 주소 입력)" },
+        { id: "c2", text: "설계사·대리점 등록증과 고지의무 설명을 확인했다" },
+        { id: "c3", text: "계약자·피보험자(법정대리인)가 직접 서명했다" },
+        { id: "c4", text: "기존 계약(6개월 내 소멸 포함) 유무와 비교설명을 확인했다" },
+        { id: "c5", text: "중도해지 시 원금보장이 안 된다는 점을 확인했다" },
+        { id: "c6", text: "만기 환급금(순수보장형 기준 없음)을 확인했다" },
+        { id: "c7", text: "계약 전 알릴의무를 고객이 직접 작성했다" },
+        { id: "c8", text: "실손 자기부담률(4세대 급여 20%·중증비급여 30%)을 확인했다" },
+        { id: "c9", text: "갱신형 보험료는 인상·인하될 수 있음을 확인했다" },
+        { id: "c10", text: "성형·비만·임신·한방 비급여는 보장되지 않음을 확인했다" },
+        { id: "c11", text: "실손 중복가입은 실제 손해액 한도 비례보상임을 확인했다" },
+        { id: "c12", text: "상품설명서·약관·계약자보관용 청약서를 모두 받았다" },
+      ],
+    },
+  ];
+
+  function monSrc() {
+    return MONITOR_SOURCES[0];
+  }
+  function monNorm(s) {
+    return String(s == null ? "" : s).toLowerCase().replace(/\s+/g, " ").trim();
+  }
+  function monLoadChecked() {
+    const saved = readJSON(localStorage, MONITOR_KEY);
+    return saved && typeof saved === "object" && saved.checked && typeof saved.checked === "object" ? saved.checked : {};
+  }
+  function monSaveChecked() {
+    writeJSON(localStorage, MONITOR_KEY, { checked: monState.checked });
+  }
+  function monAllQuestions() {
+    const out = [];
+    monSrc().sections.forEach((sec) => sec.questions.forEach((q) => out.push({ sec: sec, q: q })));
+    return out;
+  }
+  function monCounts() {
+    const all = monAllQuestions();
+    return {
+      all: all.length,
+      hot: all.filter((x) => x.q.hot).length,
+      silson: all.filter((x) => x.q.tags && x.q.tags.indexOf("silson") !== -1).length,
+      basic: all.filter((x) => ["basic", "sign", "docs"].indexOf(x.sec.key) !== -1).length,
+    };
+  }
+
+  const MON_FILTER_LABEL = { all: "전체", hot: "🔥 많이 틀리는 항목만", silson: "실손", basic: "기본·서명·서류" };
+
+  function monConfirmMatches(sec, query) {
+    if (!sec.confirm) return false;
+    if (!query) return true;
+    const c = sec.confirm;
+    return monNorm([c.title, c.prompt, c.answer].join(" ")).indexOf(query) !== -1;
+  }
+  function monQuestionMatches(sec, q, filter, query) {
+    if (filter === "hot" && !q.hot) return false;
+    if (filter === "silson" && !(q.tags && q.tags.indexOf("silson") !== -1)) return false;
+    if (filter === "basic" && ["basic", "sign", "docs"].indexOf(sec.key) === -1) return false;
+    if (!query) return true;
+    const hay = monNorm(
+      [sec.title, q.title, q.prompt, q.tip, q.okNote]
+        .concat(q.ok || [], q.neutral || [], q.wrong || [], q.docs || [])
+        .join(" ")
+    );
+    return hay.indexOf(query) !== -1;
+  }
+
+  function monRenderConfirm(sec) {
+    const c = sec.confirm;
+    const row = el("div", "mon-q mon-q--confirm");
+    const top = el("div", "mon-q-top");
+    top.appendChild(el("span", "mon-q-no mon-q-no--confirm", "안내"));
+    top.appendChild(el("span", "mon-q-title", c.title));
+    row.appendChild(top);
+    row.appendChild(el("p", "mon-q-prompt", c.prompt));
+    const ans = el("div", "mon-answers");
+    ans.appendChild(el("span", "mon-pill mon-pill--ok", "✓ " + c.answer));
+    row.appendChild(ans);
+    if (c.tip) row.appendChild(el("p", "mon-q-tip", "💡 " + c.tip));
+    return row;
+  }
+
+  function monRenderQuestion(sec, q) {
+    const card = el("div", "mon-q");
+    card.dataset.monq = q.id;
+    const top = el("div", "mon-q-top");
+    if (q.no != null) top.appendChild(el("span", "mon-q-no", "Q" + q.no));
+    top.appendChild(el("span", "mon-q-title", q.title));
+    if (q.hot) top.appendChild(el("span", "mon-badge mon-badge--hot", "🔥 많이 틀림"));
+    if (q.setWith) top.appendChild(el("span", "mon-badge mon-badge--set", "🔗 세트 문항"));
+    if (q.tags && q.tags.indexOf("silson") !== -1) top.appendChild(el("span", "mon-badge mon-badge--silson", "실손"));
+    card.appendChild(top);
+    if (q.prompt) card.appendChild(el("p", "mon-q-prompt", q.prompt));
+
+    if (q.docs) {
+      const docs = el("div", "mon-docs");
+      q.docs.forEach((name) => {
+        const row = el("div", "mon-doc-row");
+        row.appendChild(el("span", "mon-doc-name", name));
+        const pills = el("div", "mon-doc-pills");
+        (q.ok || []).forEach((t) => pills.appendChild(el("span", "mon-pill mon-pill--ok", "✓ " + t)));
+        (q.wrong || []).forEach((t) => pills.appendChild(el("span", "mon-pill mon-pill--wrong", "✕ " + t)));
+        row.appendChild(pills);
+        docs.appendChild(row);
+      });
+      card.appendChild(docs);
+    } else {
+      const ans = el("div", "mon-answers");
+      (q.ok || []).forEach((t) => ans.appendChild(el("span", "mon-pill mon-pill--ok", "✓ " + t)));
+      (q.neutral || []).forEach((t) => ans.appendChild(el("span", "mon-pill mon-pill--neutral", t)));
+      (q.wrong || []).forEach((t) => ans.appendChild(el("span", "mon-pill mon-pill--wrong", "✕ " + t)));
+      card.appendChild(ans);
+    }
+    if (q.okNote) card.appendChild(el("p", "mon-pill-note", "※ " + q.okNote));
+    if (q.tip) card.appendChild(el("p", "mon-q-tip", "💡 " + q.tip));
+    return card;
+  }
+
+  function monRenderGuide() {
+    const wrap = $("#monGuide");
+    if (!wrap) return;
+    const src = monSrc();
+    const f = monState.filter;
+    const query = monNorm(monState.q);
+    wrap.innerHTML = "";
+    let shown = 0;
+
+    src.sections.forEach((sec) => {
+      const qs = sec.questions.filter((q) => monQuestionMatches(sec, q, f, query));
+      const showConfirm = !!sec.confirm && (f === "all" || f === "basic") && monConfirmMatches(sec, query);
+      if (qs.length === 0 && !showConfirm) return;
+
+      const card = el("article", "mon-sec");
+      const head = el("div", "mon-sec-head");
+      head.appendChild(el("h3", null, sec.title));
+      head.appendChild(el("span", "mon-sec-sub", sec.sub));
+      card.appendChild(head);
+      if (showConfirm) card.appendChild(monRenderConfirm(sec));
+      qs.forEach((q) => {
+        card.appendChild(monRenderQuestion(sec, q));
+        shown++;
+      });
+      wrap.appendChild(card);
+    });
+
+    if (shown === 0) {
+      wrap.appendChild(el("div", "mon-empty", "검색 결과가 없어요. 다른 키워드로 찾아보세요. (예: 원금 · 실손 · 중복 · 성형 · 갱신 · 서류 · 알릴의무)"));
+    }
+
+    const sub = $("#monGuideSub");
+    if (sub) sub.textContent = monCounts().all + "문항 · " + src.company;
+    const note = $("#monResultNote");
+    if (note) {
+      if (f === "all" && !query) note.textContent = "전체 " + monCounts().all + "문항 · 검색어를 입력하면 바로 걸러져요";
+      else {
+        let s = shown + "문항 표시 · " + MON_FILTER_LABEL[f];
+        if (query) s += " · '" + monState.q.trim() + "' 검색";
+        note.textContent = s;
+      }
+    }
+  }
+
+  function monRenderTop() {
+    const box = $("#monTopList");
+    if (!box) return;
+    box.innerHTML = "";
+    monSrc().top.forEach((t, i) => {
+      const card = el("div", "mon-top-card");
+      card.appendChild(el("span", "mon-top-no", String(i + 1)));
+      const body = el("div", "mon-top-body");
+      body.appendChild(el("p", "mon-top-q", t.q));
+      body.appendChild(el("span", "mon-top-a", t.a));
+      if (t.note) body.appendChild(el("p", "mon-top-note", t.note));
+      card.appendChild(body);
+      box.appendChild(card);
+    });
+  }
+
+  function monRenderTips() {
+    const box = $("#monTips");
+    if (!box) return;
+    box.innerHTML = "";
+    monSrc().tips.forEach((t) => {
+      const card = el("article", "mon-tip");
+      card.appendChild(el("h3", null, (t.icon ? t.icon + " " : "") + t.title));
+      card.appendChild(el("p", null, t.text));
+      box.appendChild(card);
+    });
+  }
+
+  function monUpdateCounts() {
+    const c = monCounts();
+    const set = (sel, v) => { const n = $(sel); if (n) n.textContent = String(v); };
+    set("#monCountAll", c.all);
+    set("#monCountHot", c.hot);
+    set("#monCountSilson", c.silson);
+    set("#monCountBasic", c.basic);
+  }
+
+  function monRenderChecks() {
+    const list = $("#monCheckList");
+    if (!list) return;
+    const src = monSrc();
+    list.innerHTML = "";
+    let done = 0;
+    src.checks.forEach((c) => {
+      const on = monState.checked[c.id] === true;
+      if (on) done++;
+      const li = el("li", "mon-check-item" + (on ? " is-on" : ""));
+      const label = el("label", "mon-check-label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = on;
+      input.dataset.moncheck = c.id;
+      label.appendChild(input);
+      label.appendChild(el("span", "mon-check-text", c.text));
+      li.appendChild(label);
+      list.appendChild(li);
+    });
+    const sub = $("#monCheckSub");
+    if (sub) sub.textContent = "상담 전 고객과 함께 짚어보기 · " + done + " / " + src.checks.length;
+  }
+
+  function monOnCheckChange(e) {
+    const input = e.target.closest("input[data-moncheck]");
+    if (!input) return;
+    const id = input.dataset.moncheck;
+    if (input.checked) monState.checked[id] = true;
+    else delete monState.checked[id];
+    monSaveChecked();
+    const li = input.closest(".mon-check-item");
+    if (li) li.classList.toggle("is-on", input.checked);
+    const src = monSrc();
+    const done = src.checks.filter((c) => monState.checked[c.id] === true).length;
+    const sub = $("#monCheckSub");
+    if (sub) sub.textContent = "상담 전 고객과 함께 짚어보기 · " + done + " / " + src.checks.length;
+  }
+
+  function monCopyText() {
+    const src = monSrc();
+    const lines = [];
+    lines.push("[" + src.company + " 완전판매 모니터링 사전 안내]");
+    lines.push("곧 보험사에서 가입하신 상품을 제대로 설명 들으셨는지 확인하는 모니터링 전화가 옵니다.");
+    lines.push("아래처럼 답하시면 돼요.");
+    lines.push("");
+    src.top.forEach((t) => {
+      lines.push("✔ " + t.q.replace(/\?$/, "").trim() + " → " + t.a);
+    });
+    lines.push("");
+    lines.push("✔ 서류: 상품설명서·약관·계약자보관용 청약서 모두 받음");
+    lines.push("✔ 서명: 계약자·피보험자(법정대리인) 직접 서명");
+    lines.push("✔ 주소가 바뀌었으면 우편물 수령지 문항은 '아니오' 선택 후 새 주소 입력");
+    lines.push("");
+    lines.push("※ 실제 설명 들으신 내용과 가입 상품 조건에 맞게 답변해 주세요. 불완전판매 항목은 보완 후 재모니터링이 진행됩니다.");
+    return lines.join("\n");
+  }
+
+  function monCopyFallback(text, stateEl) {
+    const fb = $("#monCopyFallback");
+    if (!fb) return;
+    fb.value = text;
+    fb.hidden = false;
+    try { fb.focus(); fb.select(); } catch (e) { /* ignore */ }
+    let ok = false;
+    try { ok = document.execCommand && document.execCommand("copy"); } catch (e) { ok = false; }
+    if (ok) {
+      if (stateEl) stateEl.textContent = "복사했어요 ✓";
+      toast("고객 안내 멘트를 복사했어요.");
+    } else if (stateEl) {
+      stateEl.textContent = "자동 복사가 안 되면 아래 텍스트를 길게 눌러 복사하세요";
+    }
+  }
+
+  function monCopy() {
+    const text = monCopyText();
+    const stateEl = $("#monCopyState");
+    if (stateEl) stateEl.textContent = "";
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => {
+            const fb = $("#monCopyFallback");
+            if (fb) fb.hidden = true;
+            if (stateEl) stateEl.textContent = "복사했어요 ✓";
+            toast("고객 안내 멘트를 복사했어요.");
+          },
+          () => monCopyFallback(text, stateEl)
+        );
+        return;
+      }
+    } catch (e) { /* fall through */ }
+    monCopyFallback(text, stateEl);
+  }
+
+  let monState = { filter: "all", q: "", checked: {} };
+
+  function monInit() {
+    const box = $("#viewMonitor");
+    if (!box) return;
+    monState.checked = monLoadChecked();
+    monUpdateCounts();
+    monRenderTop();
+    monRenderTips();
+    monRenderGuide();
+    monRenderChecks();
+
+    const note = $("#monNote");
+    if (note) {
+      const src = monSrc();
+      note.textContent =
+        "이 가이드는 " + src.company + " 완전판매 모니터링 문항을 고객 안내용으로 재구성한 참고 자료예요. 실제 문항·선택지는 보험사 화면 기준이며, 고객 실명·대리점명은 익명 처리했어요. 다른 보험사 샘플이 추가되면 같은 구조로 확장돼요. (" + src.updated + " 기준)";
+    }
+
+    const search = $("#monSearch");
+    if (search) {
+      search.addEventListener("input", () => {
+        monState.q = search.value || "";
+        monRenderGuide();
+      });
+    }
+    const filters = $("#monFilters");
+    if (filters) {
+      filters.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-monfilter]");
+        if (!btn) return;
+        monState.filter = btn.dataset.monfilter;
+        $$("#monFilters .mon-filter").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        monRenderGuide();
+      });
+    }
+    const copyBtn = $("#monCopyBtn");
+    if (copyBtn) copyBtn.addEventListener("click", monCopy);
+    const list = $("#monCheckList");
+    if (list) list.addEventListener("change", monOnCheckChange);
+    const reset = $("#monCheckReset");
+    if (reset) {
+      reset.addEventListener("click", () => {
+        monState.checked = {};
+        monSaveChecked();
+        monRenderChecks();
+        toast("자가 점검 체크를 초기화했어요.");
+      });
+    }
+  }
+
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", metaads: "#viewMetaAds", books: "#viewBooks", creations: "#viewCreations" };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaads: "#viewMetaAds", books: "#viewBooks", creations: "#viewCreations" };
   const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
 
   async function loadSub(name, url) {
@@ -4687,6 +5274,7 @@
     applyTheme(saved);
     wire();
     calcInit();
+    monInit();
 
     renderHello();
 
