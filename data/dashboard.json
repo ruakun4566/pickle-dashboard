@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T03:06:57+09:00",
+    "generated_at": "2026-12-23T03:07:08+09:00",
     "generated_date": "2026-12-23",
     "owner": "R",
     "briefing": "12/23(수) · 메가MGC 만료·코칭 PC 마감 D-day, 비트윈 유출 통지 확인, 치아 DB 미착수 37건(콜백 0건)",
-    "version": 36
+    "version": 37
   },
   "schedule": [
     {
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "time": "00:30",
       "title": "SH 서류 제출 12/24까지",
       "category": "life",
@@ -16,49 +16,97 @@
       "note": ""
     },
     {
-      "date": "2026-12-22",
+      "date": "2026-12-23",
+      "time": "01:00",
+      "title": "백수진님 가족 체크 -> 보험 점검",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-23",
+      "time": "02:15",
+      "title": "박호득",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-23",
       "time": "02:45",
-      "title": "증권철 정리",
+      "title": "엠코글로벌 대표전화 : 02-545-9395 l 이메일 : service@amkoadvisor.com",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-22",
-      "time": "03:15",
-      "title": "65세 이상은 선라이프 2 3 6 가능 2 5 7.75 가능",
+      "date": "2026-12-23",
+      "time": "03:00",
+      "title": "1월 생일자 체크",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-22",
-      "time": "06:00",
-      "title": "자블리 이벤트",
+      "date": "2026-12-23",
+      "time": "04:00",
+      "title": "치아 ta",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-22",
-      "time": "08:00",
-      "title": "은지님 고객 정보 페이지 / 그 외 대시보드 어떻게 쓰는지 알려주세요~",
+      "date": "2026-12-23",
+      "time": "05:00",
+      "title": "정다운 총무 환급금 받을 거 있는지 언제 주는지",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-22",
-      "time": "11:00",
-      "title": "등기 발송",
+      "date": "2026-12-23",
+      "time": "05:45",
+      "title": "치아 DB 콜",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-22",
-      "time": "23:30",
+      "date": "2026-12-23",
+      "time": "06:30",
+      "title": "이번달 청약될 것 같은 건들은 누구누구 얼마?",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-23",
+      "time": "07:30",
+      "title": "백수진님 가족 해외 장기체류 보험 체크",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-23",
+      "time": "10:45",
+      "title": "이동 -> 인천",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-23",
+      "time": "14:45",
       "title": "자블리체험단 글 ㅡ기",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-23",
+      "time": "16:00",
+      "title": "ㅓ백수진님 가족 체크",
       "category": "life",
       "place": "",
       "note": ""
