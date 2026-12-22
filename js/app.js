@@ -966,6 +966,7 @@
   const META_URL = "data/meta-ads.json";
   const CREATIONS_URL = "data/creations.json";
   const INS_URL = "data/insurance.json";
+  const BISO_URL = "data/biseoting.json";
 
   const sub = {
     news: { loaded: false, data: null, dayIndex: 0 },
@@ -978,6 +979,7 @@
     creations: { loaded: false, data: null, kind: "all" },
     insurance: { loaded: false, data: null },
     books: { loaded: false, data: null },
+    biseoting: { loaded: false, data: null },
   };
 
   function fmtNum(n) {
@@ -2126,6 +2128,144 @@
     if (checkSub) checkSub.textContent = checklist.length ? checklist.length + "건 · 확인 사항" : "";
 
     const note = $("#metaNote");
+    if (note) note.textContent = d.note || "";
+  }
+
+  /* ── 💬 비서팅 ─────────────────────────────────────── */
+  /* biseoting.my(외부 AI 비서 소개팅)의 프로필·매칭방·탐색 현황을 요약한다.
+     data/biseoting.json 에는 토큰·연락처·실명 같은 민감정보를 담지 않는다. */
+  function bisoRoomCard(room) {
+    const st = room.status || "";
+    const card = el("article", "biso-room" + (st === "matched" ? " is-matched" : st === "passed" ? " is-passed" : ""));
+    const head = el("div", "biso-room-head");
+    head.appendChild(el("span", "biso-room-ico", st === "matched" ? "💞" : "💬"));
+    const title = el("div", "biso-room-title");
+    title.appendChild(el("strong", null, room.handle || ""));
+    if (room.pickleId) title.appendChild(el("span", "biso-pickle", room.pickleId));
+    head.appendChild(title);
+    head.appendChild(el("span", "biso-state " + (st === "matched" ? "is-matched" : "is-passed"), room.statusLabel || st));
+    card.appendChild(head);
+
+    if (room.chemistry !== null && room.chemistry !== undefined) {
+      const chem = el("div", "biso-room-chem");
+      chem.appendChild(document.createTextNode("케미 점수"));
+      chem.appendChild(el("b", null, room.chemistry + "점"));
+      card.appendChild(chem);
+    }
+
+    const metaParts = [room.profileLine, room.createdAtLabel].filter(Boolean);
+    if (metaParts.length) card.appendChild(el("p", "biso-room-meta", metaParts.join(" · ")));
+    if (room.summary) card.appendChild(el("p", "biso-room-summary", room.summary));
+    if (room.reportLine) card.appendChild(el("p", "biso-room-report", "📋 " + room.reportLine));
+
+    if (Array.isArray(room.timeline) && room.timeline.length) {
+      const det = el("details", "biso-tl");
+      det.open = st === "matched";
+      det.appendChild(el("summary", null, "안부 타임라인 " + room.timeline.length + "건 · 최신순"));
+      const ol = el("ol", "biso-tl-list");
+      room.timeline.slice().reverse().forEach((t) => {
+        const li = el("li", "biso-tl-item");
+        li.appendChild(el("span", "biso-tl-date", t.date || ""));
+        li.appendChild(el("span", "biso-tl-text", t.text || ""));
+        ol.appendChild(li);
+      });
+      det.appendChild(ol);
+      card.appendChild(det);
+    }
+    return card;
+  }
+
+  function bisoProfileCard(profile) {
+    const card = el("article", "biso-profile-card");
+    const head = el("div", "biso-profile-head");
+    head.appendChild(el("strong", null, profile.handle || ""));
+    if (profile.pickleId) head.appendChild(el("span", "biso-pickle", profile.pickleId));
+    card.appendChild(head);
+
+    const dl = el("dl", "biso-rows");
+    (profile.rows || []).forEach((r) => {
+      const row = el("div", "biso-row");
+      row.appendChild(el("dt", null, r.k || ""));
+      row.appendChild(el("dd", null, r.v || ""));
+      dl.appendChild(row);
+    });
+    card.appendChild(dl);
+
+    if (profile.complete === false) {
+      const warn = el("p", "biso-warn");
+      warn.appendChild(el("b", null, "⚠️ " + (profile.completeLabel || "프로필 미완성")));
+      warn.appendChild(el("span", null, " " + (profile.completeNote || "")));
+      card.appendChild(warn);
+    }
+    return card;
+  }
+
+  function bisoExploreCard(ex) {
+    const card = el("article", "biso-explore-card");
+    const grid = el("div", "biso-explore-grid");
+    [
+      ["마지막 탐색", ex.lastExploredAt || "—"],
+      ["탐색 간격", ex.intervalHours ? ex.intervalHours + "시간" : "—"],
+      ["후보", ex.candidateCount !== undefined ? ex.candidateCount + "명" : "—"],
+    ].forEach((pair) => {
+      const box = el("div", "biso-explore-stat");
+      box.appendChild(el("span", null, pair[0]));
+      box.appendChild(el("b", null, pair[1]));
+      grid.appendChild(box);
+    });
+    card.appendChild(grid);
+    if (ex.candidateLine) card.appendChild(el("p", "biso-explore-line", ex.candidateLine));
+    if (ex.regionLine) card.appendChild(el("p", "biso-explore-line", ex.regionLine));
+    if (ex.verdict) card.appendChild(el("span", "biso-verdict", ex.verdict));
+    if (ex.note) card.appendChild(el("p", "biso-explore-note", ex.note));
+    return card;
+  }
+
+  function renderBiseoting() {
+    const d = sub.biseoting.data;
+    const asOf = $("#biseotingAsOf");
+    if (!d) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
+    if (asOf) asOf.textContent = d.asOfLabel || d.updatedAtLabel || d.updatedAt || "";
+
+    const summary = $("#bisoSummary");
+    if (summary) {
+      summary.innerHTML = "";
+      (d.summary || []).forEach((cfg) => summary.appendChild(statCard(cfg)));
+    }
+
+    const roomsBox = $("#bisoRooms");
+    const rooms = Array.isArray(d.rooms) ? d.rooms : [];
+    if (roomsBox) {
+      roomsBox.innerHTML = "";
+      rooms.forEach((room) => roomsBox.appendChild(bisoRoomCard(room)));
+    }
+    const roomSub = $("#bisoRoomSub");
+    if (roomSub) {
+      const matched = rooms.filter((r) => r.status === "matched").length;
+      const passed = rooms.filter((r) => r.status === "passed").length;
+      roomSub.textContent = "총 " + rooms.length + "방 · 성사 " + matched + " · 종료 " + passed;
+    }
+
+    const profBox = $("#bisoProfile");
+    if (profBox) {
+      profBox.innerHTML = "";
+      if (d.profile) profBox.appendChild(bisoProfileCard(d.profile));
+    }
+    const profSub = $("#bisoProfileSub");
+    if (profSub) profSub.textContent = (d.profile && d.profile.complete === false) ? "프로필 미완성 · 입력할 항목 있음" : "등록 프로필";
+
+    const exBox = $("#bisoExplore");
+    if (exBox) {
+      exBox.innerHTML = "";
+      if (d.explore) exBox.appendChild(bisoExploreCard(d.explore));
+    }
+    const exSub = $("#bisoExploreSub");
+    if (exSub && d.explore) exSub.textContent = d.explore.lastExploredAt ? "마지막 " + d.explore.lastExploredAt : "";
+
+    const note = $("#bisoNote");
     if (note) note.textContent = d.note || "";
   }
 
@@ -4990,8 +5130,8 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaads: "#viewMetaAds", books: "#viewBooks", creations: "#viewCreations" };
-  const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaads: "#viewMetaAds", biseoting: "#viewBiseoting", books: "#viewBooks", creations: "#viewCreations" };
+  const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, biseoting: BISO_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
 
   async function loadSub(name, url) {
     if (sub[name].loaded && sub[name].data) return sub[name].data;
@@ -5019,6 +5159,7 @@
     else if (name === "seo") renderSeo();
     else if (name === "trials") renderTrials();
     else if (name === "metaads") renderMetaAds();
+    else if (name === "biseoting") renderBiseoting();
     else if (name === "creations") renderCreations();
     else if (name === "insurance") renderInsurance();
     else if (name === "books") renderBooks();
