@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=33">
+<link rel="stylesheet" href="css/style.css?v=34">
 </head>
 <body>
 
@@ -124,6 +124,8 @@
       <button type="button" class="viewswitch-btn" data-view="monitor">✅ <span class="vl">모니터링</span><span class="vs">모니터링</span></button>
       <button type="button" class="viewswitch-btn" data-view="metaads">📣 <span class="vl">메타 광고</span><span class="vs">메타광고</span></button>
       <button type="button" class="viewswitch-btn" data-view="biseoting">💬 <span class="vl">비서팅</span><span class="vs">비서팅</span></button>
+      <button type="button" class="viewswitch-btn" data-view="coaching">📋 <span class="vl">김미경 코칭</span><span class="vs">코칭</span></button>
+      <button type="button" class="viewswitch-btn" data-view="leads">📞 <span class="vl">리드 응대</span><span class="vs">리드</span></button>
       <button type="button" class="viewswitch-btn" data-view="books">📚 <span class="vl">독서·책장</span><span class="vs">독서</span></button>
       <button type="button" class="viewswitch-btn" data-view="creations">🎨 <span class="vl">제작물</span><span class="vs">제작물</span></button>
     </nav>
@@ -651,6 +653,83 @@
       </div>
 
       <p class="footnote" id="bisoNote"></p>
+
+    </section>
+
+    <!-- ── 📋 김미경 코칭 ─────────────────────────────── -->
+    <section class="view" id="viewCoaching" hidden aria-labelledby="coachingTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">신입 설계사 코칭 · 노션 고객 보드 · 공유 캘린더(읽기 전용)</p>
+        <h2 id="coachingTitle">📋 김미경님 코칭</h2>
+        <p class="hero-sub" id="coachingAsOf">불러오는 중…</p>
+      </div>
+
+      <div class="stat-grid" id="coachStats"></div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>고객 코멘트 보드</h2>
+          <span class="block-sub" id="coachListSub"></span>
+        </div>
+        <div class="chiprow" id="coachFilters"></div>
+        <div class="chiprow" id="coachStages" hidden></div>
+        <div class="coach-list" id="coachList"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>일정 타임라인</h2>
+          <span class="block-sub" id="coachTimelineSub"></span>
+        </div>
+        <div class="coach-timeline" id="coachTimeline"></div>
+      </div>
+
+      <p class="footnote" id="coachNote"></p>
+
+    </section>
+
+    <!-- ── 📞 치아·연금 리드 응대 ─────────────────────────── -->
+    <section class="view" id="viewLeads" hidden aria-labelledby="leadsTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">메타 치아보험 리드 · 응대 보드 · 문자 멘트 · 콜백</p>
+        <h2 id="leadsTitle">📞 리드 응대</h2>
+        <p class="hero-sub" id="leadsAsOf">불러오는 중…</p>
+      </div>
+
+      <div class="stat-grid" id="leadStats"></div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>리드 현황</h2>
+          <span class="block-sub" id="leadListSub"></span>
+        </div>
+        <div class="chiprow" id="leadFilters"></div>
+        <div class="lead-list" id="leadList"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>문자 멘트 5종</h2>
+          <span class="block-sub">이름 치환 · 복사해서 휴대폰 문자 앱에 붙여넣기</span>
+        </div>
+        <div class="lead-tpl-pick">
+          <label class="lead-tpl-pick-label" for="leadTplSel">이름 치환</label>
+          <select id="leadTplSel" class="lead-tpl-sel"></select>
+        </div>
+        <div class="lead-tpls" id="leadTemplates"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>콜백 체크리스트</h2>
+          <span class="block-sub" id="leadCbSub"></span>
+        </div>
+        <div class="lead-cbs" id="leadCallbacks"></div>
+      </div>
+
+      <p class="footnote" id="leadsNote"></p>
 
     </section>
 
@@ -1347,6 +1426,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=41"></script>
+<script src="js/app.js?v=42"></script>
 </body>
 </html>

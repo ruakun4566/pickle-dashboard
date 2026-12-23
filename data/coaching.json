@@ -1,0 +1,234 @@
+{
+  "updatedAt": "2026-12-22T23:15:00+09:00",
+  "updatedAtLabel": "2026-12-22(화) 23:15 KST 노션 조회",
+  "asOfLabel": "2026-12-22(화) 23:15 KST 노션 고객 DB 기준 · 공유 캘린더(읽기 전용) 포함",
+  "source": "노션 「고객 보장분석 · 비교설계 코칭 DB」 실제 고객 10명 + 공유 캘린더 「김미경 퍼포머」 고객 일정 7건",
+  "stages": [
+    "TA",
+    "AP",
+    "FF",
+    "보장분석",
+    "설계요청",
+    "설계마무리",
+    "PC준비완료",
+    "PC",
+    "청약",
+    "CS",
+    "보류"
+  ],
+  "customers": [
+    {
+      "key": "kimhoon",
+      "name": "김훈",
+      "tag": "1차수정",
+      "stage": "설계요청",
+      "ap": null,
+      "pc": "2026-12-24T19:00:00+09:00",
+      "dirR": "",
+      "dirM": "",
+      "updatedLabel": "12/22 17:42",
+      "notionUrl": "https://app.notion.com/p/85-1-43eb6f00867680e18cf7d1bac94f9e0f",
+      "note": "본문 일부가 다른 고객(김영애) 페이지와 같은 문구로 남아 있어요 — 복사된 원문일 수 있으니 확인 후 코멘트를 다듬어 주세요."
+    },
+    {
+      "key": "namhyunju",
+      "name": "남현주",
+      "tag": "",
+      "stage": "설계마무리",
+      "ap": "2026-12-25",
+      "pc": "2026-12-24",
+      "dirR": "",
+      "dirM": "",
+      "updatedLabel": "12/22 17:43",
+      "notionUrl": "https://app.notion.com/p/43eb6f00867680a3aee7d17200f44f28",
+      "note": "본문 일부가 예시 문구만 남아 있어요 — 실제 내용 확인이 필요해요."
+    },
+    {
+      "key": "kwonminjeong",
+      "name": "권민정",
+      "tag": "병력 미수신",
+      "stage": "PC준비완료",
+      "ap": null,
+      "pc": null,
+      "dirR": "",
+      "dirM": "",
+      "updatedLabel": "12/22 17:46",
+      "notionUrl": "https://app.notion.com/p/43db6f00867680e7b35ce17eefc19196",
+      "note": "마감일자(PC)·AP 일정이 아직 미입력이에요."
+    },
+    {
+      "key": "kimseunga",
+      "name": "김승아",
+      "tag": "1차수정",
+      "stage": "PC",
+      "ap": null,
+      "pc": "2026-12-23",
+      "dirR": "",
+      "dirM": "",
+      "updatedLabel": "12/22 12:21",
+      "notionUrl": "https://app.notion.com/p/1-43db6f00867680fca736e4bff71591d2",
+      "note": ""
+    },
+    {
+      "key": "johongjin",
+      "name": "조홍진",
+      "tag": "",
+      "stage": "AP",
+      "ap": "2026-12-28T15:00:00+09:00",
+      "pc": null,
+      "dirR": "",
+      "dirM": "",
+      "updatedLabel": "12/21 18:05",
+      "notionUrl": "https://app.notion.com/p/43db6f008676812cbaaff7df65ef03df",
+      "note": "노션 페이지 본문이 비어 있어요."
+    },
+    {
+      "key": "kimyoungae",
+      "name": "김영애",
+      "tag": "1차수정",
+      "stage": "설계마무리",
+      "ap": null,
+      "pc": "2026-12-25T11:00:00+09:00",
+      "dirR": "",
+      "dirM": "",
+      "updatedLabel": "12/22 17:43",
+      "notionUrl": "https://app.notion.com/p/1-43db6f008676812b8ac8fb62e2dd16ae",
+      "note": ""
+    },
+    {
+      "key": "namjeongcheol",
+      "name": "남정철",
+      "tag": "1차수정",
+      "stage": "FF",
+      "ap": null,
+      "pc": "2026-12-24T19:00:00+09:00",
+      "dirR": "",
+      "dirM": "",
+      "updatedLabel": "12/22 17:42",
+      "notionUrl": "https://app.notion.com/p/1-43db6f0086768197938fcf1802d7cef6",
+      "note": "본문 상단이 김영애님 페이지와 같은 문구로 남아 있어요 — 확인된 것은 설계 컨셉(간병 설계 요청·보장분석 희망)이에요."
+    },
+    {
+      "key": "kimminju",
+      "name": "김민주",
+      "tag": "3차수정",
+      "stage": "설계요청",
+      "ap": "2026-12-24T15:00:00+09:00",
+      "pc": "2026-12-24",
+      "dirR": "",
+      "dirM": "",
+      "updatedLabel": "12/22 17:34",
+      "notionUrl": "https://app.notion.com/p/3-43db6f008676817cbc1fd1dd03ac812c",
+      "note": ""
+    },
+    {
+      "key": "kimsujin",
+      "name": "김수진",
+      "tag": "2차수정",
+      "stage": "설계요청",
+      "ap": null,
+      "pc": "2026-12-24T12:00:00+09:00",
+      "dirR": "간병보험 요청 → 흥국, 한화 둘다 설계 요청 예정",
+      "dirM": "",
+      "updatedLabel": "12/22 17:42",
+      "notionUrl": "https://app.notion.com/p/2-43db6f00867681d5b7a4e7037be79e12",
+      "note": ""
+    },
+    {
+      "key": "hongyujin",
+      "name": "홍유진",
+      "tag": "",
+      "stage": "보류",
+      "ap": "2026-12-21",
+      "pc": null,
+      "dirR": "",
+      "dirM": "",
+      "updatedLabel": "12/21 18:07",
+      "notionUrl": "https://app.notion.com/p/43db6f008676810db7d1f51f3746e0f9",
+      "note": "보류 상태예요 · 노션 페이지 본문이 비어 있어요."
+    }
+  ],
+  "calendar": [
+    {
+      "keys": [
+        "kimseunga"
+      ],
+      "names": [
+        "김승아"
+      ],
+      "label": "김승아 PC",
+      "start": "2026-12-20T12:00:00+09:00",
+      "end": "2026-12-20T15:00:00+09:00"
+    },
+    {
+      "keys": [
+        "hongyujin"
+      ],
+      "names": [
+        "홍유진"
+      ],
+      "label": "홍유진_점심",
+      "start": "2026-12-21T10:30:00+09:00",
+      "end": "2026-12-21T13:30:00+09:00"
+    },
+    {
+      "keys": [
+        "kimsujin"
+      ],
+      "names": [
+        "김수진"
+      ],
+      "label": "김수진_점심@창원",
+      "start": "2026-12-24T12:00:00+09:00",
+      "end": "2026-12-24T13:00:00+09:00"
+    },
+    {
+      "keys": [
+        "kimminju"
+      ],
+      "names": [
+        "김민주"
+      ],
+      "label": "김민주_AP@창원",
+      "start": "2026-12-24T15:00:00+09:00",
+      "end": "2026-12-24T16:00:00+09:00"
+    },
+    {
+      "keys": [
+        "namjeongcheol"
+      ],
+      "names": [
+        "남정철"
+      ],
+      "label": "남정철_AP",
+      "start": "2026-12-24T19:00:00+09:00",
+      "end": "2026-12-24T20:00:00+09:00"
+    },
+    {
+      "keys": [
+        "namhyunju",
+        "kimyoungae"
+      ],
+      "names": [
+        "남현주",
+        "김영애"
+      ],
+      "label": "남현주,김영애_PC@창원",
+      "start": "2026-12-25T11:00:00+09:00",
+      "end": "2026-12-25T13:00:00+09:00"
+    },
+    {
+      "keys": [
+        "johongjin"
+      ],
+      "names": [
+        "조홍진"
+      ],
+      "label": "조홍진 AP",
+      "start": "2026-12-28T15:00:00+09:00",
+      "end": "2026-12-28T18:00:00+09:00",
+      "loc": "합정"
+    }
+  ],
+  "note": "김미경 님 신입 설계사 코칭 탭이에요. 노션 고객명·영업단계·일정·코멘트 작성 상태만 담았고, 주민번호·병력·기존 보험·재무 같은 민감 개인정보는 뺐어요. 방향성 초안·완료 체크·단계 변경은 이 브라우저(localStorage)에만 저장돼요. 이 탭은 외부 공유 화이트리스트에 없어 1112 잠금 뒤에만 보여요."
+}

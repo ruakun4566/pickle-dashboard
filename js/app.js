@@ -372,16 +372,27 @@
     if (n === null) return item.recurring || "상시";
     if (n === 0) return "D-DAY";
     if (n > 0) return "D-" + n;
-    return "D+" + Math.abs(n);
+    return "D+" + Math.abs(n) + " · 지남";
   }
   function ddayClass(item, done) {
     if (done) return "d-done";
     const n = daysLeft(item.due);
     if (n === null) return "d-soft";
     if (n < 0) return "d-past";
+    if (n === 0) return "d-today";
     if (n <= 3) return "d-urgent";
     if (n <= 10) return "d-soon";
     return "d-soft";
+  }
+  /* 카드 전체 강조: 경과(is-overdue) · 오늘 D-DAY(is-dday) · D-1~D-3(is-soon) */
+  function ddayCardClass(item, done) {
+    if (done) return "";
+    const n = daysLeft(item.due);
+    if (n === null) return "";
+    if (n < 0) return " is-overdue";
+    if (n === 0) return " is-dday";
+    if (n <= 3) return " is-soon";
+    return "";
   }
   function fmtDate(value, withYear) {
     const d = value instanceof Date ? value : parseDue(value);
@@ -813,7 +824,7 @@
     const done = isItemDone(item);
     const open = state.open.has(item.id);
 
-    const card = el("article", "item" + (done ? " is-done" : "") + (open ? " is-open" : ""));
+    const card = el("article", "item" + (done ? " is-done" : "") + ddayCardClass(item, done) + (open ? " is-open" : ""));
     card.dataset.id = item.id;
     card.tabIndex = 0;
     card.setAttribute("role", "button");
@@ -967,6 +978,8 @@
   const CREATIONS_URL = "data/creations.json";
   const INS_URL = "data/insurance.json";
   const BISO_URL = "data/biseoting.json";
+  const COACH_URL = "data/coaching.json";
+  const LEADS_URL = "data/leads.json";
 
   const sub = {
     news: { loaded: false, data: null, dayIndex: 0 },
@@ -980,6 +993,8 @@
     insurance: { loaded: false, data: null },
     books: { loaded: false, data: null },
     biseoting: { loaded: false, data: null },
+    coaching: { loaded: false, data: null },
+    leads: { loaded: false, data: null },
   };
 
   function fmtNum(n) {
@@ -2210,7 +2225,7 @@
     return det;
   }
 
-  function bisoLegacyCopy(text) {
+  function copyLegacy(text) {
     try {
       const ta = document.createElement("textarea");
       ta.value = text;
@@ -2229,11 +2244,11 @@
     }
   }
 
-  function bisoCopy(text) {
+  function copyTextSafe(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).then(() => true).catch(() => bisoLegacyCopy(text));
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => copyLegacy(text));
     }
-    return Promise.resolve(bisoLegacyCopy(text));
+    return Promise.resolve(copyLegacy(text));
   }
 
   /* 답장 작성기 — 정적 페이지라 직접 발송 대신 문구를 복사해 피클 채팅으로 보낸다. */
@@ -2295,7 +2310,7 @@
       }
       const prefix = cfg.copyPrefix || ((room.pickleId || room.handle || "") + "께 답장 전달해줘:");
       const text = kind === "raw" ? raw : prefix + "\n" + raw;
-      bisoCopy(text).then((ok) => {
+      copyTextSafe(text).then((ok) => {
         if (ok) flash("✅ 복사했어요! 피클 채팅에 붙여넣어 보내면 돼요.", "ok");
         else flash("복사가 막혔어요. 입력칸의 글을 길게 눌러 직접 복사해 주세요.", "warn");
       });
@@ -2446,6 +2461,684 @@
     if (exSub && d.explore) exSub.textContent = d.explore.lastExploredAt ? "마지막 " + d.explore.lastExploredAt : "";
 
     const note = $("#bisoNote");
+    if (note) note.textContent = d.note || "";
+  }
+
+  /* ── 📋 김미경님 코칭 ─────────────────────────────── */
+  /* data/coaching.json — 노션 고객 보장분석·비교설계 코칭 DB의 고객명·단계·일정·코멘트 상태만 담는다.
+     주민번호·병력·보험·재무 등 민감정보는 넣지 않는다. 초안·완료·단계 변경은 이 브라우저에만 저장. */
+  const coachState = { filter: "all", stage: "all", open: new Set() };
+
+  function kstYmdToday() {
+    const d = new Date(Date.now() + 9 * 3600 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate());
+  }
+  function dayDiffKst(value) {
+    if (!value) return null;
+    const ymd = String(value).slice(0, 10);
+    const t0 = Date.parse(kstYmdToday() + "T00:00:00Z");
+    const t1 = Date.parse(ymd + "T00:00:00Z");
+    if (isNaN(t1)) return null;
+    return Math.round((t1 - t0) / 86400000);
+  }
+  function shortDday(n) {
+    if (n === null || n === undefined) return "";
+    if (n === 0) return "D-DAY";
+    if (n > 0) return "D-" + n;
+    return "D+" + Math.abs(n);
+  }
+  function kstDateLong(ymd) {
+    const s = String(ymd || "").slice(0, 10);
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (!m) return s;
+    const wd = ["일", "월", "화", "수", "목", "금", "토"][new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()];
+    return (+m[2]) + "월 " + (+m[3]) + "일 " + wd + "요일";
+  }
+  function kstWhen(iso) {
+    if (!iso) return "";
+    const s = String(iso);
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+    if (!m) return s;
+    const wd = ["일", "월", "화", "수", "목", "금", "토"][new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()];
+    const t = s.length > 10 ? s.slice(11, 16) : "";
+    return (+m[2]) + "/" + (+m[3]) + "(" + wd + ")" + (/^\d{2}:\d{2}$/.test(t) ? " " + t : "");
+  }
+
+  function coachGet(key, def) {
+    try { const v = localStorage.getItem("pickle-daily-kmk-" + key); return v === null ? def : v; } catch (e) { return def; }
+  }
+  function coachSet(key, val) {
+    try { localStorage.setItem("pickle-daily-kmk-" + key, val); } catch (e) { /* ignore */ }
+  }
+  function coachStageOf(c) { return coachGet("stage-" + c.key, "") || c.stage || ""; }
+  function coachDirOf(c) { const v = coachGet("dir-" + c.key, null); return v === null ? (c.dirR || "") : v; }
+  function coachMemoOf(c) { return coachGet("memo-" + c.key, ""); }
+  function coachDoneOf(c) {
+    const s = coachGet("done-" + c.key, null);
+    if (s === "1") return true;
+    if (s === "0") return false;
+    return !!(c.dirR && c.dirR.trim());
+  }
+  function coachNeeds(c) { return coachStageOf(c) !== "보류" && !coachDoneOf(c); }
+  function coachUpcoming(c) {
+    const arr = [];
+    if (c.pc) arr.push({ kind: "pc", at: c.pc });
+    if (c.ap) arr.push({ kind: "ap", at: c.ap });
+    arr.sort((a, b) => (String(a.at) < String(b.at) ? -1 : String(a.at) > String(b.at) ? 1 : 0));
+    const today = kstYmdToday();
+    for (let i = 0; i < arr.length; i++) {
+      if (String(arr[i].at).slice(0, 10) >= today) return arr[i];
+    }
+    return null;
+  }
+  function coachUrgent(c) {
+    const st = coachStageOf(c);
+    if (st === "보류" || st === "청약" || st === "CS") return false;
+    const u = coachUpcoming(c);
+    if (!u) return false;
+    const n = dayDiffKst(u.at);
+    return n !== null && n <= 3;
+  }
+  function coachDday(c) {
+    const u = coachUpcoming(c);
+    if (u) {
+      const n = dayDiffKst(u.at);
+      return { cls: n <= 1 ? "is-hot" : n <= 3 ? "is-soon" : "is-soft", label: shortDday(n) };
+    }
+    const dates = [c.pc, c.ap].filter(Boolean).map((x) => String(x).slice(0, 10)).sort();
+    if (dates.length) {
+      const n = dayDiffKst(dates[dates.length - 1]);
+      return { cls: "is-past", label: shortDday(n) };
+    }
+    return null;
+  }
+  function coachMetaLine(c) {
+    const parts = [coachStageOf(c) || "단계 미지정"];
+    if (c.ap) parts.push("AP " + kstWhen(c.ap));
+    if (c.pc) parts.push("PC 마감 " + kstWhen(c.pc));
+    if (!c.ap && !c.pc) parts.push("일정 미정");
+    return parts.join(" · ");
+  }
+
+  function coachCard(c) {
+    const st = coachStageOf(c);
+    const held = st === "보류";
+    const done = coachDoneOf(c);
+    const need = !held && !done;
+    const urgent = coachUrgent(c);
+    const dd = coachDday(c);
+    const open = coachState.open.has(c.key);
+
+    const card = el("article", "coach-card" + (need ? " is-need" : "") + (urgent ? " is-urgent" : "") + (held ? " is-hold" : "") + (done ? " is-done" : "") + (open ? " is-open" : ""));
+    const head = el("button", "coach-head");
+    head.type = "button";
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+
+    const main = el("span", "coach-main");
+    const nmLine = el("span", "coach-nm-line");
+    nmLine.appendChild(el("strong", "coach-nm", c.name || ""));
+    if (c.tag) nmLine.appendChild(el("span", "coach-tag", c.tag));
+    main.appendChild(nmLine);
+    main.appendChild(el("span", "coach-meta", coachMetaLine(c)));
+    head.appendChild(main);
+
+    const side = el("span", "coach-side");
+    if (dd) side.appendChild(el("span", "coach-dd " + dd.cls, dd.label));
+    side.appendChild(el("span", "coach-st " + (held ? "is-hold" : done ? "is-done" : "is-need"), held ? "보류" : done ? "완료" : "코멘트 필요"));
+    head.appendChild(side);
+    card.appendChild(head);
+
+    const detail = el("div", "coach-detail");
+    if (c.note) detail.appendChild(el("p", "coach-note", "⚠ " + c.note));
+
+    const fld = el("div", "coach-fld");
+    fld.appendChild(el("span", "coach-lbl", "방향성 (전경일) 초안"));
+    const ta = document.createElement("textarea");
+    ta.className = "coach-draft";
+    ta.rows = 3;
+    ta.placeholder = "① 고객 상황 ② 기존 보장 공백·중복 ③ 우선순위 ④ 제안 논리·예상 보험료 ⑤ 다음 액션";
+    ta.value = coachDirOf(c);
+    ta.setAttribute("aria-label", (c.name || "") + " 방향성 초안");
+    ta.addEventListener("input", () => coachSet("dir-" + c.key, ta.value));
+    fld.appendChild(ta);
+
+    const acts = el("div", "coach-actions");
+    const copyBtn = el("button", "btn-primary coach-copy", "📋 초안 복사");
+    copyBtn.type = "button";
+    copyBtn.addEventListener("click", () => {
+      const text = ta.value.trim();
+      if (!text) { toast("먼저 방향성 초안을 적어 주세요."); ta.focus(); return; }
+      copyTextSafe(text).then((ok) => {
+        if (ok) toast("초안을 복사했어요 · 노션에 붙여넣으세요");
+        else { try { ta.focus(); ta.select(); } catch (e) { /* ignore */ } toast("자동 복사가 안 됐어요 · 길게 눌러 복사해 주세요"); }
+      });
+    });
+    acts.appendChild(copyBtn);
+
+    const chk = el("label", "coach-check");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = done;
+    cb.addEventListener("change", () => { coachSet("done-" + c.key, cb.checked ? "1" : "0"); renderCoaching(); });
+    chk.appendChild(cb);
+    chk.appendChild(el("span", null, "코멘트 완료"));
+    acts.appendChild(chk);
+    fld.appendChild(acts);
+    detail.appendChild(fld);
+
+    if (c.dirM) {
+      const dm = el("div", "coach-fld");
+      dm.appendChild(el("span", "coach-lbl", "방향성 (실장님)"));
+      dm.appendChild(el("div", "coach-readval", c.dirM));
+      detail.appendChild(dm);
+    }
+
+    const row = el("div", "coach-row");
+    const stFld = el("label", "coach-mini");
+    stFld.appendChild(el("span", "coach-lbl", "영업단계 (이 브라우저에서만)"));
+    const sel = document.createElement("select");
+    const stages = (sub.coaching && sub.coaching.data && sub.coaching.data.stages) || [];
+    stages.forEach((s) => {
+      const o = document.createElement("option");
+      o.value = s; o.textContent = s; if (s === st) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener("change", () => { coachSet("stage-" + c.key, sel.value); renderCoaching(); });
+    stFld.appendChild(sel);
+    row.appendChild(stFld);
+
+    const memoFld = el("label", "coach-mini");
+    memoFld.appendChild(el("span", "coach-lbl", "메모 (이 브라우저에만)"));
+    const memo = document.createElement("textarea");
+    memo.className = "coach-memo";
+    memo.rows = 2;
+    memo.placeholder = "후속 연락·확인할 내용을 적어 두세요";
+    memo.value = coachMemoOf(c);
+    memo.addEventListener("input", () => coachSet("memo-" + c.key, memo.value));
+    memoFld.appendChild(memo);
+    row.appendChild(memoFld);
+    detail.appendChild(row);
+
+    if (c.notionUrl) {
+      const link = el("a", "btn-soft coach-notion", "노션 원문 열기 ↗");
+      link.href = c.notionUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      detail.appendChild(link);
+    }
+    card.appendChild(detail);
+
+    head.addEventListener("click", () => {
+      if (coachState.open.has(c.key)) coachState.open.delete(c.key);
+      else coachState.open.add(c.key);
+      const on = coachState.open.has(c.key);
+      card.classList.toggle("is-open", on);
+      head.setAttribute("aria-expanded", on ? "true" : "false");
+    });
+    return card;
+  }
+
+  function renderCoachTimeline(d) {
+    const box = $("#coachTimeline");
+    if (!box) return;
+    box.innerHTML = "";
+    const customers = d.customers || [];
+    const byKey = {};
+    customers.forEach((c) => { byKey[c.key] = c; });
+    const entries = [];
+    customers.forEach((c) => {
+      if (c.pc) {
+        const t = String(c.pc).slice(11, 16);
+        entries.push({ ymd: String(c.pc).slice(0, 10), sk: String(c.pc).slice(0, 10) + "T" + (/^\d{2}:\d{2}$/.test(t) ? t : "00:00"), key: c.key, name: c.name, text: "노션 · PC 마감" + (/^\d{2}:\d{2}$/.test(t) ? " " + t : ""), src: "db" });
+      }
+      if (c.ap) {
+        const t = String(c.ap).slice(11, 16);
+        entries.push({ ymd: String(c.ap).slice(0, 10), sk: String(c.ap).slice(0, 10) + "T" + (/^\d{2}:\d{2}$/.test(t) ? t : "00:00"), key: c.key, name: c.name, text: "노션 · AP 일정" + (/^\d{2}:\d{2}$/.test(t) ? " " + t : ""), src: "db" });
+      }
+    });
+    (d.calendar || []).forEach((ev) => {
+      const ymd = String(ev.start || "").slice(0, 10);
+      if (!ymd) return;
+      const t = String(ev.start).slice(11, 16);
+      const te = String(ev.end || "").slice(11, 16);
+      const range = /^\d{2}:\d{2}$/.test(t) ? t + (/^\d{2}:\d{2}$/.test(te) && te !== t ? "–" + te : "") : "";
+      const calName = (ev.names && ev.names.length) ? ev.names.join(", ") : (ev.keys || []).map((k) => (byKey[k] ? byKey[k].name : k)).join(", ");
+      entries.push({ ymd: ymd, sk: ymd + "T" + (/^\d{2}:\d{2}$/.test(t) ? t : "00:00"), key: (ev.keys || []).join(","), name: calName, text: "캘린더 · " + (ev.label || "") + (range ? " " + range : "") + (ev.loc ? " · " + ev.loc : ""), src: "cal" });
+    });
+    entries.sort((a, b) => (a.sk < b.sk ? -1 : a.sk > b.sk ? 1 : 0));
+    if (!entries.length) { box.appendChild(el("p", "coach-empty", "일정이 없어요.")); return; }
+
+    let cur = "";
+    let dayBox = null;
+    entries.forEach((e) => {
+      if (e.ymd !== cur) {
+        cur = e.ymd;
+        dayBox = el("div", "coach-tlday");
+        const hd = el("div", "coach-tlhead");
+        hd.appendChild(el("span", "coach-tldate", kstDateLong(e.ymd)));
+        const n = dayDiffKst(e.ymd);
+        const past = n !== null && n < 0;
+        hd.appendChild(el("span", "coach-dd " + (past ? "is-past" : n === 0 ? "is-hot" : n <= 3 ? "is-soon" : "is-soft"), past ? "지남" : shortDday(n)));
+        dayBox.appendChild(hd);
+        box.appendChild(dayBox);
+      }
+      const row = el("div", "coach-tlrow" + (e.src === "cal" ? " is-cal" : ""));
+      row.appendChild(el("span", "coach-tlname", e.name));
+      row.appendChild(el("span", "coach-tltext", e.text));
+      dayBox.appendChild(row);
+    });
+    const subEl = $("#coachTimelineSub");
+    if (subEl) subEl.textContent = "일정 " + entries.length + "건 · 노션 AP·PC + 공유 캘린더";
+  }
+
+  function renderCoaching() {
+    const d = sub.coaching && sub.coaching.data;
+    const asOf = $("#coachingAsOf");
+    if (!d) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
+    if (asOf) asOf.textContent = d.asOfLabel || d.updatedAtLabel || "";
+    const customers = Array.isArray(d.customers) ? d.customers : [];
+    const stages = Array.isArray(d.stages) ? d.stages : [];
+
+    const need = customers.filter(coachNeeds).length;
+    const urgent = customers.filter(coachUrgent).length;
+    const done = customers.filter(coachDoneOf).length;
+
+    const stats = $("#coachStats");
+    if (stats) {
+      stats.innerHTML = "";
+      [
+        { icon: "👥", name: "전체 고객", tag: "노션 DB", value: customers.length + "명", meta: "실제 고객 · 보류 1명 포함", tone: "" },
+        { icon: "✍️", name: "코멘트 필요", tag: "방향성 (전경일)", value: need + "명", meta: "미작성 고객", tone: need ? "amber" : "green" },
+        { icon: "⏰", name: "D-3 임박", tag: "AP·PC 마감", value: urgent + "명", meta: "3일 이내 마감", tone: urgent ? "red" : "green" },
+        { icon: "✅", name: "코멘트 완료", tag: "초안·체크", value: done + "명", meta: "이 브라우저 기준", tone: done ? "green" : "" },
+      ].forEach((cfg) => stats.appendChild(statCard(cfg)));
+    }
+
+    const fbox = $("#coachFilters");
+    if (fbox) {
+      fbox.innerHTML = "";
+      const defs = [
+        ["all", "전체", customers.length],
+        ["need", "코멘트 필요", need],
+        ["urgent", "D-3 임박", urgent],
+        ["stage", "단계별", null],
+      ];
+      defs.forEach((pair) => {
+        const key = pair[0], label = pair[1], num = pair[2];
+        const b = el("button", "filter-chip" + (coachState.filter === key ? " is-active" : ""));
+        b.type = "button";
+        b.appendChild(el("span", null, label));
+        if (num !== null) b.appendChild(el("b", null, String(num)));
+        b.addEventListener("click", () => {
+          coachState.filter = key;
+          if (key !== "stage") coachState.stage = "all";
+          renderCoaching();
+        });
+        fbox.appendChild(b);
+      });
+      const sbox = $("#coachStages");
+      if (sbox) {
+        if (coachState.filter === "stage") {
+          sbox.hidden = false;
+          sbox.innerHTML = "";
+          const present = stages.filter((s) => customers.some((c) => coachStageOf(c) === s));
+          const mk = (val, label) => {
+            const b = el("button", "filter-chip" + (coachState.stage === val ? " is-active" : ""));
+            b.type = "button";
+            b.textContent = label;
+            b.addEventListener("click", () => { coachState.stage = val; renderCoaching(); });
+            sbox.appendChild(b);
+          };
+          mk("all", "모든 단계");
+          present.forEach((s) => mk(s, s));
+        } else {
+          sbox.hidden = true;
+          sbox.innerHTML = "";
+        }
+      }
+    }
+
+    let list = customers.slice();
+    if (coachState.filter === "need") list = list.filter(coachNeeds);
+    else if (coachState.filter === "urgent") list = list.filter(coachUrgent);
+    else if (coachState.filter === "stage" && coachState.stage !== "all") list = list.filter((c) => coachStageOf(c) === coachState.stage);
+    if (coachState.filter === "stage") {
+      list.sort((a, b) => {
+        const ia = stages.indexOf(coachStageOf(a)), ib = stages.indexOf(coachStageOf(b));
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      });
+    } else {
+      const grp = (c) => (coachStageOf(c) === "보류" ? 2 : coachUpcoming(c) ? 0 : 1);
+      list.sort((a, b) => {
+        const ga = grp(a), gb = grp(b);
+        if (ga !== gb) return ga - gb;
+        const ua = coachUpcoming(a), ub = coachUpcoming(b);
+        const ka = ua ? String(ua.at) : "", kb = ub ? String(ub.at) : "";
+        return ka < kb ? -1 : ka > kb ? 1 : 0;
+      });
+    }
+
+    const box = $("#coachList");
+    if (box) {
+      box.innerHTML = "";
+      if (!list.length) box.appendChild(el("p", "coach-empty", "해당하는 고객이 없어요."));
+      else list.forEach((c) => box.appendChild(coachCard(c)));
+    }
+    const lsub = $("#coachListSub");
+    if (lsub) lsub.textContent = "표시 " + list.length + "명 · 전체 " + customers.length + "명 · 코멘트 필요 " + need + " · D-3 임박 " + urgent;
+
+    renderCoachTimeline(d);
+    const note = $("#coachNote");
+    if (note) note.textContent = d.note || "";
+  }
+
+  /* ── 📞 치아·연금 리드 응대 ───────────────────────── */
+  /* data/leads.json — 메타 치아보험 리드 7명(전화번호는 가운데 4자리 마스킹).
+     응대 상태·메모·콜백·완료 체크는 이 브라우저(localStorage)에만 저장하고, 문자는 복사해서 휴대폰으로 보낸다. */
+  const leadState = { filter: "전체", open: new Set(), tplLead: "" };
+  const LEAD_STATUS_FALLBACK = ["미착수", "문자/카톡", "통화중", "콜백예약", "상담완료", "보류"];
+
+  function leadGet(key, def) { try { const v = localStorage.getItem("pickle-daily-lead-" + key); return v === null ? def : v; } catch (e) { return def; } }
+  function leadSet(key, val) { try { localStorage.setItem("pickle-daily-lead-" + key, val); } catch (e) { /* ignore */ } }
+  function leadStatuses() { return (sub.leads && sub.leads.data && sub.leads.data.statuses) || LEAD_STATUS_FALLBACK; }
+  function leadStatus(id) {
+    const s = leadGet("status-" + id, "미착수");
+    return leadStatuses().indexOf(s) >= 0 ? s : "미착수";
+  }
+  function leadMemo(id) { return leadGet("memo-" + id, ""); }
+  function leadCB(id) { return leadGet("cb-" + id, ""); }
+  function leadCBDone(id) { return leadGet("cbdone-" + id, "0") === "1"; }
+  function leadStatusTone(st) { return st === "통화중" || st === "콜백예약" ? "is-amber" : st === "상담완료" ? "is-green" : ""; }
+  function leadCBWhen(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || "");
+    if (!m) return "";
+    const wd = ["일", "월", "화", "수", "목", "금", "토"][new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()];
+    return (+m[2]) + "-" + m[3] + " (" + wd + ") " + m[4] + ":" + m[5];
+  }
+  function leadCBDayDiff(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || "");
+    if (!m) return null;
+    return dayDiffKst(m[1] + "-" + m[2] + "-" + m[3]);
+  }
+  function leadFillName(body, name) {
+    if (!name) return body || "";
+    return String(body || "").split("{이름}").join(name);
+  }
+  function leadCycleStatus(id) {
+    const arr = leadStatuses();
+    const cur = arr.indexOf(leadStatus(id));
+    return arr[(cur + 1) % arr.length];
+  }
+
+  function leadCard(l) {
+    const st = leadStatus(l.id);
+    const open = leadState.open.has(l.id);
+    const cb = leadCB(l.id);
+    const d = sub.leads.data;
+    const tpls = d.templates || [];
+
+    const card = el("article", "lead-card" + (open ? " is-open" : "") + (st === "미착수" ? " is-misu" : ""));
+    const head = el("button", "lead-head");
+    head.type = "button";
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+
+    const main = el("span", "lead-main");
+    const top = el("span", "lead-topline");
+    top.appendChild(el("strong", "lead-nm", l.name || ""));
+    top.appendChild(el("span", "lead-form " + (l.form === "new" ? "is-new" : "is-old"), l.formLabel || l.form || ""));
+    top.appendChild(el("span", "lead-tag " + leadStatusTone(st), st));
+    main.appendChild(top);
+    main.appendChild(el("span", "lead-sub", (l.channelLabel || l.channel || "") + " · " + (l.createdLabel || "") + " 접수 · 자동문자 " + (l.sms || "미발송")));
+
+    const line2 = el("span", "lead-sub lead-phone-line");
+    line2.appendChild(el("span", "lead-phone", l.phoneMasked || "연락처 없음"));
+    const smsOk = (l.sms || "").indexOf("발송완료") >= 0;
+    line2.appendChild(el("span", "lead-sms " + (smsOk ? "is-ok" : "is-wait"), smsOk ? "안내문자 발송완료" : (l.sms || "미발송")));
+    main.appendChild(line2);
+
+    const memo = leadMemo(l.id).trim();
+    if (memo) main.appendChild(el("span", "lead-memo-line", "메모 · " + memo.replace(/\s+/g, " ").slice(0, 80)));
+    if (cb) main.appendChild(el("span", "lead-cb-line", "콜백 " + leadCBWhen(cb) + (leadCBDone(l.id) ? " · 완료" : "")));
+    head.appendChild(main);
+    head.appendChild(el("span", "lead-chev", "▾"));
+    card.appendChild(head);
+
+    const detail = el("div", "lead-detail");
+
+    detail.appendChild(el("span", "coach-lbl", "응대 상태 (이 브라우저에만)"));
+    const grid = el("div", "lead-status-grid");
+    leadStatuses().forEach((s) => {
+      const b = el("button", "lead-stbtn" + (s === st ? " is-active" : "") + (leadStatusTone(s) ? " " + leadStatusTone(s) : ""));
+      b.type = "button";
+      b.textContent = s;
+      b.setAttribute("aria-pressed", s === st ? "true" : "false");
+      b.addEventListener("click", () => { leadSet("status-" + l.id, s); renderLeads(); });
+      grid.appendChild(b);
+    });
+    detail.appendChild(grid);
+
+    const cbRow = el("div", "lead-cb-row");
+    const cbLbl = el("label", "lead-cb-fld");
+    cbLbl.appendChild(el("span", "coach-lbl", "콜백 일시"));
+    const cbInput = document.createElement("input");
+    cbInput.type = "datetime-local";
+    cbInput.className = "lead-cb-input";
+    cbInput.value = cb || "";
+    cbInput.addEventListener("change", () => { leadSet("cb-" + l.id, cbInput.value); renderLeads(); });
+    cbLbl.appendChild(cbInput);
+    cbRow.appendChild(cbLbl);
+    if (cb) {
+      const clr = el("button", "btn-soft lead-cb-clear", "지우기");
+      clr.type = "button";
+      clr.addEventListener("click", () => { leadSet("cb-" + l.id, ""); leadSet("cbdone-" + l.id, "0"); renderLeads(); });
+      cbRow.appendChild(clr);
+    }
+    detail.appendChild(cbRow);
+
+    const memoFld = el("label", "lead-memo-fld");
+    memoFld.appendChild(el("span", "coach-lbl", "메모 (이 브라우저에만)"));
+    const ta = document.createElement("textarea");
+    ta.className = "lead-memo";
+    ta.rows = 2;
+    ta.placeholder = "통화 내용·다음 할 일을 적어 두세요";
+    ta.value = leadMemo(l.id);
+    ta.addEventListener("input", () => leadSet("memo-" + l.id, ta.value));
+    memoFld.appendChild(ta);
+    detail.appendChild(memoFld);
+
+    if (tpls.length) {
+      const pick = el("div", "lead-tpl-pick");
+      const pickLbl = el("span", "coach-lbl", "이 리드 이름으로 멘트 복사");
+      pick.appendChild(pickLbl);
+      const row = el("div", "lead-detail-tplrow");
+      const sel = document.createElement("select");
+      sel.className = "lead-tpl-sel lead-detail-tplsel";
+      tpls.forEach((t) => {
+        const o = document.createElement("option");
+        o.value = t.id; o.textContent = t.title + " · " + t.cat;
+        sel.appendChild(o);
+      });
+      row.appendChild(sel);
+      const copyBtn = el("button", "btn-primary lead-tpl-copy", "📋 복사");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", () => {
+        const t = tpls.find((x) => x.id === sel.value) || tpls[0];
+        copyTextSafe(leadFillName(t.body, l.name)).then((ok) => toast(ok ? "멘트를 복사했어요 · 문자 앱에 붙여넣으세요" : "복사가 막혔어요 · 길게 눌러 복사해 주세요"));
+      });
+      row.appendChild(copyBtn);
+      pick.appendChild(row);
+      const preview = el("p", "lead-tpl-preview", leadFillName(tpls[0].body, l.name));
+      sel.addEventListener("change", () => {
+        const t = tpls.find((x) => x.id === sel.value) || tpls[0];
+        preview.textContent = leadFillName(t.body, l.name);
+      });
+      pick.appendChild(preview);
+      detail.appendChild(pick);
+    }
+
+    card.appendChild(detail);
+    head.addEventListener("click", () => {
+      if (leadState.open.has(l.id)) leadState.open.delete(l.id);
+      else leadState.open.add(l.id);
+      const on = leadState.open.has(l.id);
+      card.classList.toggle("is-open", on);
+      head.setAttribute("aria-expanded", on ? "true" : "false");
+    });
+    return card;
+  }
+
+  function renderLeadTemplates(leads) {
+    const d = sub.leads.data;
+    const tpls = d.templates || [];
+    const selBox = $("#leadTplSel");
+    if (selBox) {
+      selBox.innerHTML = "";
+      const o0 = document.createElement("option");
+      o0.value = ""; o0.textContent = "선택 안 함 ({이름} 그대로)";
+      selBox.appendChild(o0);
+      leads.forEach((l) => {
+        const o = document.createElement("option");
+        o.value = l.id; o.textContent = l.name + " · " + (l.formLabel || "");
+        if (l.id === leadState.tplLead) o.selected = true;
+        selBox.appendChild(o);
+      });
+      selBox.onchange = () => { leadState.tplLead = selBox.value; renderLeads(); };
+    }
+    const box = $("#leadTemplates");
+    if (!box) return;
+    box.innerHTML = "";
+    const selLead = leads.find((l) => l.id === leadState.tplLead);
+    const nm = selLead ? selLead.name : "";
+    tpls.forEach((t) => {
+      const card = el("article", "lead-tpl");
+      const head = el("div", "lead-tpl-head");
+      head.appendChild(el("h3", "lead-tpl-title", t.title));
+      head.appendChild(el("span", "lead-tpl-cat", t.cat));
+      card.appendChild(head);
+      const body = el("p", "lead-tpl-body", leadFillName(t.body, nm));
+      card.appendChild(body);
+      const acts = el("div", "lead-tpl-acts");
+      const cb = el("button", "btn-primary lead-tpl-copy", "📋 복사");
+      cb.type = "button";
+      cb.addEventListener("click", () => {
+        copyTextSafe(leadFillName(t.body, nm)).then((ok) => toast(ok ? "멘트를 복사했어요 · 문자 앱에 붙여넣으세요" : "복사가 막혔어요 · 길게 눌러 복사해 주세요"));
+      });
+      acts.appendChild(cb);
+      card.appendChild(acts);
+      box.appendChild(card);
+    });
+  }
+
+  function renderLeadCallbacks(leads) {
+    const box = $("#leadCallbacks");
+    if (!box) return;
+    box.innerHTML = "";
+    const items = [];
+    leads.forEach((l) => {
+      const cb = leadCB(l.id);
+      if (!cb) return;
+      items.push({ lead: l, cb: cb, diff: leadCBDayDiff(cb), done: leadCBDone(l.id), ts: Date.parse(cb) || 0 });
+    });
+    items.sort((a, b) => (a.done === b.done ? a.ts - b.ts : a.done ? 1 : -1));
+
+    if (!items.length) {
+      const empty = el("div", "lead-cb-empty");
+      empty.appendChild(el("p", null, "아직 잡힌 콜백이 없어요."));
+      empty.appendChild(el("p", "lead-cb-empty-sub", "리드 카드를 눌러 콜백 일시를 정하면 여기에 날짜순으로 모여요."));
+      box.appendChild(empty);
+    } else {
+      items.forEach((it) => {
+        const row = el("div", "lead-cb-item" + (it.done ? " is-done" : ""));
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.checked = it.done;
+        chk.setAttribute("aria-label", it.lead.name + " 콜백 완료");
+        chk.addEventListener("change", () => { leadSet("cbdone-" + it.lead.id, chk.checked ? "1" : "0"); renderLeads(); });
+        row.appendChild(chk);
+        const main = el("div", "lead-cb-main");
+        main.appendChild(el("strong", "lead-cb-name", it.lead.name + " · " + leadCBWhen(it.cb)));
+        let badge, cls;
+        if (it.done) { badge = "완료"; cls = "is-done"; }
+        else if (it.diff < 0) { badge = (-it.diff) + "일 지남"; cls = "is-overdue"; }
+        else if (it.diff === 0) { badge = "오늘"; cls = "is-today"; }
+        else { badge = "D-" + it.diff; cls = "is-soon"; }
+        main.appendChild(el("span", "lead-cb-badge " + cls, badge));
+        main.appendChild(el("span", "lead-cb-sub", leadStatus(it.lead.id) + " · " + (it.lead.phoneMasked || "")));
+        row.appendChild(main);
+        box.appendChild(row);
+      });
+    }
+    const subEl = $("#leadCbSub");
+    if (subEl) {
+      const left = items.filter((i) => !i.done).length;
+      subEl.textContent = items.length ? "예약 " + items.length + "건 · 남은 " + left + "건" : "예약된 콜백 없음";
+    }
+  }
+
+  function renderLeads() {
+    const d = sub.leads && sub.leads.data;
+    const asOf = $("#leadsAsOf");
+    if (!d) {
+      if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      return;
+    }
+    if (asOf) asOf.textContent = d.asOfLabel || d.updatedAtLabel || "";
+    const leads = Array.isArray(d.leads) ? d.leads : [];
+    const statuses = leadStatuses();
+
+    const by = {};
+    let active = 0, doneCount = 0;
+    leads.forEach((l) => {
+      const st = leadStatus(l.id);
+      by[st] = (by[st] || 0) + 1;
+      if (st === "통화중" || st === "콜백예약") active++;
+      if (st === "상담완료") doneCount++;
+    });
+    const misu = by["미착수"] || 0;
+    const cbDoneCount = leads.filter((l) => leadCB(l.id) && leadCBDone(l.id)).length;
+
+    const stats = $("#leadStats");
+    if (stats) {
+      stats.innerHTML = "";
+      [
+        { icon: "📞", name: "전체 리드", tag: "새 4 · 기존 3", value: leads.length + "명", meta: d.headline || "치아보험 메타 광고 리드", tone: "" },
+        { icon: "⏳", name: "미착수", tag: "응대 전", value: misu + "명", meta: "응대 상태 미변경", tone: misu ? "amber" : "green" },
+        { icon: "💬", name: "통화중·콜백", tag: "진행", value: active + "명", meta: "콜백 완료 " + cbDoneCount + "건", tone: active ? "blue" : "" },
+        { icon: "✅", name: "상담완료", tag: "완료", value: doneCount + "명", meta: "이 브라우저 기준", tone: doneCount ? "green" : "" },
+      ].forEach((cfg) => stats.appendChild(statCard(cfg)));
+    }
+
+    const fbox = $("#leadFilters");
+    if (fbox) {
+      fbox.innerHTML = "";
+      ["전체"].concat(statuses).forEach((f) => {
+        const n = f === "전체" ? leads.length : (by[f] || 0);
+        const b = el("button", "filter-chip" + (leadState.filter === f ? " is-active" : ""));
+        b.type = "button";
+        b.appendChild(el("span", null, f));
+        b.appendChild(el("b", null, String(n)));
+        b.addEventListener("click", () => { leadState.filter = f; renderLeads(); });
+        fbox.appendChild(b);
+      });
+    }
+
+    const list = leadState.filter === "전체" ? leads : leads.filter((l) => leadStatus(l.id) === leadState.filter);
+    const box = $("#leadList");
+    if (box) {
+      box.innerHTML = "";
+      if (!list.length) box.appendChild(el("p", "coach-empty", leads.length ? "'" + leadState.filter + "' 상태의 리드가 없어요." : "아직 리드가 없어요."));
+      else list.forEach((l) => box.appendChild(leadCard(l)));
+    }
+    const lsub = $("#leadListSub");
+    if (lsub) lsub.textContent = "표시 " + list.length + "명 · 전체 " + leads.length + "명 · 새 양식 " + leads.filter((l) => l.form === "new").length + " · 기존 양식 " + leads.filter((l) => l.form === "old").length;
+
+    renderLeadTemplates(leads);
+    renderLeadCallbacks(leads);
+    const note = $("#leadsNote");
     if (note) note.textContent = d.note || "";
   }
 
@@ -5310,8 +6003,8 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaads: "#viewMetaAds", biseoting: "#viewBiseoting", books: "#viewBooks", creations: "#viewCreations" };
-  const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, biseoting: BISO_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaads: "#viewMetaAds", biseoting: "#viewBiseoting", coaching: "#viewCoaching", leads: "#viewLeads", books: "#viewBooks", creations: "#viewCreations" };
+  const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, biseoting: BISO_URL, coaching: COACH_URL, leads: LEADS_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
 
   async function loadSub(name, url) {
     if (sub[name].loaded && sub[name].data) return sub[name].data;
@@ -5340,6 +6033,8 @@
     else if (name === "trials") renderTrials();
     else if (name === "metaads") renderMetaAds();
     else if (name === "biseoting") renderBiseoting();
+    else if (name === "coaching") renderCoaching();
+    else if (name === "leads") renderLeads();
     else if (name === "creations") renderCreations();
     else if (name === "insurance") renderInsurance();
     else if (name === "books") renderBooks();
