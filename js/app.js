@@ -2924,6 +2924,17 @@
     return arr[(cur + 1) % arr.length];
   }
 
+  /* 🔗 구글 시트 직링크 — 리드의 sheet(탭)와 row(행)에 맞춰 해당 셀로 바로 간다.
+     공개 저장소에는 시트 주소(공개 식별자)만 두고 전체 전화번호·토큰은 넣지 않는다. */
+  const LEAD_SHEET_BASE = "https://docs.google.com/spreadsheets/d/1NV2rQoiy1bEhUpXXh2-0Animt839KJSiXilHpnfrYOU/edit";
+  const LEAD_SHEET_GIDS = { "리드DB": "139966685", "리드DB_기존양식": "1814509999" };
+  function leadSheetUrl(l) {
+    const gid = LEAD_SHEET_GIDS[l && l.sheet];
+    const row = parseInt(l && l.row, 10);
+    if (!gid) return LEAD_SHEET_BASE;
+    return LEAD_SHEET_BASE + "#gid=" + gid + (row > 0 ? "&range=A" + row : "");
+  }
+
   function leadCard(l) {
     const st = leadStatus(l.id);
     const open = leadState.open.has(l.id);
@@ -2960,6 +2971,17 @@
     head.appendChild(main);
     head.appendChild(el("span", "lead-chev", "▾"));
     card.appendChild(head);
+
+    /* 🔗 시트 바로가기 — 카드마다 항상 보이는 한 줄(마스킹 유지, 전체 번호는 시트에서). */
+    const sheetRow = el("div", "lead-sheet-row");
+    sheetRow.appendChild(el("span", "lead-sheet-info", (l.sheet || "리드DB") + (l.row ? " " + l.row + "행" : "") + " · 전체 번호는 시트에서"));
+    const sheetLink = el("a", "lead-sheet-btn", "시트에서 보기 ↗");
+    sheetLink.href = leadSheetUrl(l);
+    sheetLink.target = "_blank";
+    sheetLink.rel = "noopener noreferrer";
+    sheetLink.setAttribute("aria-label", (l.name || "리드") + " 구글 시트에서 보기 (새 창)");
+    sheetRow.appendChild(sheetLink);
+    card.appendChild(sheetRow);
 
     const detail = el("div", "lead-detail");
 
