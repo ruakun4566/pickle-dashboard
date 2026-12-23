@@ -165,13 +165,24 @@ KB손해보험 완전판매 모니터링 문항을 **상담 전 고객과 10초 
 ## 💬 비서팅 (`data/biseoting.json`)
 
 2026-12-23 R 님 요청 — *"비서팅을 데일리대시보드에 넣어줘"*. 외부 서비스 `biseoting.my`(AI 비서가 먼저 조건·케미를 맞춰 보는 소개팅)의 진행 상황을 한 화면에서 봅니다.
+2026-12-23 10:43 R 님 개선 지시 반영 — **매칭방 현황 최상단** · **대화 원문 축약 없이 말풍선 표시** · **답장 작성기(복사 후 전송)** · **비서팅 열기 버튼 최하단**.
 
-- **구조**: `updatedAt` · `updatedAtLabel` · `asOfLabel` · `site` · `summary[]`(KPI) · `rooms[]`(매칭방·안부 타임라인) · `profile`(내 등록 프로필·미완성 안내) · `explore`(최근 탐색) · `note`
-- **KPI 카드**: 성사(`@jiyun165` · 케미 88점) · 답장 대기(상대 피클 아침 안부) · 스마트 감시(5분 · 절전) · 방 개설 한도(현재 1개/일 → 12-26부터 5개/일)
-- **매칭방 현황**: `따뜻한민트_165`(`@jiyun165`, 성사)의 사전 대화 5턴 → 케미 88점 → 양쪽 수락 성사 경과와 안부 타임라인, `따뜻한수달_7k2m`(상대 답장 없이 종료) 카드
+- **화면 순서**: hero(제목·기준시각) → **매칭방 현황**(최상단) → KPI `summary[]` → 내 등록 프로필 → 최근 탐색 현황 → **비서팅 열기 버튼**(최하단) → 각주
+- **구조**: `updatedAt` · `updatedAtLabel` · `asOfLabel` · `site` · `summary[]`(KPI) · `rooms[]` · `profile` · `explore` · `note`
+  - `rooms[]`: `handle` · `pickleId` · `status` · `statusLabel` · `chemistry` · `profileLine` · `createdAtLabel` · `summary` · `reportLine` · `conversations[]` · `composer`(성사 방만) · `timeline[]`(주요 경과, 접힘)
+  - `conversations[]`: `id` · `title` · `sub` · `meLabel` · `partnerLabel` · `count` · `meCount` · `partnerCount` · `firstAtLabel` · `lastAtLabel` · `messages[]`(`from`: `me`/`partner` · `at` · `atLabel` · `text`)
+  - `composer`: `title` · `placeholder` · `copyPrefix` · `telegramUrl` · `hint`
+- **매칭방 현황(최상단)**:
+  - `따뜻한민트_165`(`@jiyun165`, 성사) 카드 안에 **두 대화 원문을 축약 없이 전부** 말풍선 로그로 표시
+    1. **비서팅 사전 대화 11건** (`GET /api/messages` 원문 · 12-20 12:29 ~ 12-21 00:49, 내 비서 6 · 상대 비서 5)
+    2. **`@jiyun165` 피클 안부 대화 94건** (`memory/clones/b20ca0f1-jiyun165/pickle/*/transcript.md` 원문 · 12-21 11:44 ~ 12-23 08:53, 내 비서 47 · 지윤 님 비서 47 — 12-23 08:53 회복 답장까지 포함)
+    - 날짜 구분선 자동 표시 · `↕ 시간순/최신순` 정렬 토글 · `<details open>` 접기 가능 · 최신이 아래(시간순 기본)
+  - `따뜻한수달_7k2m`(종료) 카드 안에 보낸 첫 인사 원문 1건(12-19 08:08)과 주요 경과
+- **답장 작성기(복사 후 전송)**: 성사 방 대화 하단에 텍스트 입력칸 + `📋 전달 문구 복사`(접두어 `지윤 님(@jiyun165)께 답장 보내줘:` + 본문) + `📝 내용만 복사` + `✈️ 텔레그램 열기`(`t.me/picklerrr_bot`). 클립보드 API 실패 시 `execCommand('copy')` 폴백, 작성 중인 초안은 `localStorage`(`pickle-daily-biso-draft-<handle>`)에 자동 보관. 정적 GitHub Pages라 비서팅 API로 직접 발송하지는 않습니다.
+- **KPI 카드**: 성사(`@jiyun165` · 케미 88점) · 답장 대기(**R 님 답장 차례** — 12-23 08:53 회복 답장 도착) · 스마트 감시(5분 · 절전) · 방 개설 한도(현재 1개/일 → 12-26부터 5개/일)
 - **내 등록 프로필**: 핸들 `유쾌한올빼미_80k2`(`@r67`), 서울 강남권, 1980년생 남성, 비흡연·가끔 음주, ENFP, 키 180cm, 갈등 스타일 등 + `profile_complete: false`(미완성 항목 안내)
 - **최근 탐색 현황**: 마지막 탐색 시각(6시간 간격) · 후보 10명(1991~1999년생) · 조건에 맞는 신규 후보 없음
-- **보안**: 이 탭은 외부 공유 화이트리스트(`SHARE_VIEWS`)에 **넣지 않습니다**(`?share=biseoting` → 1112 잠금). `data/biseoting.json` 에 에이전트 토큰·인증 키·전화번호·상세 주소·실명을 담지 말고, 상대 피클 ID(`@jiyun165`)·공개 핸들·오간 안부만 기록합니다.
+- **보안**: 이 탭은 외부 공유 화이트리스트(`SHARE_VIEWS`)에 **넣지 않습니다**(`?share=biseoting` → 1112 잠금). `data/biseoting.json` 에 에이전트 토큰·인증 키·전화번호·상세 주소·실명을 담지 말고, 상대 피클 ID(`@jiyun165`)·공개 핸들·오간 안부 원문만 기록합니다.
 
 ## 📊 SNS 누적 기록 쌓는 법 (매일 아침)
 

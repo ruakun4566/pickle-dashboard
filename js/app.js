@@ -2134,6 +2134,177 @@
   /* ── 💬 비서팅 ─────────────────────────────────────── */
   /* biseoting.my(외부 AI 비서 소개팅)의 프로필·매칭방·탐색 현황을 요약한다.
      data/biseoting.json 에는 토큰·연락처·실명 같은 민감정보를 담지 않는다. */
+  const BISO_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+  const bisoConvDesc = {};   // 대화 원문 정렬 상태 (false=시간순, true=최신순)
+  const BISO_DRAFT_PREFIX = "pickle-daily-biso-draft-";
+
+  function bisoDateLabel(ymd) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || "");
+    if (!m) return ymd || "";
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return (+m[2]) + "월 " + (+m[3]) + "일 (" + BISO_WEEKDAYS[d.getUTCDay()] + ")";
+  }
+
+  function bisoConvKey(room, conv) {
+    return (room.handle || "") + ":" + (conv.id || conv.title || "conv");
+  }
+
+  /* 대화 원문 1블록 — 축약하지 않고 메시지 단위 말풍선으로 그대로 보여 준다. */
+  function bisoConvBlock(room, conv) {
+    const key = bisoConvKey(room, conv);
+    const msgs = Array.isArray(conv.messages) ? conv.messages : [];
+    const desc = !!bisoConvDesc[key];
+    const meCount = conv.meCount !== undefined ? conv.meCount : msgs.filter((m) => m.from === "me").length;
+    const partnerCount = conv.partnerCount !== undefined ? conv.partnerCount : msgs.filter((m) => m.from !== "me").length;
+
+    const det = el("details", "biso-conv");
+    det.open = true;
+    const summary = el("summary", "biso-conv-head");
+    summary.appendChild(el("span", "biso-conv-title", "💬 " + (conv.title || "대화 원문")));
+    summary.appendChild(el("span", "biso-conv-count", (conv.count !== undefined ? conv.count : msgs.length) + "건"));
+    det.appendChild(summary);
+
+    const sub = el("div", "biso-conv-sub");
+    sub.appendChild(el("span", "biso-conv-subtext", conv.sub || ""));
+    const orderBtn = el("button", "btn-soft btn-mini biso-conv-order", desc ? "↕ 최신순" : "↕ 시간순");
+    orderBtn.type = "button";
+    orderBtn.title = "대화 원문 정렬 바꾸기";
+    orderBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      bisoConvDesc[key] = !bisoConvDesc[key];
+      det.replaceWith(bisoConvBlock(room, conv));
+    });
+    sub.appendChild(orderBtn);
+    det.appendChild(sub);
+
+    const counts = el("div", "biso-conv-counts");
+    counts.appendChild(el("span", "biso-count-chip is-me", (conv.meLabel || "내 비서") + " " + meCount + "건"));
+    counts.appendChild(el("span", "biso-count-chip is-partner", (conv.partnerLabel || "상대 비서") + " " + partnerCount + "건"));
+    if (conv.firstAtLabel && conv.lastAtLabel) {
+      counts.appendChild(el("span", "biso-conv-range", conv.firstAtLabel + " ~ " + conv.lastAtLabel));
+    }
+    det.appendChild(counts);
+
+    const chat = el("div", "biso-chat");
+    const ordered = desc ? msgs.slice().reverse() : msgs;
+    let lastDate = "";
+    ordered.forEach((m) => {
+      const at = m.at || "";
+      const date = at.slice(0, 10);
+      if (date && date !== lastDate) {
+        lastDate = date;
+        chat.appendChild(el("div", "biso-chat-date", bisoDateLabel(date)));
+      }
+      const isMe = m.from === "me";
+      const row = el("div", "biso-msg-row " + (isMe ? "is-me" : "is-partner"));
+      const bubble = el("div", "biso-bubble");
+      const meta = el("div", "biso-bubble-meta");
+      meta.appendChild(el("span", "biso-bubble-who", isMe ? (conv.meLabel || "내 비서") : (conv.partnerLabel || "상대 비서")));
+      meta.appendChild(el("span", "biso-bubble-at", m.atLabel || at));
+      bubble.appendChild(meta);
+      bubble.appendChild(el("p", "biso-bubble-text", m.text || ""));
+      row.appendChild(bubble);
+      chat.appendChild(row);
+    });
+    det.appendChild(chat);
+    return det;
+  }
+
+  function bisoLegacyCopy(text) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function bisoCopy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => bisoLegacyCopy(text));
+    }
+    return Promise.resolve(bisoLegacyCopy(text));
+  }
+
+  /* 답장 작성기 — 정적 페이지라 직접 발송 대신 문구를 복사해 피클 채팅으로 보낸다. */
+  function bisoComposer(room) {
+    const cfg = room.composer || {};
+    const box = el("section", "biso-composer");
+    box.appendChild(el("h3", "biso-composer-title", "✍️ " + (cfg.title || "답장 작성기 (복사 후 전송)")));
+
+    const ta = document.createElement("textarea");
+    ta.className = "biso-composer-input";
+    ta.rows = 3;
+    ta.maxLength = 1000;
+    ta.placeholder = cfg.placeholder || "전할 답장을 적어 보세요…";
+    ta.setAttribute("aria-label", "답장 작성");
+    const draftKey = BISO_DRAFT_PREFIX + (room.handle || "room");
+    try {
+      const saved = localStorage.getItem(draftKey);
+      if (saved) ta.value = saved;
+    } catch (e) { /* 저장소 접근 불가 시 무시 */ }
+    ta.addEventListener("input", () => {
+      try { localStorage.setItem(draftKey, ta.value); } catch (e) { /* 무시 */ }
+    });
+    box.appendChild(ta);
+
+    const acts = el("div", "biso-composer-acts");
+    const copyBtn = el("button", "btn-primary biso-composer-copy", "📋 전달 문구 복사");
+    copyBtn.type = "button";
+    acts.appendChild(copyBtn);
+    const rawBtn = el("button", "btn-soft biso-composer-copy-raw", "📝 내용만 복사");
+    rawBtn.type = "button";
+    acts.appendChild(rawBtn);
+    if (cfg.telegramUrl) {
+      const tg = el("a", "btn-soft biso-composer-tg", "✈️ 텔레그램 열기");
+      tg.href = cfg.telegramUrl;
+      tg.target = "_blank";
+      tg.rel = "noopener noreferrer";
+      acts.appendChild(tg);
+    }
+    box.appendChild(acts);
+
+    const status = el("p", "biso-composer-status", "");
+    status.setAttribute("role", "status");
+    box.appendChild(status);
+    if (cfg.hint) box.appendChild(el("p", "biso-composer-hint", cfg.hint));
+
+    let timer = null;
+    function flash(msg, tone) {
+      status.textContent = msg;
+      status.className = "biso-composer-status" + (tone ? " is-" + tone : "");
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => { status.textContent = ""; status.className = "biso-composer-status"; }, 4000);
+    }
+    function doCopy(kind) {
+      const raw = ta.value.trim();
+      if (!raw) {
+        flash("답장 내용을 먼저 입력해 주세요.", "warn");
+        ta.focus();
+        return;
+      }
+      const prefix = cfg.copyPrefix || ((room.pickleId || room.handle || "") + "께 답장 전달해줘:");
+      const text = kind === "raw" ? raw : prefix + "\n" + raw;
+      bisoCopy(text).then((ok) => {
+        if (ok) flash("✅ 복사했어요! 피클 채팅에 붙여넣어 보내면 돼요.", "ok");
+        else flash("복사가 막혔어요. 입력칸의 글을 길게 눌러 직접 복사해 주세요.", "warn");
+      });
+    }
+    copyBtn.addEventListener("click", () => doCopy("wrapped"));
+    rawBtn.addEventListener("click", () => doCopy("raw"));
+    return box;
+  }
+
   function bisoRoomCard(room) {
     const st = room.status || "";
     const card = el("article", "biso-room" + (st === "matched" ? " is-matched" : st === "passed" ? " is-passed" : ""));
@@ -2158,12 +2329,21 @@
     if (room.summary) card.appendChild(el("p", "biso-room-summary", room.summary));
     if (room.reportLine) card.appendChild(el("p", "biso-room-report", "📋 " + room.reportLine));
 
+    const convs = Array.isArray(room.conversations) ? room.conversations : [];
+    if (convs.length) {
+      const wrap = el("div", "biso-convs");
+      convs.forEach((conv) => wrap.appendChild(bisoConvBlock(room, conv)));
+      card.appendChild(wrap);
+    }
+
+    if (st === "matched" && room.composer) card.appendChild(bisoComposer(room));
+
     if (Array.isArray(room.timeline) && room.timeline.length) {
       const det = el("details", "biso-tl");
-      det.open = st === "matched";
-      det.appendChild(el("summary", null, "안부 타임라인 " + room.timeline.length + "건 · 최신순"));
+      det.open = false;
+      det.appendChild(el("summary", null, "주요 경과 타임라인 " + room.timeline.length + "건"));
       const ol = el("ol", "biso-tl-list");
-      room.timeline.slice().reverse().forEach((t) => {
+      room.timeline.slice().forEach((t) => {
         const li = el("li", "biso-tl-item");
         li.appendChild(el("span", "biso-tl-date", t.date || ""));
         li.appendChild(el("span", "biso-tl-text", t.text || ""));
