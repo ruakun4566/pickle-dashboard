@@ -39,7 +39,7 @@
      개인·업무·계정 정보가 있는 나머지 탭은 절대 허용하지 않는다. */
   const SHARE_PREFIX = "pickle-daily-share-";
   const SHARE_VIEWS = {
-    calc: { title: "연금·세액공제 계산기", icon: "🧮" },
+    calc: { title: "연금·은퇴 계산기", icon: "🧮" },
     monitor: { title: "모바일 모니터링", icon: "✅" },
     news: { title: "뉴스 브리핑", icon: "📰" },
     creations: { title: "제작물", icon: "🎨" },
@@ -5159,8 +5159,10 @@
        공제율 16.5%(총급여 5,500·종합소득 4,500 이하) / 13.2%(초과), 지방소득세 포함
      · 연금 갭: 단순 합산 또는 물가·운용 수익률 반영(실질수익률) */
   const CALC_KEY = "pickle-daily-pension-calc-v1";
+  const CALC_TAB_VERSION = 2; // v2: 연금·은퇴 탭 통합 + 2대연금 서브탭 기본 활성
   const CALC_DEFAULTS = {
-    tab: "credit",
+    tab: "twogen",
+    tabVersion: CALC_TAB_VERSION,
     incomeType: "salary", income: 5000, pension: 600, irp: 300, isa: 0,
     age: 46, retireAge: 65, life: 90, goal: 300,
     nj: 120, dc: 80, pp: 40, etc: 0,
@@ -5178,16 +5180,23 @@
     nj: "calcNj", dc: "calcDc", pp: "calcPp", etc: "calcEtc",
     infl: "calcInfl", retRate: "calcReturn",
   };
-  const CALC_PANELS = { credit: "#calcPanelCredit", gap: "#calcPanelGap", rules: "#calcPanelRules" };
+  const CALC_PANELS = { twogen: "#calcPanelTwoGen", credit: "#calcPanelCredit", gap: "#calcPanelGap", rules: "#calcPanelRules" };
   let calcData = null;
 
   function calcLoad() {
     const saved = readJSON(localStorage, shareKey(CALC_KEY));
     const d = Object.assign({}, CALC_DEFAULTS);
+    let savedOk = false;
     if (saved && typeof saved === "object") {
       Object.keys(CALC_DEFAULTS).forEach((k) => {
         if (saved[k] !== undefined && saved[k] !== null) d[k] = saved[k];
       });
+      savedOk = true;
+    }
+    // 기존(연금·세액공제 시절) 저장값은 한 번만 2대연금 서브탭 기본으로 옮긴다
+    if (!savedOk || saved.tabVersion !== CALC_TAB_VERSION) {
+      d.tab = "twogen";
+      d.tabVersion = CALC_TAB_VERSION;
     }
     return d;
   }
@@ -5258,7 +5267,7 @@
   }
 
   function calcSetTab(tab) {
-    if (!CALC_PANELS[tab]) tab = "credit";
+    if (!CALC_PANELS[tab]) tab = "twogen";
     calcData.tab = tab;
     $$("#calcSubNav .calc-sub-btn").forEach((b) => {
       const on = b.dataset.calctab === tab;
@@ -5269,6 +5278,9 @@
       const n = $(CALC_PANELS[k]);
       if (n) n.hidden = k !== tab;
     });
+    const rep = $("#twoGenReport");
+    if (rep) rep.hidden = tab !== "twogen";
+    if (tab === "twogen" && window.TwoGen) window.TwoGen.render();
   }
 
   function calcRenderCredit() {
@@ -5464,6 +5476,7 @@
     if (!calcData) return;
     calcRenderCredit();
     calcRenderGap();
+    if (window.TwoGen) window.TwoGen.render();
   }
 
   function calcInit() {
@@ -5471,7 +5484,8 @@
     if (!box) return;
     calcData = calcLoad();
     calcApplyForm();
-    calcSetTab(calcData.tab || "credit");
+    if (window.TwoGen) window.TwoGen.init();
+    calcSetTab(calcData.tab || "twogen");
     calcRender();
 
     box.addEventListener("input", (e) => {

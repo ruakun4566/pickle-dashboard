@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body>
 
@@ -110,7 +110,7 @@
 
   <main class="shell">
 
-    <!-- 화면 전환 (오늘 / 뉴스 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 내 보험 / 연금·세액공제 / 모니터링 / 메타·리드 / 비서팅 / 김미경 코칭 / 독서 / 제작물) -->
+    <!-- 화면 전환 (오늘 / 뉴스 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 내 보험 / 연금·은퇴 / 모니터링 / 메타·리드 / 비서팅 / 김미경 코칭 / 독서 / 제작물) -->
     <nav class="viewswitch" id="viewSwitch" aria-label="화면 선택">
       <button type="button" class="viewswitch-btn is-active" data-view="today">📋 <span class="vl">오늘</span><span class="vs">오늘</span></button>
       <button type="button" class="viewswitch-btn" data-view="news">📰 <span class="vl">뉴스 브리핑</span><span class="vs">뉴스</span></button>
@@ -120,7 +120,7 @@
       <button type="button" class="viewswitch-btn" data-view="gifti">🎁 <span class="vl">기프티콘</span><span class="vs">기프티콘</span></button>
       <button type="button" class="viewswitch-btn" data-view="points">✈️ <span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
       <button type="button" class="viewswitch-btn" data-view="insurance">🛡️ <span class="vl">내 보험</span><span class="vs">보험</span></button>
-      <button type="button" class="viewswitch-btn" data-view="calc">🧮 <span class="vl">연금·세액공제</span><span class="vs">연금계산</span></button>
+      <button type="button" class="viewswitch-btn" data-view="calc">🧮 <span class="vl">연금·은퇴</span><span class="vs">연금·은퇴</span></button>
       <button type="button" class="viewswitch-btn" data-view="monitor">✅ <span class="vl">모니터링</span><span class="vs">모니터링</span></button>
       <button type="button" class="viewswitch-btn" data-view="metaleads">📣 <span class="vl">메타·리드</span><span class="vs">메타·리드</span></button>
       <button type="button" class="viewswitch-btn" data-view="biseoting">💬 <span class="vl">비서팅</span><span class="vs">비서팅</span></button>
@@ -875,17 +875,169 @@
 
     </section>
 
-    <!-- ── 🧮 연금·세액공제 계산기 ────────────────────────── -->
+    <!-- ── 🧮 연금·은퇴 (👨‍👧 2대연금 · 세액공제 환급 · 연금 갭 · 핵심 기준) ───── -->
     <section class="view" id="viewCalc" hidden aria-labelledby="calcTitle">
 
       <div class="hero-card">
-        <p class="hero-eyebrow">상담용 간편 계산기 · 입력값은 이 기기에만 저장</p>
-        <h2 id="calcTitle">🧮 연금·세액공제 계산기</h2>
-        <p class="hero-sub">상담 중 휴대폰에서 고객과 바로 입력해 보는 계산기예요. 세액공제 환급액과 노후 부족액을 계산하고, 핵심 기준을 한눈에 확인하세요.</p>
+        <p class="hero-eyebrow">연금·은퇴 통합 탭 · 입력값은 이 기기에만 저장</p>
+        <h2 id="calcTitle">🧮 연금·은퇴</h2>
+        <p class="hero-sub">2대연금(IBK 변액연금·연금저축 아님) 계산기와 A4 리포트를 맨 앞에 두었어요. 세액공제 환급액·노후 부족액 계산, 핵심 기준도 이 탭 안에서 함께 확인하세요.</p>
         <div class="calc-subnav" id="calcSubNav" role="tablist" aria-label="계산기 선택">
-          <button type="button" class="calc-sub-btn is-active" data-calctab="credit" role="tab" aria-selected="true">🧾 세액공제 환급</button>
+          <button type="button" class="calc-sub-btn is-active" data-calctab="twogen" role="tab" aria-selected="true">👨‍👧 2대연금</button>
+          <button type="button" class="calc-sub-btn" data-calctab="credit" role="tab" aria-selected="false">🧾 세액공제 환급</button>
           <button type="button" class="calc-sub-btn" data-calctab="gap" role="tab" aria-selected="false">📉 연금 갭</button>
           <button type="button" class="calc-sub-btn" data-calctab="rules" role="tab" aria-selected="false">📌 핵심 기준</button>
+        </div>
+      </div>
+
+      <!-- 0. 👨‍👧 2대연금 (IBK 연금액 평생보증받는 변액연금보험2611) -->
+      <div class="calcpanel" id="calcPanelTwoGen" role="tabpanel" aria-label="2대연금 계산기">
+        <div class="block">
+          <div class="block-head">
+            <h2>👨‍👧 2대연금 계산기</h2>
+            <span class="block-sub">IBK 연금액 평생보증받는 변액연금보험2611 · 연금저축 아님</span>
+          </div>
+
+          <div class="tg-product">
+            <p><b>2대연금</b> · 부모(계약자)가 보험료를 납입하고 자녀(피보험자)가 평생 연금을 받는 설계입니다. <b>변액연금보험(최저연금보증)</b>이며 <b>연금저축이 아닙니다</b>(세액공제 대상 아님).</p>
+            <p class="tg-product-sub">연금기준액 = 원금 + 납입 중 단리이자(제1금리 8.0%) + 거치 단리이자(20년까지 제1금리 8.0% · 이후 제2금리 5.0%) · 지급률 = 개시나이 구간 기본지급률(남/여) × (1 + 장기유지보너스 20.2~42.2%) · 월 환산계수 1.011536</p>
+          </div>
+
+          <div class="panel-card calc-card tg-card">
+            <div class="tg-form">
+              <div class="tg-person">
+                <div class="tg-person-head">
+                  <span class="tg-person-title">계약자(부모)</span>
+                  <div class="tg-mode" role="group" aria-label="계약자 나이 입력 방식">
+                    <button type="button" class="tg-mode-btn is-active" data-tgmode="owner" data-mode="dob" aria-pressed="true">생년월일</button>
+                    <button type="button" class="tg-mode-btn" data-tgmode="owner" data-mode="age" aria-pressed="false">나이</button>
+                  </div>
+                </div>
+                <label class="calc-field" id="tgOwnerDobWrap">
+                  <span>생년월일 <small id="tgOwnerAgeNote">만 46세 · 보험나이 47세</small></span>
+                  <input id="tgOwnerDob" type="date" autocomplete="off">
+                </label>
+                <label class="calc-field" id="tgOwnerAgeWrap" hidden>
+                  <span>현재 나이(보험나이) <small>세</small></span>
+                  <input id="tgOwnerAge" type="number" inputmode="numeric" min="0" max="120" step="1" autocomplete="off">
+                </label>
+              </div>
+
+              <div class="tg-person">
+                <div class="tg-person-head">
+                  <span class="tg-person-title">피보험자(자녀)</span>
+                  <div class="tg-mode" role="group" aria-label="피보험자 나이 입력 방식">
+                    <button type="button" class="tg-mode-btn is-active" data-tgmode="child" data-mode="dob" aria-pressed="true">생년월일</button>
+                    <button type="button" class="tg-mode-btn" data-tgmode="child" data-mode="age" aria-pressed="false">나이</button>
+                  </div>
+                </div>
+                <label class="calc-field" id="tgChildDobWrap">
+                  <span>생년월일 <small id="tgChildAgeNote">만 6세 · 보험나이 7세</small></span>
+                  <input id="tgChildDob" type="date" autocomplete="off">
+                </label>
+                <label class="calc-field" id="tgChildAgeWrap" hidden>
+                  <span>현재 나이(보험나이) <small>세 · 0~18세</small></span>
+                  <input id="tgChildAge" type="number" inputmode="numeric" min="0" max="120" step="1" autocomplete="off">
+                </label>
+              </div>
+
+              <div class="tg-field">
+                <span class="tg-label">피보험자(자녀) 성별 <small>IBK 지급률 남/여 반영</small></span>
+                <div class="calc-seg tg-seg" id="tgGender" role="group" aria-label="피보험자 성별">
+                  <button type="button" class="calc-seg-btn is-active" data-gender="남">남</button>
+                  <button type="button" class="calc-seg-btn" data-gender="여">여</button>
+                </div>
+              </div>
+
+              <div class="tg-field">
+                <span class="tg-label">월 납입보험료 <small>최소 10만원</small></span>
+                <div class="tg-money-row">
+                  <input id="tgMonthly" type="number" inputmode="numeric" min="100000" max="5000000" step="10000" value="300000" autocomplete="off" aria-label="월 납입보험료">
+                  <span class="tg-unit">원</span>
+                </div>
+                <input id="tgMonthlyRange" type="range" min="100000" max="1000000" step="10000" value="300000" aria-label="월 납입보험료 슬라이더">
+                <div class="tg-quick" id="tgMonthlyQuick">
+                  <button type="button" data-monthly="200000">20만</button>
+                  <button type="button" data-monthly="300000">30만</button>
+                  <button type="button" data-monthly="500000">50만</button>
+                  <button type="button" data-monthly="1000000">100만</button>
+                </div>
+              </div>
+
+              <div class="tg-field">
+                <span class="tg-label">납입기간 <small>IBK 가능 납기 5·7·10·12·15·20년</small></span>
+                <div class="tg-paychips" id="tgPayYears" role="group" aria-label="납입기간">
+                  <button type="button" data-pay="5">5년</button>
+                  <button type="button" data-pay="7">7년</button>
+                  <button type="button" data-pay="10">10년</button>
+                  <button type="button" data-pay="12">12년</button>
+                  <button type="button" data-pay="15">15년</button>
+                  <button type="button" data-pay="20">20년</button>
+                </div>
+              </div>
+
+              <div class="tg-field tg-field--full">
+                <span class="tg-label">연금개시나이 (피보험자 기준) <small>30~80세 · 기본 30세</small></span>
+                <div class="tg-money-row">
+                  <input id="tgStartAge" type="number" inputmode="numeric" min="30" max="80" step="1" value="30" autocomplete="off" aria-label="연금개시나이">
+                  <span class="tg-unit">세</span>
+                </div>
+                <input id="tgStartRange" type="range" min="30" max="80" step="1" value="30" aria-label="연금개시나이 슬라이더">
+                <div class="tg-quick" id="tgStartQuick">
+                  <button type="button" data-start="30">30세</button>
+                  <button type="button" data-start="40">40세</button>
+                  <button type="button" data-start="50">50세</button>
+                  <button type="button" data-start="55">55세</button>
+                  <button type="button" data-start="65">65세</button>
+                </div>
+              </div>
+            </div>
+
+            <p class="tg-warn" id="tgWarn" role="alert" hidden></p>
+
+            <div id="tgResult">
+              <div class="calc-result tg-hero">
+                <p class="calc-result-label">연간 연금 수령액 (매년)</p>
+                <p class="calc-result-big" id="tgAnnual">—</p>
+                <p class="calc-result-sub" id="tgAnnualSub"></p>
+              </div>
+              <div class="tg-stats" id="tgStats"></div>
+            </div>
+          </div>
+
+          <div class="block tg-block">
+            <div class="block-head">
+              <h2>주요 시점별 누적 수령액</h2>
+              <span class="block-sub">피보험자 나이 · 계약자 나이 · 누적 수령액 · 납입원금 대비 배수</span>
+            </div>
+            <div class="tg-milestones" id="tgMilestones"></div>
+          </div>
+
+          <div class="block tg-block">
+            <div class="block-head">
+              <h2>라이프사이클 그래프</h2>
+              <span class="block-sub">X축 피보험자 나이(괄호=계약자 나이) · 누적 수령액 vs 총 납입원금</span>
+            </div>
+            <div class="panel-card tg-chart-card">
+              <div class="tg-chart" id="tgChart"></div>
+              <div class="tg-legend" id="tgLegend"></div>
+            </div>
+          </div>
+
+          <div class="block tg-block">
+            <div class="block-head">
+              <h2>상품 · 계산 기준</h2>
+              <span class="block-sub">pension-comparison-app 요율표 원본(IBK) 기준</span>
+            </div>
+            <div class="panel-card tg-note-card" id="tgBasis"></div>
+          </div>
+
+          <div class="tg-printbar">
+            <button type="button" class="btn-primary tg-print-btn" id="tgPrint">🖨️ A4 리포트 인쇄 / PDF 저장</button>
+            <span class="tg-print-hint">A4 1~2장 · 입력 폼은 인쇄되지 않고 아래 리포트 시트만 인쇄돼요</span>
+          </div>
+
+          <p class="footnote">이 계산기는 IBK 연금액 평생보증받는 변액연금보험2611의 요율표(2026년 11월 기준)로 산출한 상담용 추정치예요. 변액연금은 운용실적에 따라 달라질 수 있으며, 실제 가입 금액은 보험사 가입설계서·약관으로 확인하세요. 연금저축은 포함하지 않았어요.</p>
         </div>
       </div>
 
@@ -1131,6 +1283,9 @@
           <p class="footnote" id="calcNote">이 계산기는 상담용 참고값이에요. 실제 세액공제·환급액은 산출세액·다른 세액공제·기납부세액에 따라 달라지고, 연금 갭 계산은 물가·수익률·수령액 변동을 단순화한 가정치예요.</p>
         </div>
       </div>
+
+      <!-- 🖨️ 2대연금 A4 리포트 시트 (2대연금 서브탭에서 미리보기 · 인쇄 시 이 시트만 출력) -->
+      <article class="tg-report" id="twoGenReport" aria-label="2대연금 A4 리포트" hidden></article>
 
     </section>
 
@@ -1438,6 +1593,7 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/app.js?v=44"></script>
+<script src="js/twogen.js?v=1"></script>
+<script src="js/app.js?v=45"></script>
 </body>
 </html>

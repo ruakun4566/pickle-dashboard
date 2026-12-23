@@ -3819,3 +3819,248 @@ body.is-share-mode .deleted-box { display: none !important; }
   .lead-tpl-pick .lead-tpl-sel { max-width: none; }
   .subnav-btn { font-size: 12px; padding: 9px 6px; }
 }
+
+/* ───────────── 👨‍👧 2대연금 (IBK 변액연금) · A4 리포트 ───────────── */
+#calcPanelTwoGen .block:first-child { margin-top: 0; }
+#calcPanelTwoGen .block-head, .tg-block .block-head { flex-wrap: wrap; row-gap: 2px; }
+#calcPanelTwoGen .block-head h2, .tg-block .block-head h2 { white-space: nowrap; }
+.tg-product {
+  background: var(--accent-soft); border: 1px solid var(--accent-soft);
+  border-radius: var(--radius-sm); padding: 12px 13px;
+  font-size: 12px; line-height: 1.65; color: var(--ink); word-break: keep-all;
+}
+.tg-product p + p { margin-top: 5px; }
+.tg-product .tg-product-sub { font-size: 11px; color: var(--ink-2); }
+.tg-card { margin-top: 12px; padding: 14px 13px 16px; }
+.tg-form { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.tg-form .tg-field--full { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .tg-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+}
+.tg-person {
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: 10px 11px 11px; background: var(--card-soft); min-width: 0;
+}
+.tg-person-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.tg-person-title { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+.tg-mode { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-pill); background: var(--bg-veil); border: 1px solid var(--line); }
+.tg-mode-btn {
+  border: 0; background: none; border-radius: var(--radius-pill);
+  padding: 4px 9px; font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap;
+}
+.tg-mode-btn.is-active { background: var(--card); color: var(--accent-ink); box-shadow: 0 1px 3px rgba(74, 56, 33, .12); }
+.tg-person .calc-field > span { margin-bottom: 4px; }
+.tg-field { min-width: 0; }
+.tg-label {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 6px;
+  font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin: 0 0 5px 2px; word-break: keep-all;
+}
+.tg-label small { font-size: 9.5px; font-weight: 500; color: var(--muted); white-space: normal; text-align: right; }
+.tg-money-row { display: flex; align-items: center; gap: 6px; }
+.tg-money-row input {
+  flex: 1 1 auto; min-width: 0; width: 100%; border: 1px solid var(--line); background: var(--card-soft);
+  border-radius: 12px; padding: 10px 11px; font-size: 15px; font-weight: 700; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tg-money-row input:focus { outline: none; border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tg-unit { font-size: 12px; font-weight: 700; color: var(--muted); flex: none; }
+.tg-field input[type="range"] { width: 100%; margin: 9px 0 2px; accent-color: var(--accent); }
+.tg-quick, .tg-paychips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.tg-quick button, .tg-paychips button {
+  border: 1px solid var(--line); background: var(--card-soft); color: var(--ink-2);
+  border-radius: var(--radius-pill); padding: 5px 10px; font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.tg-paychips button { flex: 1 1 auto; min-width: 44px; }
+.tg-quick button.is-active, .tg-paychips button.is-active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.tg-seg { margin-bottom: 0; }
+.tg-seg .calc-seg-btn { padding: 7px 8px; font-size: 12.5px; }
+.tg-warn {
+  margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+  background: var(--red-soft); color: var(--red);
+  font-size: 12px; font-weight: 700; line-height: 1.55; word-break: keep-all;
+}
+.tg-hero { margin-top: 14px; }
+.tg-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+@media (min-width: 640px) { .tg-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tg-stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 11px; min-width: 0; }
+.tg-stat-k { display: block; font-size: 10.5px; font-weight: 600; color: var(--muted); margin-bottom: 3px; line-height: 1.4; word-break: keep-all; }
+.tg-stat-v { display: block; font-size: 15px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tg-stat-sub { display: block; font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.5; word-break: keep-all; }
+.tg-block { margin-top: 22px; }
+.tg-milestones { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 640px) { .tg-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tg-ms {
+  background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line-strong);
+  border-radius: var(--radius-sm); padding: 11px 12px 11px 11px; box-shadow: var(--shadow); min-width: 0;
+}
+.tg-ms.is-pay { border-left-color: var(--green); }
+.tg-ms.is-owner { border-left-color: var(--amber); }
+.tg-ms-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tg-ms-title { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+.tg-ms-ages { font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.tg-ms-cum { font-size: 17px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); margin-top: 5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tg-ms-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin-top: 4px; font-size: 10.5px; color: var(--muted); }
+.tg-ms-foot b { font-size: 12px; font-weight: 800; color: var(--accent-ink); }
+.tg-ms-foot em { font-style: normal; font-size: 10px; color: var(--muted); }
+.tg-ms-foot span { font-weight: 600; }
+.tg-empty {
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-sm);
+  padding: 18px 14px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.6;
+}
+.tg-chart-card { padding: 12px 10px 12px; }
+.tg-chart { width: 100%; min-width: 0; }
+.tg-chart svg { display: block; width: 100%; height: auto; max-width: 100%; }
+.tg-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 10.5px; color: var(--ink-2); }
+.tg-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.tg-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
+.tg-note-card { padding: 13px 14px; font-size: 11.5px; color: var(--ink-2); line-height: 1.7; word-break: keep-all; }
+.tg-note-card ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
+.tg-note-card li b { color: var(--ink); }
+.tg-basis-now { margin-top: 9px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--ink); font-size: 11.5px; }
+.tg-printbar { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+@media (min-width: 640px) { .tg-printbar { flex-direction: row; align-items: center; gap: 12px; } }
+.tg-print-btn { width: 100%; }
+@media (min-width: 640px) { .tg-print-btn { width: auto; flex: none; padding: 13px 22px; } }
+.tg-print-hint { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+/* ── A4 리포트 시트 (화면 미리보기 · 고정 색상으로 다크 모드에서도 흰 종이) ── */
+.tg-report {
+  margin-top: 22px; background: #ffffff; color: #261f17;
+  border: 1px solid #e3dbcf; border-radius: 14px; padding: 20px 18px 18px;
+  box-shadow: 0 2px 4px rgba(74, 56, 33, .05), 0 18px 40px -30px rgba(74, 56, 33, .35);
+  font-size: 12px; line-height: 1.55; overflow: hidden;
+}
+.tg-report * { box-sizing: border-box; }
+.tgr-screen-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px;
+  padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px dashed #d9d0c2;
+  font-size: 12.5px; font-weight: 800; color: #8a5416;
+}
+.tgr-screen-head small { font-weight: 500; font-size: 10.5px; color: #8a8175; }
+.tgr-head { padding-bottom: 10px; border-bottom: 2px solid #8a5416; }
+.tgr-brandline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tgr-logo { font-size: 11px; font-weight: 800; letter-spacing: .02em; color: #8a5416; }
+.tgr-tag { font-size: 10px; font-weight: 700; color: #6b5a3c; background: #f6e9d4; border-radius: 999px; padding: 2px 8px; }
+.tgr-title { font-size: 19px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; margin-top: 6px; color: #1f1a14; }
+.tgr-sub { font-size: 11px; color: #5b5349; line-height: 1.55; margin-top: 3px; word-break: keep-all; }
+.tgr-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 7px; font-size: 10.5px; color: #7a7166; }
+.tgr-meta b { color: #3a332b; }
+.tgr-sec { margin-top: 16px; }
+.tgr-sec h3 {
+  font-size: 12.5px; font-weight: 800; color: #1f1a14;
+  padding-left: 8px; border-left: 3px solid #8a5416; line-height: 1.3; margin-bottom: 8px;
+}
+.tgr-grid-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.tgr-grid-table th, .tgr-grid-table td { border: 1px solid #e3dbcf; padding: 6px 7px; text-align: left; vertical-align: top; word-break: keep-all; }
+.tgr-grid-table th { width: 21%; background: #faf6ee; color: #5b5349; font-weight: 700; white-space: nowrap; }
+.tgr-grid-table td { width: 29%; color: #261f17; font-variant-numeric: tabular-nums; }
+.tgr-grid-table small { font-size: 9.5px; color: #7a7166; }
+.tgr-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.tgr-kpi { border: 1px solid #e3dbcf; border-radius: 9px; padding: 9px 10px; background: #fcfaf5; min-width: 0; }
+.tgr-kpi span { display: block; font-size: 9.5px; font-weight: 700; color: #7a7166; }
+.tgr-kpi b { display: block; font-size: 14.5px; font-weight: 800; color: #1f1a14; letter-spacing: -.02em; line-height: 1.3; margin-top: 2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tgr-kpi small { display: block; font-size: 9.5px; color: #7a7166; margin-top: 2px; }
+.tgr-kpi--accent { background: #f6e9d4; border-color: #e4cfa9; }
+.tgr-kpi--accent b { color: #7a4a12; font-size: 16px; }
+.tgr-chart { width: 100%; }
+.tgr-chart svg { display: block; width: 100%; height: auto; }
+.tgr-table-wrap { overflow-x: auto; }
+.tgr-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+.tgr-table th, .tgr-table td { border-bottom: 1px solid #ece5da; padding: 5px 5px; text-align: center; white-space: nowrap; }
+.tgr-table thead th { background: #f1e8d9; color: #4a3b26; font-weight: 800; border-top: 1px solid #e3dbcf; }
+.tgr-table tbody th { text-align: left; font-weight: 800; color: #1f1a14; padding-left: 7px; }
+.tgr-table td.num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 7px; }
+.tgr-table td.num b { color: #8a5416; font-weight: 800; }
+.tgr-table tr.is-key th { color: #8a5416; }
+.tgr-table tr.is-key { background: #fbf6ec; }
+.tgr-none { text-align: left !important; color: #9a3d22; white-space: normal !important; line-height: 1.5; padding: 8px !important; }
+.tgr-footnote { font-size: 9.5px; color: #7a7166; line-height: 1.55; margin-top: 6px; word-break: keep-all; }
+.tgr-notes ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; color: #5b5349; line-height: 1.6; word-break: keep-all; }
+.tgr-notes b { color: #1f1a14; }
+.tgr-foot {
+  margin-top: 18px; padding-top: 12px; border-top: 1px solid #e3dbcf;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px;
+}
+.tgr-kakao { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.tgr-qr { width: 88px; height: 88px; flex: none; border: 1px solid #e3dbcf; border-radius: 8px; background: #fff; }
+.tgr-kakao-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tgr-kakao-txt span { font-size: 9.5px; font-weight: 700; color: #7a7166; }
+.tgr-kakao-txt b { font-size: 14px; font-weight: 800; color: #1f1a14; }
+.tgr-kakao-txt a { font-size: 11.5px; font-weight: 700; color: #8a5416; text-decoration: none; word-break: break-all; }
+.tgr-kakao-txt small { font-size: 9.5px; color: #7a7166; line-height: 1.45; word-break: keep-all; }
+.tgr-sign { font-size: 9.5px; color: #8a8175; }
+
+@media (max-width: 560px) {
+  .tg-report { padding: 16px 13px 14px; }
+  .tgr-title { font-size: 16px; }
+  .tgr-grid-table, .tgr-grid-table tbody, .tgr-grid-table tr, .tgr-grid-table th, .tgr-grid-table td { display: block; width: auto; }
+  .tgr-grid-table tr { display: grid; grid-template-columns: 84px minmax(0, 1fr); border-bottom: 1px solid #e3dbcf; }
+  .tgr-grid-table th, .tgr-grid-table td { border: 0; border-bottom: 0; padding: 5px 6px; }
+  .tgr-grid-table th { background: #faf6ee; white-space: normal; font-size: 10px; }
+  .tgr-table { font-size: 10px; }
+  .tgr-table th, .tgr-table td { padding: 5px 3px; }
+  .tgr-qr { width: 78px; height: 78px; }
+}
+
+/* ── 🖨️ 인쇄: A4 1~2장, 2대연금 리포트 시트만 출력 ─────────── */
+@page { size: A4; margin: 12mm; }
+
+@media print {
+  html, body { background: #ffffff !important; }
+  body { font-size: 9.4pt; line-height: 1.45; }
+  body::before { display: none !important; }
+  .lock, .modal, .toast, .topbar, .viewswitch, .share-bar, .share-head, .foot, .share-foot { display: none !important; }
+  body > *:not(#app) { display: none !important; }
+  #app { display: block !important; }
+  #app .shell { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .shell > *:not(#viewCalc) { display: none !important; }
+  .shell > #viewCalc { display: block !important; animation: none !important; }
+  #viewCalc > *:not(#twoGenReport) { display: none !important; }
+  #viewCalc > #twoGenReport, #viewCalc > #twoGenReport[hidden] { display: block !important; }
+
+  #twoGenReport {
+    margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+    box-shadow: none !important; background: #ffffff !important; color: #1f1a14 !important;
+    font-size: 9.4pt; line-height: 1.45; max-width: none !important; overflow: visible !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  #twoGenReport .tgr-screen-head { display: none !important; }
+  #twoGenReport .tgr-head { padding-bottom: 3mm; margin-bottom: 0; border-bottom: 2px solid #8a5416; }
+  #twoGenReport .tgr-title { font-size: 15pt; margin-top: 1.5mm; }
+  #twoGenReport .tgr-sub { font-size: 8.4pt; }
+  #twoGenReport .tgr-logo { font-size: 8.5pt; }
+  #twoGenReport .tgr-tag { font-size: 7.4pt; }
+  #twoGenReport .tgr-meta { font-size: 7.8pt; margin-top: 1.6mm; }
+  #twoGenReport .tgr-sec { margin-top: 3.2mm; break-inside: avoid; page-break-inside: avoid; }
+  #twoGenReport .tgr-sec h3 { font-size: 10pt; margin-bottom: 1.6mm; padding-left: 2.2mm; border-left: 2.5px solid #8a5416; }
+  #twoGenReport .tgr-grid-table { font-size: 8pt; }
+  #twoGenReport .tgr-grid-table th, #twoGenReport .tgr-grid-table td { padding: 1.3mm 1.6mm; }
+  #twoGenReport .tgr-grid-table th { width: 17%; background: #faf6ee !important; }
+  #twoGenReport .tgr-grid-table td { width: 33%; }
+  #twoGenReport .tgr-grid-table small { font-size: 7pt; }
+  #twoGenReport .tgr-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.8mm; }
+  #twoGenReport .tgr-kpi { padding: 1.8mm 2.2mm; background: #fcfaf5 !important; border: 1px solid #e3dbcf !important; border-radius: 2.2mm; }
+  #twoGenReport .tgr-kpi--accent { background: #f6e9d4 !important; }
+  #twoGenReport .tgr-kpi span { font-size: 7.2pt; }
+  #twoGenReport .tgr-kpi b { font-size: 11pt; }
+  #twoGenReport .tgr-kpi--accent b { font-size: 12pt; }
+  #twoGenReport .tgr-kpi small { font-size: 7pt; }
+  #twoGenReport .tgr-chart svg { width: 100% !important; height: 78mm !important; }
+  #twoGenReport .tgr-table-wrap { overflow: visible !important; }
+  #twoGenReport .tgr-table { font-size: 8pt; }
+  #twoGenReport .tgr-table th, #twoGenReport .tgr-table td { padding: 1.2mm 1.4mm; }
+  #twoGenReport .tgr-table thead th { background: #f1e8d9 !important; }
+  #twoGenReport .tgr-table tr.is-key { background: #fbf6ec !important; }
+  #twoGenReport .tgr-footnote { font-size: 7pt; margin-top: 1.4mm; }
+  #twoGenReport .tgr-notes ul { font-size: 7.7pt; gap: .8mm; }
+  #twoGenReport .tgr-foot {
+    margin-top: 3mm; padding-top: 2.6mm; border-top: 1px solid #e3dbcf;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  #twoGenReport .tgr-qr { width: 26mm; height: 26mm; }
+  #twoGenReport .tgr-kakao-txt b { font-size: 10.5pt; }
+  #twoGenReport .tgr-kakao-txt a { font-size: 8.6pt; }
+  #twoGenReport .tgr-kakao-txt span, #twoGenReport .tgr-kakao-txt small { font-size: 7pt; }
+  #twoGenReport .tgr-sign { font-size: 7pt; }
+  #twoGenReport .tg-empty { padding: 6mm; font-size: 8.4pt; }
+}
