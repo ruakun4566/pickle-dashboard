@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T03:08:48+09:00",
+    "generated_at": "2026-12-24T03:08:56+09:00",
     "generated_date": "2026-12-24",
     "owner": "R",
     "briefing": "12/24(목) 크리스마스 이브 — 09:00 치아 2차 문자 106명 자동 발송 · SH 서류 제출 마감 · 10:00 SunLife 온라인 교육 · 코칭 마감 집중",
-    "version": 38
+    "version": 39
   },
   "schedule": [
     {
-      "date": "2026-12-23",
+      "date": "2026-12-24",
       "time": "00:30",
       "title": "SH 서류 제출 12/24까지",
       "category": "life",
@@ -16,97 +16,41 @@
       "note": ""
     },
     {
-      "date": "2026-12-23",
+      "date": "2026-12-24",
       "time": "01:00",
-      "title": "백수진님 가족 체크 -> 보험 점검",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-23",
-      "time": "02:15",
-      "title": "박호득",
+      "title": "12/24~1/9까지 자블리 리뷰 - 하그리 영유아 한글퍼즐앱",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-23",
-      "time": "02:45",
-      "title": "엠코글로벌 대표전화 : 02-545-9395 l 이메일 : service@amkoadvisor.com",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-23",
-      "time": "03:00",
-      "title": "1월 생일자 체크",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-23",
+      "date": "2026-12-24",
       "time": "04:00",
-      "title": "치아 ta",
+      "title": "20억, 30억 문의",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-23",
+      "date": "2026-12-24",
       "time": "05:00",
-      "title": "정다운 총무 환급금 받을 거 있는지 언제 주는지",
+      "title": "치과 리플렛은 나중에",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-23",
-      "time": "05:45",
-      "title": "치아 DB 콜",
+      "date": "2026-12-24",
+      "time": "09:00",
+      "title": "2차 치아db 리드 메시지 예약 발송",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-23",
-      "time": "06:30",
-      "title": "이번달 청약될 것 같은 건들은 누구누구 얼마?",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-23",
-      "time": "07:30",
-      "title": "백수진님 가족 해외 장기체류 보험 체크",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-23",
-      "time": "10:45",
-      "title": "이동 -> 인천",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-23",
-      "time": "14:45",
-      "title": "자블리체험단 글 ㅡ기",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-23",
-      "time": "16:00",
-      "title": "ㅓ백수진님 가족 체크",
+      "date": "2026-12-24",
+      "time": "10:00",
+      "title": "FB - 줌 sunjoy global 3",
       "category": "life",
       "place": "",
       "note": ""
