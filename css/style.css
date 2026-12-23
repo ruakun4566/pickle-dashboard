@@ -3700,6 +3700,46 @@ body.is-share-mode .deleted-box { display: none !important; }
 .coach-tltext { flex: 1; min-width: 0; color: var(--ink-2); font-weight: 600; line-height: 1.5; word-break: keep-all; }
 .coach-tlrow.is-cal .coach-tltext { color: var(--accent-ink); }
 
+/* ── 📣 메타·리드 통합 탭 · 내부 서브탭 (광고 현황 ↔ 리드 응대) ── */
+.subnav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--bg-veil);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+  margin: 0 0 14px;
+}
+[data-theme="dark"] .subnav { background: var(--card-soft); }
+.subnav-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 0; border: 0; background: none; border-radius: var(--radius-pill);
+  padding: 9px 8px; min-height: 40px;
+  font-family: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink-2);
+  transition: background .15s ease, color .15s ease;
+}
+.subnav-btn .subnav-ico { font-size: 14px; line-height: 1; flex: none; }
+.subnav-btn .subnav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subnav-btn:hover { background: var(--card-soft); }
+.subnav-btn.is-active {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(60, 45, 28, .12);
+}
+[data-theme="dark"] .subnav-btn.is-active { background: var(--card); }
+.subpanel-asof { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.55; margin: -2px 0 10px; word-break: keep-all; }
+#viewMetaLeads .block-head h2 { flex: none; white-space: nowrap; }
+#viewMetaLeads .block-head .block-sub { min-width: 0; text-align: right; line-height: 1.45; }
+.subpanel-jump { display: flex; margin-top: 18px; }
+.subjump-btn { width: 100%; text-align: center; font-size: 12.5px; font-weight: 700; padding: 11px 12px; }
+
+.lead-gender { font-size: 10px; font-weight: 800; border-radius: var(--radius-pill); padding: 1px 7px; border: 1px solid transparent; white-space: nowrap; }
+.lead-gender.is-male { background: var(--blue-soft); color: var(--blue); }
+.lead-gender.is-female { background: #fbe8f0; color: #b1467a; }
+.lead-gender.is-none { background: var(--bg-veil); color: var(--muted); border-color: var(--line); }
+[data-theme="dark"] .lead-gender.is-female { background: #3a2531; color: #eda3c4; }
+
 .lead-list { display: flex; flex-direction: column; gap: 8px; }
 .lead-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow); overflow: hidden; }
 .lead-card.is-misu { border-left: 4px solid var(--amber); }
@@ -3771,4 +3811,5 @@ body.is-share-mode .deleted-box { display: none !important; }
   .coach-row { grid-template-columns: 1fr; }
   .lead-tpls { grid-template-columns: 1fr; }
   .lead-tpl-pick .lead-tpl-sel { max-width: none; }
+  .subnav-btn { font-size: 12px; padding: 9px 6px; }
 }

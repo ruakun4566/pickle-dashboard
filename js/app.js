@@ -142,6 +142,9 @@
       renderChips();
       renderUrgent();
       renderList();
+    } else if (state.view === "metaleads") {
+      renderMetaAds();
+      renderLeads();
     } else {
       renderSub(state.view);
     }
@@ -2109,11 +2112,30 @@
     return card;
   }
 
+  /* 📣 메타·리드 통합 탭 — 두 자료(광고 현황 · 리드 응대)의 기준 시각을 히어로에 합쳐 보여 준다. */
+  function updateMetaLeadsHero() {
+    const h = $("#metaLeadsAsOf");
+    if (!h) return;
+    const m = sub.metaads && sub.metaads.data;
+    const l = sub.leads && sub.leads.data;
+    if (!m && !l) {
+      const failed = (sub.metaads && sub.metaads.failed) || (sub.leads && sub.leads.failed);
+      h.textContent = failed ? "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요." : "불러오는 중…";
+      return;
+    }
+    const short = (s) => String(s || "").split(" · ")[0].trim();
+    const parts = [];
+    if (m) parts.push("📣 광고 " + short(m.asOfLabel || m.updatedAt || ""));
+    if (l) parts.push("📞 리드 " + short(l.asOfLabel || l.updatedAtLabel || ""));
+    h.textContent = parts.join(" · ");
+  }
+
   function renderMetaAds() {
     const d = sub.metaads.data;
     const asOf = $("#metaAdsAsOf");
     if (!d) {
       if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      updateMetaLeadsHero();
       return;
     }
     if (asOf) asOf.textContent = d.asOfLabel || d.updatedAt || "";
@@ -2144,6 +2166,7 @@
 
     const note = $("#metaNote");
     if (note) note.textContent = d.note || "";
+    updateMetaLeadsHero();
   }
 
   /* ── 💬 비서팅 ─────────────────────────────────────── */
@@ -2842,6 +2865,33 @@
   const leadState = { filter: "전체", open: new Set(), tplLead: "" };
   const LEAD_STATUS_FALLBACK = ["미착수", "문자/카톡", "통화중", "콜백예약", "상담완료", "보류"];
 
+  /* 📣 메타·리드 통합 탭 내부 서브탭 (광고 현황 ↔ 리드 응대). 마지막으로 보던 서브탭을 기기에 기억한다. */
+  const ML_TAB_KEY = "pickle-daily-ml-tab";
+  function mlSavedTab() {
+    try { return localStorage.getItem(ML_TAB_KEY) === "leads" ? "leads" : "ads"; } catch (e) { return "ads"; }
+  }
+  const mlState = { tab: mlSavedTab() };
+  function syncMetaLeadsTabs() {
+    $$("#mlSubNav .subnav-btn").forEach((b) => {
+      const on = b.dataset.mltab === mlState.tab;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    const pa = $("#mlPanelAds"), pl = $("#mlPanelLeads");
+    if (pa) pa.hidden = mlState.tab !== "ads";
+    if (pl) pl.hidden = mlState.tab !== "leads";
+  }
+  function setMetaLeadsTab(tab) {
+    mlState.tab = tab === "leads" ? "leads" : "ads";
+    try { localStorage.setItem(ML_TAB_KEY, mlState.tab); } catch (e) { /* ignore */ }
+    syncMetaLeadsTabs();
+    const sec = $("#viewMetaLeads");
+    if (sec) {
+      const top = sec.getBoundingClientRect().top;
+      if (top < -30) window.scrollTo({ top: window.scrollY + top - 8, behavior: "smooth" });
+    }
+  }
+
   function leadGet(key, def) { try { const v = localStorage.getItem("pickle-daily-lead-" + key); return v === null ? def : v; } catch (e) { return def; } }
   function leadSet(key, val) { try { localStorage.setItem("pickle-daily-lead-" + key, val); } catch (e) { /* ignore */ } }
   function leadStatuses() { return (sub.leads && sub.leads.data && sub.leads.data.statuses) || LEAD_STATUS_FALLBACK; }
@@ -2889,6 +2939,10 @@
     const main = el("span", "lead-main");
     const top = el("span", "lead-topline");
     top.appendChild(el("strong", "lead-nm", l.name || ""));
+    const g = l.gender || "미기재";
+    const gBadge = el("span", "lead-gender " + (g === "남" ? "is-male" : g === "여" ? "is-female" : "is-none"), g === "미기재" ? "성별 미기재" : g);
+    gBadge.title = g === "미기재" ? "신규 양식은 성별 문항이 없어 시트에 기록이 없어요" : "신청서 성별 응답 (시트 성별 열)";
+    top.appendChild(gBadge);
     top.appendChild(el("span", "lead-form " + (l.form === "new" ? "is-new" : "is-old"), l.formLabel || l.form || ""));
     top.appendChild(el("span", "lead-tag " + leadStatusTone(st), st));
     main.appendChild(top);
@@ -3084,6 +3138,7 @@
     const asOf = $("#leadsAsOf");
     if (!d) {
       if (asOf) asOf.textContent = "자료를 불러오지 못했어요. 이 탭을 다시 눌러 주세요.";
+      updateMetaLeadsHero();
       return;
     }
     if (asOf) asOf.textContent = d.asOfLabel || d.updatedAtLabel || "";
@@ -3134,12 +3189,20 @@
       else list.forEach((l) => box.appendChild(leadCard(l)));
     }
     const lsub = $("#leadListSub");
-    if (lsub) lsub.textContent = "표시 " + list.length + "명 · 전체 " + leads.length + "명 · 새 양식 " + leads.filter((l) => l.form === "new").length + " · 기존 양식 " + leads.filter((l) => l.form === "old").length;
+    if (lsub) {
+      const gCount = (g) => leads.filter((l) => (l.gender || "미기재") === g).length;
+      lsub.textContent = "표시 " + list.length + "명 · 전체 " + leads.length + "명 · 새 양식 " + leads.filter((l) => l.form === "new").length + " · 기존 양식 " + leads.filter((l) => l.form === "old").length + " · 성별 남 " + gCount("남") + " · 여 " + gCount("여") + " · 미기재 " + gCount("미기재");
+    }
+    const tabLabel = $("#mlTabLeadsLabel");
+    if (tabLabel) tabLabel.textContent = "리드 응대 (" + leads.length + "명)";
+    const jump = $("#mlJumpLeads");
+    if (jump) jump.textContent = "📞 리드 응대 " + leads.length + "명 · 미착수 " + misu + "명 보기 →";
 
     renderLeadTemplates(leads);
     renderLeadCallbacks(leads);
     const note = $("#leadsNote");
     if (note) note.textContent = d.note || "";
+    updateMetaLeadsHero();
   }
 
   /* ── 🎨 제작물 ─────────────────────────────────────── */
@@ -6003,7 +6066,7 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaads: "#viewMetaAds", biseoting: "#viewBiseoting", coaching: "#viewCoaching", leads: "#viewLeads", books: "#viewBooks", creations: "#viewCreations" };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", creations: "#viewCreations" };
   const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, biseoting: BISO_URL, coaching: COACH_URL, leads: LEADS_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
 
   async function loadSub(name, url) {
@@ -6015,9 +6078,11 @@
       if (!res.ok) throw new Error("HTTP " + res.status);
       sub[name].data = await res.json();
       sub[name].loaded = true;
+      sub[name].failed = false;
     } catch (err) {
       sub[name].data = null;
       sub[name].loaded = false; // 탭을 다시 누르면 재시도
+      sub[name].failed = true;
     } finally {
       if (timer) clearTimeout(timer);
     }
@@ -6060,7 +6125,14 @@
       if (node) node.hidden = k !== v;
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
-    if (v !== "today") ensureSub(v);
+    if (v === "metaleads") {
+      // 통합 탭은 광고 현황(data/meta-ads.json)과 리드 응대(data/leads.json)를 함께 불러온다
+      syncMetaLeadsTabs();
+      ensureSub("metaads");
+      ensureSub("leads");
+    } else if (v !== "today") {
+      ensureSub(v);
+    }
     updateShareBar();
   }
 
@@ -6092,6 +6164,16 @@
 
     $("#settingsBtn").addEventListener("click", openSettings);
     $("#themeBtn").addEventListener("click", toggleTheme);
+
+    /* 📣 메타·리드 통합 탭 내부 서브탭 전환 (광고 현황 ↔ 리드 응대) */
+    const mlSection = $("#viewMetaLeads");
+    if (mlSection) {
+      mlSection.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-mltab]");
+        if (btn) setMetaLeadsTab(btn.dataset.mltab);
+      });
+      syncMetaLeadsTabs();
+    }
 
     /* 🔗 공유 링크 */
     const shareManageBtn = $("#shareManageBtn");
