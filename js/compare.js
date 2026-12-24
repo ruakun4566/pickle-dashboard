@@ -102,6 +102,7 @@
   let state = Object.assign({}, DEFAULTS);
   let initialized = false;
   let bound = false;
+  let chartTab = "balance";
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -505,15 +506,17 @@
   /* ── SVG 라이프사이클 그래프 ─────────────────────────────────── */
   const PAL_SCREEN = {
     bg: "none", text: "var(--ink-2)", muted: "var(--muted)", grid: "var(--line)",
-    ibk: "#a4661f", ibkFill: "rgba(164,102,31,.10)",
-    g: "#3f7a9e", gFill: "rgba(63,122,158,.10)",
-    mark: "var(--line-strong)", ring: "#ffffff"
+    ibk: "#a4661f", ibkFill: "rgba(164,102,31,.14)",
+    g: "#3f7a9e", gFill: "rgba(63,122,158,.13)",
+    mark: "var(--line-strong)", ring: "#ffffff",
+    calloutBg: "#fbf0dc", calloutLine: "#e4cfa9", calloutTx: "#7a4a12"
   };
   const PAL_REPORT = {
     bg: "#ffffff", text: "#3a332b", muted: "#7a7166", grid: "#e6e0d6",
-    ibk: "#a4661f", ibkFill: "rgba(164,102,31,.09)",
-    g: "#3f7a9e", gFill: "rgba(63,122,158,.09)",
-    mark: "#cfc6b8", ring: "#ffffff"
+    ibk: "#a4661f", ibkFill: "rgba(164,102,31,.12)",
+    g: "#3f7a9e", gFill: "rgba(63,122,158,.12)",
+    mark: "#cfc6b8", ring: "#ffffff",
+    calloutBg: "#fbf0dc", calloutLine: "#e4cfa9", calloutTx: "#7a4a12"
   };
 
   function chartSvg(common, ibk, g, pal, opts) {
@@ -614,6 +617,264 @@
       '<span><i style="background:#3f7a9e"></i>글로벌유배당 누적 인출액 (백데이터 1/5 환산 · 80년차 초과 추정)</span>',
       '<span><i style="width:16px;height:0;border-radius:0;border-top:2px dashed #948a7d;background:none"></i>5대 비교 시점</span>'
     ].join("");
+  }
+
+  /* ── 계좌 잔고 추이 — 국내 2대연금 잔고(줄어듦) vs 글로벌유배당 잔고(늘어남) ──
+     · 국내 잔고: 연금기준액에서 매년 연금연액만큼 감소(누적 수령액 차감, 0 미만은 0).
+     · 글로벌유배당 잔고: 전환 블록별 잔여 해약환급금(B) 1/5 환산 합계 × 환율.
+       보험연도 80년차를 넘는 구간은 80년차 값 유지(보수적 추정) → 점선.
+  ──────────────────────────────────────────────────────────────────────── */
+  function niceScale(maxVal, intervals) {
+    const n = Math.max(1, intervals || 4);
+    if (!(maxVal > 0)) return { max: 1, step: 0.25 };
+    const raw = maxVal / n;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / mag;
+    let stepN;
+    if (norm <= 1) stepN = 1;
+    else if (norm <= 2) stepN = 2;
+    else if (norm <= 2.5) stepN = 2.5;
+    else if (norm <= 5) stepN = 5;
+    else stepN = 10;
+    const step = stepN * mag;
+    const max = Math.ceil(maxVal / step - 1e-9) * step;
+    return { max: max, step: step };
+  }
+  function eokTxt(v, dec) {
+    const eok = v / 100000000;
+    const d = dec != null ? dec : (Math.abs(eok) >= 10 ? 1 : 2);
+    const p = Math.pow(10, d);
+    const r = Math.round(eok * p) / p;
+    return r.toLocaleString("ko-KR", { minimumFractionDigits: 0, maximumFractionDigits: d }) + "억";
+  }
+  function manWonTxt(n) {
+    if (!isFinite(n) || n <= 0) return "0원";
+    if (n < 10000) return comma(n) + "원";
+    return Math.round(n / 10000).toLocaleString("ko-KR") + "만 원";
+  }
+  /* SVG 라벨 너비 추정 (한글 = 1em, 영문·숫자 = 0.56em) */
+  function estTextW(str, fs) {
+    const s = String(str == null ? "" : str);
+    let w = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      w += ((c >= 0x1100 && c <= 0xD7AF) || (c >= 0x3130 && c <= 0x318F)) ? fs : fs * 0.56;
+    }
+    return w;
+  }
+  function simpleMoney(n) {
+    if (!isFinite(n) || n <= 0) return "0원";
+    if (n >= 100000000) {
+      const r = Math.round(n / 100000000 * 10) / 10;
+      return r.toLocaleString("ko-KR", { minimumFractionDigits: Number.isInteger(r) ? 0 : 1, maximumFractionDigits: 1 }) + "억";
+    }
+    if (n >= 10000) return Math.round(n / 10000).toLocaleString("ko-KR") + "만";
+    return comma(n) + "원";
+  }
+  function domesticBalanceAt(ibk, a) {
+    const base = Math.max(0, ibk.pensionBase || 0);
+    const annual = Math.max(0, ibk.annual || 0);
+    if (!(annual > 0)) return base;
+    if (a <= ibk.startAge - 1) return base;
+    return Math.max(0, base - annual * (a - ibk.startAge + 1));
+  }
+  function domesticZeroAge(ibk) {
+    const base = Math.max(0, ibk.pensionBase || 0);
+    const annual = Math.max(0, ibk.annual || 0);
+    if (!(base > 0) || !(annual > 0)) return null;
+    const payYears = base / annual;
+    if (!isFinite(payYears) || payYears > 500) return null;
+    return (ibk.startAge - 1) + payYears;
+  }
+  function globalBalanceAt(g, fx, a) {
+    let usd = 0;
+    for (let i = 0; i < g.blocks.length; i++) {
+      const b = g.blocks[i];
+      if (a < b.convAge) continue;
+      const r = unitB(b.tier, a - b.convAge);
+      if (r.v != null) usd += r.v * b.count;
+    }
+    return usd * fx;
+  }
+  function globalBalanceMeta(g) {
+    let firstConv = null, solidUntil = null;
+    for (let i = 0; i < g.blocks.length; i++) {
+      const b = g.blocks[i];
+      if (firstConv == null || b.convAge < firstConv) firstConv = b.convAge;
+      const lim = b.convAge + 80;
+      if (solidUntil == null || lim < solidUntil) solidUntil = lim;
+    }
+    return { firstConv: firstConv, solidUntil: solidUntil };
+  }
+
+  function balanceChartSvg(common, ibk, g, pal, opts) {
+    const o = opts || {};
+    const W = o.w || 620, H = o.h || 380;
+    const compact = Boolean(o.compact);
+    const simple = Boolean(o.simple);
+    const ml = compact ? 42 : 52, mr = 14, mt = compact ? 28 : 32, mb = compact ? 42 : 46;
+    const xMin = Math.max(0, Math.min(common.childAge, 140));
+    const xMax = 140;
+    const plotW = W - ml - mr, plotH = H - mt - mb;
+    const sx = (a) => ml + (Math.min(xMax, Math.max(xMin, a)) - xMin) / (xMax - xMin) * plotW;
+
+    const base = Math.max(0, ibk.pensionBase || 0);
+    const zeroAge = domesticZeroAge(ibk);
+    const meta = globalBalanceMeta(g);
+    const domAt = (a) => domesticBalanceAt(ibk, a);
+    const globAt = (a) => globalBalanceAt(g, common.fx, a);
+    const solidCap = meta.solidUntil == null ? xMax : Math.min(xMax, meta.solidUntil);
+    const maxVal = Math.max(base, globAt(xMax), globAt(solidCap), 1);
+    const sc = niceScale(maxVal * 1.05, compact ? 3 : 4);
+    const yMax = sc.max;
+    const sy = (v) => mt + plotH - (Math.max(0, Math.min(yMax, v)) / yMax) * plotH;
+    const y0 = sy(0);
+    const y0t = y0.toFixed(1);
+
+    const fsT = compact ? 8.5 : 9.5;
+    const fsL = compact ? 8.8 : 10;
+    const out = [];
+    const aria = "2대연금 계좌 잔고(줄어듦)와 글로벌유배당 계좌 잔고(늘어남) 추이 그래프";
+    out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + aria + '" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:auto">');
+    out.push('<title>' + aria + '</title>');
+    if (pal.bg !== "none") out.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + pal.bg + '"/>');
+
+    /* y 격자 */
+    for (let v = 0; v <= yMax + sc.step * 1e-6; v += sc.step) {
+      const y = sy(v);
+      out.push('<line x1="' + ml + '" y1="' + y.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + y.toFixed(1) + '" stroke="' + pal.grid + '" stroke-width="1"' + (v === 0 ? '' : ' stroke-dasharray="2 3"') + '/>');
+      out.push('<text x="' + (ml - 5) + '" y="' + (y + 3.2).toFixed(1) + '" text-anchor="end" font-size="' + fsT + '" fill="' + pal.muted + '">' + (v === 0 ? "0" : esc(compactWon(v))) + '</text>');
+    }
+    out.push('<text x="' + ml + '" y="' + (mt - 14) + '" font-size="' + (compact ? 9 : 10) + '" font-weight="700" fill="' + pal.muted + '">계좌 잔고 (원)</text>');
+
+    /* 마일스톤 세로선 */
+    const marks = simple
+      ? common.milestones.filter((m) => m.key === "mom100" || m.key === "child100")
+      : common.milestones;
+    marks.forEach((m) => {
+      if (m.beforeBirth || m.childAge < xMin || m.childAge > xMax) return;
+      const x = sx(m.childAge);
+      out.push('<line x1="' + x.toFixed(1) + '" y1="' + mt + '" x2="' + x.toFixed(1) + '" y2="' + y0t + '" stroke="' + pal.mark + '" stroke-width="1" stroke-dasharray="3 3"/>');
+      if (!simple) out.push('<text x="' + x.toFixed(1) + '" y="' + (mt - 8) + '" text-anchor="middle" font-size="' + (compact ? 8 : 8.8) + '" font-weight="700" fill="' + pal.muted + '">' + esc(m.short) + '</text>');
+    });
+
+    /* 글로벌유배당 잔고 (잔여 해약환급금 B 합계) */
+    const gStart = meta.firstConv == null ? null : Math.max(xMin, meta.firstConv);
+    if (gStart != null && gStart <= xMax) {
+      const solidPts = [], dashPts = [];
+      for (let a = gStart; a <= xMax; a++) {
+        const v = globAt(a);
+        if (a <= solidCap) solidPts.push([a, v]);
+        if (a >= solidCap) dashPts.push([a, v]);
+      }
+      const polyPts = solidPts.concat(dashPts.filter((p) => p[0] > solidCap));
+      const gArea = "M " + sx(gStart).toFixed(1) + " " + y0t + " L " + polyPts.map((p) => sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1)).join(" L ") + " L " + sx(xMax).toFixed(1) + " " + y0t + " Z";
+      out.push('<path d="' + gArea + '" fill="' + pal.gFill + '"/>');
+      if (solidPts.length) {
+        const d1 = solidPts.map((p, i) => (i ? " L " : "M ") + sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1)).join("");
+        out.push('<path d="' + d1 + '" fill="none" stroke="' + pal.g + '" stroke-width="' + (compact ? 2.4 : 3) + '" stroke-linejoin="round" stroke-linecap="round"/>');
+      }
+      if (dashPts.length > 1) {
+        const d2 = dashPts.map((p, i) => (i ? " L " : "M ") + sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1)).join("");
+        out.push('<path d="' + d2 + '" fill="none" stroke="' + pal.g + '" stroke-width="' + (compact ? 2.4 : 3) + '" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round"/>');
+      }
+      out.push('<circle cx="' + sx(gStart).toFixed(1) + '" cy="' + sy(globAt(gStart)).toFixed(1) + '" r="3" fill="' + pal.g + '" stroke="' + pal.ring + '" stroke-width="1.1"/>');
+    }
+
+    /* 국내 2대연금 잔고 — 연금기준액에서 매년 연금연액만큼 감소 */
+    const domPts = [];
+    for (let a = xMin; a <= xMax; a++) domPts.push([a, domAt(a)]);
+    if (domPts.length) {
+      const domLine = domPts.map((p, i) => (i ? " L " : "M ") + sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1)).join("");
+      const domArea = "M " + sx(xMin).toFixed(1) + " " + y0t + " L " + domPts.map((p) => sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1)).join(" L ") + " L " + sx(xMax).toFixed(1) + " " + y0t + " Z";
+      out.push('<path d="' + domArea + '" fill="' + pal.ibkFill + '"/>');
+      out.push('<path d="' + domLine + '" fill="none" stroke="' + pal.ibk + '" stroke-width="' + (compact ? 2.2 : 2.8) + '" stroke-linejoin="round" stroke-linecap="round"/>');
+      const bx = sx(xMin), by = sy(base);
+      out.push('<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="3.4" fill="' + pal.ibk + '" stroke="' + pal.ring + '" stroke-width="1.1"/>');
+      out.push('<text x="' + (bx + 6).toFixed(1) + '" y="' + Math.max(mt + 10, by - 9).toFixed(1) + '" font-size="' + fsL + '" font-weight="800" fill="' + pal.ibk + '">' +
+        (simple ? "국내 잔고 시작 " : "국내 연금기준액 ") + esc(eokTxt(base, simple ? 1 : 2)) + '</text>');
+    }
+
+    /* 국내 잔고 0원 소진 지점 */
+    if (zeroAge != null && zeroAge >= xMin && zeroAge <= xMax) {
+      const zx = sx(zeroAge);
+      const zAge = Math.round(zeroAge);
+      out.push('<line x1="' + zx.toFixed(1) + '" y1="' + mt + '" x2="' + zx.toFixed(1) + '" y2="' + y0t + '" stroke="' + pal.ibk + '" stroke-width="1.2" stroke-dasharray="3 3" opacity=".65"/>');
+      out.push('<circle cx="' + zx.toFixed(1) + '" cy="' + y0t + '" r="3.8" fill="' + pal.ibk + '" stroke="' + pal.ring + '" stroke-width="1.2"/>');
+      const c1 = (simple ? "국내 잔고 0원" : "국내 잔고 0원 소진") + " · 자녀 " + zAge + "세";
+      const c2 = simple ? "0원이 된 뒤에도 연금은 평생 계속" : null;
+      const cfs1 = compact ? 8.8 : (simple ? 11 : 9.5);
+      const cfs2 = compact ? 8 : 9.2;
+      const lh1 = cfs1 + 3.5, lh2 = c2 ? cfs2 + 3 : 0;
+      const bw = Math.max(estTextW(c1, cfs1), c2 ? estTextW(c2, cfs2) : 0) + 14;
+      const bh = 8 + lh1 + lh2;
+      let cx = zx + 8;
+      if (cx + bw > W - mr) cx = Math.max(ml, zx - 8 - bw);
+      const cy = Math.max(mt + 2, y0 - bh - 4);
+      out.push('<rect x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="5" fill="' + pal.calloutBg + '" stroke="' + pal.calloutLine + '"/>');
+      out.push('<text x="' + (cx + 7).toFixed(1) + '" y="' + (cy + 4 + cfs1).toFixed(1) + '" font-size="' + cfs1 + '" font-weight="800" fill="' + pal.calloutTx + '">' + esc(c1) + '</text>');
+      if (c2) out.push('<text x="' + (cx + 7).toFixed(1) + '" y="' + (cy + 4 + lh1 + cfs2).toFixed(1) + '" font-size="' + cfs2 + '" font-weight="600" fill="' + pal.calloutTx + '">' + esc(c2) + '</text>');
+    }
+
+    /* 글로벌 잔고 라벨 */
+    if (simple) {
+      ["mom100", "child100"].forEach((key) => {
+        const m = common.milestones.filter((x) => x.key === key)[0];
+        if (!m || m.beforeBirth || m.childAge < xMin || m.childAge > xMax) return;
+        const v = globAt(m.childAge);
+        const x = sx(m.childAge), y = sy(v);
+        out.push('<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.6" fill="' + pal.g + '" stroke="' + pal.ring + '" stroke-width="1.2"/>');
+        const lbTxt = m.label + " " + eokTxt(v, 1);
+        const lbFs = compact ? 9 : 10.5;
+        const lbW = estTextW(lbTxt, lbFs) + 8;
+        let lbX = x - lbW / 2;
+        if (lbX < ml) lbX = ml;
+        if (lbX + lbW > W - mr) lbX = W - mr - lbW;
+        out.push('<rect x="' + lbX.toFixed(1) + '" y="' + (y - lbFs - 11).toFixed(1) + '" width="' + lbW.toFixed(1) + '" height="' + (lbFs + 4).toFixed(1) + '" rx="3" fill="' + pal.ring + '" opacity=".82"/>');
+        out.push('<text x="' + (lbX + lbW / 2).toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" text-anchor="middle" font-size="' + lbFs + '" font-weight="800" fill="' + pal.g + '">' + esc(lbTxt) + '</text>');
+      });
+    } else if (gStart != null && gStart <= xMax) {
+      const endV = globAt(xMax);
+      const extTxt = solidCap < xMax ? " (추정)" : "";
+      out.push('<text x="' + (W - mr) + '" y="' + Math.max(mt + 10, sy(endV) - 8).toFixed(1) + '" text-anchor="end" font-size="' + (compact ? 9 : 10.2) + '" font-weight="800" fill="' + pal.g + '">글로벌유배당 잔고 ' + esc(eokTxt(endV, 2)) + '원' + extTxt + '</text>');
+      common.milestones.forEach((m) => {
+        if (m.beforeBirth || m.childAge < xMin || m.childAge > xMax) return;
+        const v = globAt(m.childAge);
+        out.push('<circle cx="' + sx(m.childAge).toFixed(1) + '" cy="' + sy(v).toFixed(1) + '" r="3.1" fill="' + pal.g + '" stroke="' + pal.ring + '" stroke-width="1.1"/>');
+      });
+    }
+
+    /* X축 */
+    const ticks = [xMin];
+    for (let a = 20; a <= 140; a += compact ? 40 : 20) if (a > xMin + 2) ticks.push(a);
+    if (ticks.indexOf(xMax) < 0) ticks.push(xMax);
+    ticks.forEach((a) => {
+      const x = sx(a);
+      out.push('<line x1="' + x.toFixed(1) + '" y1="' + y0t + '" x2="' + x.toFixed(1) + '" y2="' + (y0 + 4).toFixed(1) + '" stroke="' + pal.grid + '" stroke-width="1.2"/>');
+      out.push('<text x="' + x.toFixed(1) + '" y="' + (y0 + 17).toFixed(1) + '" text-anchor="middle" font-size="' + (compact ? 9 : 10) + '" font-weight="700" fill="' + pal.text + '">' + a + '세</text>');
+      if (!simple) out.push('<text x="' + x.toFixed(1) + '" y="' + (y0 + 29).toFixed(1) + '" text-anchor="middle" font-size="' + (compact ? 8 : 9) + '" fill="' + pal.muted + '">(' + (a + common.gap) + ')</text>');
+    });
+    out.push('<text x="' + (W - mr) + '" y="' + (H - 2) + '" text-anchor="end" font-size="8.5" fill="' + pal.muted + '">' + (simple ? '가로축 = 자녀 나이' : '자녀 나이 · 괄호 = 엄마 나이') + '</text>');
+
+    out.push('</svg>');
+    return out.join("");
+  }
+
+  function balanceLegendHtml(simple) {
+    return [
+      '<span><i style="background:#a4661f"></i>' + (simple ? "국내 연금 잔고 — 쓰면 줄어서 0원" : "국내 2대연금 계좌 잔고 — 연금기준액에서 매년 연금연액만큼 줄어 0원") + '</span>',
+      '<span><i style="background:#3f7a9e"></i>' + (simple ? "글로벌유배당 잔고 — 쓰고도 계속 늘어남" : "글로벌유배당 계좌 잔고(잔여 해약환급금 B) — 받고도 계속 증가") + '</span>',
+      '<span><i style="width:16px;height:0;border-radius:0;background:none;border-top:2px dashed #3f7a9e"></i>80년차 초과 구간은 추정</span>'
+    ].join("");
+  }
+
+  function balanceNoteHtml(common, ibk, g) {
+    const zeroAge = domesticZeroAge(ibk);
+    const meta = globalBalanceMeta(g);
+    const zTxt = zeroAge == null ? "" : " 자녀 " + Math.round(zeroAge) + "세에 0원이 됩니다.";
+    return "국내 연금기준액 기준 · 예시 잔고 소진 추이 — 국내 2대연금 잔고는 연금기준액 <b>" + won(ibk.pensionBase) + "</b>에서 매년 연금연액 <b>" + won(ibk.annual) + "</b>씩 줄어들어" + zTxt +
+      " <b>평생보증으로 잔액이 0원이 된 뒤에도 연금 수령은 계속됩니다.</b> 글로벌유배당 잔고는 백데이터 해약환급금(B, 1/5 환산) 합계이며" +
+      (meta.solidUntil != null && meta.solidUntil < 140 ? " 보험연도 80년차를 넘는 구간(점선)은 80년차 값 유지(추정)입니다." : " 입니다.");
   }
 
   /* ── 공통 렌더 도우미 ────────────────────────────────────────── */
@@ -971,6 +1232,25 @@
     }
     const legend = $("#cmpLegend");
     if (legend) legend.innerHTML = legendHtml();
+
+    /* 계좌 잔고 추이 그래프 (기본 표시) */
+    const balBox = $("#cmpBalanceChart");
+    if (balBox) {
+      const small = (window.innerWidth || 1000) < 640;
+      balBox.innerHTML = balanceChartSvg(common, ibk, g, PAL_SCREEN, small ? { w: 400, h: 330, compact: true } : { w: 620, h: 380 });
+    }
+    const balLegend = $("#cmpBalanceLegend");
+    if (balLegend) balLegend.innerHTML = balanceLegendHtml(false);
+    const balNote = $("#cmpBalanceNote");
+    if (balNote) balNote.innerHTML = balanceNoteHtml(common, ibk, g);
+    $$("#cmpChartTabs [data-charttab]").forEach((b) => {
+      const on = b.dataset.charttab === chartTab;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    const paneBal = $("#cmpChartPaneBalance"), paneCum = $("#cmpChartPaneCum");
+    if (paneBal) paneBal.hidden = chartTab !== "balance";
+    if (paneCum) paneCum.hidden = chartTab !== "cum";
   }
 
   /* ── A4 리포트 HTML ─────────────────────────────────────────── */
@@ -1088,19 +1368,26 @@
       '</section>' +
 
       '<section class="tgr-sec tgr-chart-sec">' +
-        '<h3>5. 누적 수령액 라이프사이클 그래프</h3>' +
+        '<h3>5. 계좌 잔고 추이 — 국내 2대연금은 줄고, 글로벌유배당은 늘고</h3>' +
+        '<div class="tgr-chart tgr-chart--bal">' + balanceChartSvg(common, ibk, g, PAL_REPORT, { w: 760, h: 300 }) + '</div>' +
+        '<div class="tg-legend cmp-bal-legend cmp-bal-legend--report">' + balanceLegendHtml(false) + '</div>' +
+        '<p class="tgr-footnote">국내 잔고 = 연금기준액 − 누적 수령액(0 미만은 0, 소진 후에도 평생보증 연금은 계속 지급) · 글로벌유배당 잔고 = 전환 블록별 잔여 해약환급금(B, 1/5 환산) 합계 · 보험연도 80년차 초과 구간(점선)은 80년차 값 유지(추정).</p>' +
+      '</section>' +
+
+      '<section class="tgr-sec tgr-chart-sec">' +
+        '<h3>6. 누적 수령액 라이프사이클 그래프</h3>' +
         '<div class="tgr-chart">' + chartSvg(common, ibk, g, PAL_REPORT, { w: 720, h: 330 }) + '</div>' +
         '<p class="tgr-footnote">가로축 = 자녀 나이(괄호 = 엄마 나이) · 세로축 = 누적 수령액(원) · 점선 = 엄마 100·110세 / 자녀 100·120·140세. 글로벌유배당 곡선은 백데이터(1/5 환산) 기반 누적 인출액이며 80년차 초과 구간은 추정입니다.</p>' +
       '</section>' +
 
       '<section class="tgr-sec">' +
-        '<h3>6. 글로벌유배당전환플랜 인출 플랜 &amp; 늦게 인출 시</h3>' +
+        '<h3>7. 글로벌유배당전환플랜 인출 플랜 &amp; 늦게 인출 시</h3>' +
         '<div class="cmp-rpt-callout">' + delayedHtml(g) + '</div>' +
         '<p class="tgr-footnote">표는 백데이터의 5개 인출 구간(5·10·15·20·25년차 말부터)을 1/5 환산한 연 인출액입니다. 80년차 초과 구간은 같은 연 인출액을 계속 수령하고 해약환급금(B)은 80년차 값으로 유지한 추정입니다.</p>' +
       '</section>' +
 
       '<section class="tgr-sec tgr-notes">' +
-        '<h3>7. 유의사항</h3>' +
+        '<h3>8. 유의사항</h3>' +
         '<ul>' + notes + '</ul>' +
       '</section>' +
 
@@ -1118,10 +1405,123 @@
       '</footer>';
   }
 
+  /* ── ✨ 심플 리포트 (고객용 · A4 1장) ───────────────────────────── */
+  function simpleReportHtml(common, ibk, g) {
+    const today = ymd(new Date());
+    const zeroAge = domesticZeroAge(ibk);
+    const zAge = zeroAge == null ? null : Math.round(zeroAge);
+    const ms = {};
+    g.milestones.forEach((m) => { ms[m.key] = m; });
+    const ims = {};
+    ibk.ms.forEach((m) => { ims[m.key] = m; });
+    const domLeft = (k) => {
+      const b = ims[k];
+      return Math.max(0, (ibk.pensionBase || 0) - (b ? b.cum : 0));
+    };
+    const domRecv = (k) => (ims[k] ? ims[k].cum : 0);
+
+    const rows = [["mom100", "엄마 100세"], ["mom110", "엄마 110세"], ["child100", "자녀 100세"], ["child120", "자녀 120세"]]
+      .map(([k, label]) => {
+        const m = ms[k];
+        if (!m || m.beforeBirth || m.zero) return "";
+        return '<tr' + (k === "child100" ? ' class="tgs-key"' : '') + '>' +
+          '<td class="tgs-when"><b>' + label + '</b><small>자녀 ' + m.childAge + '세</small></td>' +
+          '<td class="tgs-num tgs-dom" data-label="국내 받은 돈">' + simpleMoney(domRecv(k)) + '</td>' +
+          '<td class="tgs-num tgs-dom" data-label="국내 남은 돈">' + simpleMoney(domLeft(k)) + '</td>' +
+          '<td class="tgs-num tgs-glob" data-label="글로벌 받은 돈">' + simpleMoney(m.cumKRW) + '</td>' +
+          '<td class="tgs-num tgs-glob" data-label="글로벌 남은 돈"><b>' + simpleMoney(m.bKRW) + '</b> ' + (m.ext ? '<small class="tgs-est">추정</small>' : '') + '</td>' +
+          '</tr>';
+      }).join("");
+
+    const t10 = tierByStart(10), t20 = tierByStart(20);
+    const a10 = t10 ? manWonTxt(t10.annual / GLOBAL_PLAN.divisor * common.fx) : "—";
+    const a20 = t20 ? manWonTxt(t20.annual / GLOBAL_PLAN.divisor * common.fx) : "—";
+
+    const domMonthly = manWonTxt(ibk.monthly);
+    const domTotal = manWonTxt(ibk.principal);
+    const globMonthlyKrw = manWonTxt(g.monthly * common.fx);
+    const globTotalKrw = manWonTxt(g.principalKRW);
+    const globMonthlyUsd = fmtUsdFull(g.monthly);
+    const globTotalUsd = fmtUsdFull(g.principalUSD);
+    const domAnnual = manWonTxt(ibk.annual);
+    const globAnnual = manWonTxt(g.initialAnnualKRW);
+    const globAnnualUsd = fmtUsdFull(g.initialAnnualUSD);
+    const annualRatio = (ibk.annual > 0 && g.initialAnnualKRW > 0) ? (g.initialAnnualKRW / ibk.annual) : 0;
+    const gMomBal = simpleMoney((ms.mom100 && !ms.mom100.zero) ? ms.mom100.bKRW : 0);
+    const gChildBal = simpleMoney((ms.child100 && !ms.child100.zero) ? ms.child100.bKRW : 0);
+    const domYears = ibk.payYears || 15;
+    const sameStart = ibk.startAge === g.startAge;
+    const startLine = sameStart
+      ? "자녀 <b>" + ibk.startAge + "세</b>부터 평생 매년 받아요"
+      : "국내 <b>자녀 " + ibk.startAge + "세</b> · 글로벌 <b>자녀 " + g.startAge + "세</b>부터";
+
+    return '' +
+      '<div class="tgr-screen-head"><span>✨ 심플 리포트 미리보기 (고객용 · A4 1장)</span><small>아래 시트가 그대로 A4 1장으로 인쇄 · PDF 저장돼요</small></div>' +
+      '<header class="tgs-head">' +
+        '<div class="tgs-brand"><span>든든한 금융파트너스</span><em>고객용 한눈에 요약</em></div>' +
+        '<h2 class="tgs-title">같은 돈으로 준비하는 우리 아이 평생 연금</h2>' +
+        '<p class="tgs-sub"><span>엄마 <b>' + common.momAge + '세</b> · 자녀 <b>' + common.childAge + '세</b> 기준 한눈에 비교</span><span class="tgs-date">' + esc(today) + '</span></p>' +
+      '</header>' +
+
+      '<section class="tgs-cards">' +
+        '<div class="tgs-card">' +
+          '<div class="tgs-card-h"><span class="tgs-ico">💰</span>얼마를 내나요?</div>' +
+          '<p class="tgs-line"><i class="tgs-dot tgs-dot--dom"></i><span>국내 <b>월 ' + esc(domMonthly) + '</b> × ' + domYears + '년 = 총 <b>' + esc(domTotal) + '</b></span></p>' +
+          '<p class="tgs-line"><i class="tgs-dot tgs-dot--glob"></i><span>글로벌 <b>월 ' + esc(globMonthlyUsd) + '</b> (' + esc(globMonthlyKrw) + ') × 15년 = 총 <b>' + esc(globTotalUsd) + '</b> (' + esc(globTotalKrw) + ')</span></p>' +
+        '</div>' +
+        '<div class="tgs-card">' +
+          '<div class="tgs-card-h"><span class="tgs-ico">📅</span>언제부터 받나요?</div>' +
+          '<p class="tgs-line"><span>' + startLine + '</span></p>' +
+          '<p class="tgs-line"><i class="tgs-dot tgs-dot--dom"></i><span>국내 <b>연 ' + esc(domAnnual) + '</b></span></p>' +
+          '<p class="tgs-line"><i class="tgs-dot tgs-dot--glob"></i><span>글로벌 <b>연 ' + esc(globAnnual) + '</b> (' + esc(globAnnualUsd) + ')</span></p>' +
+          (annualRatio > 0 ? '<p class="tgs-mini">같은 나이에 시작해도 글로벌이 약 ' + esc((Math.round(annualRatio * 10) / 10).toLocaleString("ko-KR")) + '배 많이 받아요</p>' : '') +
+        '</div>' +
+        '<div class="tgs-card">' +
+          '<div class="tgs-card-h"><span class="tgs-ico">🏦</span>잔고는 어떻게 될까요?</div>' +
+          '<p class="tgs-line"><i class="tgs-dot tgs-dot--dom"></i><span>국내는 쓰면 줄어 <b>0원</b> (이후에도 평생 지급)</span></p>' +
+          '<p class="tgs-line"><i class="tgs-dot tgs-dot--glob"></i><span>글로벌은 쓰고도 <b>계속 늘어나는 잔고</b></span></p>' +
+          '<p class="tgs-big">글로벌 잔고 <b>' + esc(gMomBal) + ' 원</b> <small>엄마 100세</small> · <b>' + esc(gChildBal) + ' 원</b> <small>자녀 100세</small></p>' +
+          (zAge != null ? '<p class="tgs-mini">국내 잔고는 자녀 ' + zAge + '세에 0원이 돼요</p>' : '') +
+        '</div>' +
+      '</section>' +
+
+      '<section class="tgs-chart-sec">' +
+        '<h3 class="tgs-h3">🏦 계좌 잔고, 이렇게 달라져요</h3>' +
+        '<div class="tg-legend cmp-bal-legend tgs-legend">' + balanceLegendHtml(true) + '</div>' +
+        '<div class="tgs-chart">' + balanceChartSvg(common, ibk, g, PAL_REPORT, { w: 760, h: 330, simple: true }) + '</div>' +
+        '<p class="tgs-chart-note">국내는 쓰면 줄어서 <b>0원</b>이 되지만(0원이 된 뒤에도 연금은 평생 계속), 글로벌유배당은 받고도 잔고가 계속 늘어나요.</p>' +
+      '</section>' +
+
+      '<section class="tgs-table-sec">' +
+        '<table class="tgs-table" aria-label="시점별 받은 돈과 남은 돈">' +
+          '<thead><tr><th>시점</th><th>국내 받은 돈</th><th>국내 남은 돈</th><th>글로벌 받은 돈</th><th>글로벌 남은 돈</th></tr></thead>' +
+          '<tbody>' + rows + '</tbody>' +
+        '</table>' +
+        '<p class="tgs-mini tgs-table-note">※ 국내는 맡겨둔 돈을 다 받으면 잔고가 0원이 되고, 그 뒤에도 평생보증으로 연금을 계속 받아요.</p>' +
+      '</section>' +
+
+      '<section class="tgs-highlights">' +
+        '<div class="tgs-hl tgs-hl--gold"><b>⏱️ 10년 늦게 시작하면, 매년 받는 돈이 2배로 커져요!</b><span>글로벌유배당 인출: 10년차 연 ' + esc(a10) + ' → 20년차 연 ' + esc(a20) + ' (실제 백데이터 기준)</span></div>' +
+        '<div class="tgs-hl tgs-hl--green"><b>🎁 남은 돈은 원할 때 자녀에게 상속·증여, 분할상속도 가능해요!</b><span>※ 실제 세무·상속·증여 조건은 계약 구조 및 관련 세법에 따라 달라질 수 있습니다.</span></div>' +
+      '</section>' +
+
+      '<footer class="tgs-foot">' +
+        '<div class="tgs-kakao">' +
+          '<img class="tgs-qr" src="assets/kakao-channel-qr.png" alt="카카오톡 채널 든든한 금융파트너스 QR 코드" width="72" height="72">' +
+          '<div class="tgs-kakao-txt"><span>카카오톡 채널</span><b>든든한 금융파트너스</b><a href="' + KAKAO_URL + '">' + KAKAO_URL + '</a><small>궁금하신 점은 QR 스캔 또는 링크로 편하게 문의하세요</small></div>' +
+        '</div>' +
+        '<div class="tgs-disc">' +
+          '<p>KDB생명, iM라이프는 30세 연금 시작이 불가능합니다.</p>' +
+          '<p>※ 예상 수령액과 잔고는 가정에 따른 참고 자료이며, 환율·세법·계약 조건에 따라 달라질 수 있습니다.</p>' +
+        '</div>' +
+      '</footer>';
+  }
+
   function renderReport(common, ibk, g) {
     const box = $("#compareReport");
-    if (!box) return;
-    box.innerHTML = reportHtml(common, ibk, g);
+    if (box) box.innerHTML = reportHtml(common, ibk, g);
+    const simple = $("#compareReportSimple");
+    if (simple) simple.innerHTML = simpleReportHtml(common, ibk, g);
   }
 
   /* ── 이벤트 ─────────────────────────────────────────────────── */
@@ -1176,18 +1576,31 @@
       if (bs) { state.gBasis = GLOBAL_PLAN.bases[bs.dataset.basis] ? bs.dataset.basis : "prepaid"; saveState(); render(); return; }
       const md = e.target.closest("#cmpItaMode [data-itamode]");
       if (md) { state.gMode = md.dataset.itamode === "sequential" ? "sequential" : "together"; saveState(); render(); return; }
+      const ct = e.target.closest("#cmpChartTabs [data-charttab]");
+      if (ct) { chartTab = ct.dataset.charttab === "cum" ? "cum" : "balance"; render(); return; }
     });
 
     const printBtn = $("#cmpPrint");
     if (printBtn) {
       printBtn.addEventListener("click", () => {
+        document.body.classList.remove("print-compare-simple");
         document.body.classList.add("print-compare");
+        render();
+        window.print();
+      });
+    }
+    const printSimpleBtn = $("#cmpPrintSimple");
+    if (printSimpleBtn) {
+      printSimpleBtn.addEventListener("click", () => {
+        document.body.classList.remove("print-compare");
+        document.body.classList.add("print-compare-simple");
         render();
         window.print();
       });
     }
     window.addEventListener("afterprint", () => {
       document.body.classList.remove("print-compare");
+      document.body.classList.remove("print-compare-simple");
     });
 
     let resizeTimer = null;
@@ -1210,6 +1623,16 @@
     const ibk = computeIbk(common);
     ibk.ms = ibkMilestones(common, ibk);
     const g = computeGlobal(common);
+    const zeroAge = domesticZeroAge(ibk);
+    const bmeta = globalBalanceMeta(g);
+    const balAt = {};
+    common.milestones.forEach((m) => {
+      if (m.beforeBirth) return;
+      balAt[m.key] = {
+        domestic: domesticBalanceAt(ibk, m.childAge),
+        global: globalBalanceAt(g, common.fx, m.childAge)
+      };
+    });
     return {
       common: {
         momAge: common.momAge, childAge: common.childAge, fx: common.fx, gap: common.gap,
@@ -1240,6 +1663,17 @@
         delayedStartAge: g.delayedStartAge, delayedAnnualUSD: g.delayedAnnualUSD, delayedAnnualKRW: g.delayedAnnualKRW,
         delayRatio: g.delayRatio,
         milestones: g.milestones.map((m) => Object.assign({}, m))
+      },
+      balance: {
+        domesticBase: ibk.pensionBase,
+        domesticAnnual: ibk.annual,
+        zeroAge: zeroAge,
+        zeroAgeRound: zeroAge == null ? null : Math.round(zeroAge),
+        globalStartAge: bmeta.firstConv,
+        globalSolidUntil: bmeta.solidUntil,
+        globalEnd: globalBalanceAt(g, common.fx, 140),
+        chartTab: chartTab,
+        at: balAt
       }
     };
   }
@@ -1257,8 +1691,15 @@
       return snapshot();
     },
     snapshot: snapshot,
+    chartTab: function () { return chartTab; },
+    setChartTab: function (tab) {
+      chartTab = tab === "cum" ? "cum" : "balance";
+      render();
+      return chartTab;
+    },
     reset: function () {
       state = Object.assign({}, DEFAULTS);
+      chartTab = "balance";
       saveState(); render();
       return snapshot();
     }

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=37">
+<link rel="stylesheet" href="css/style.css?v=38">
 </head>
 <body>
 
@@ -1280,21 +1280,34 @@
         <div class="block tg-block">
           <div class="block-head">
             <h2>3️⃣ 2대연금(국내 변액연금) vs 글로벌유배당 나란히 비교</h2>
-            <span class="block-sub">5대 시점 누적 수령액 · 납입원금 대비 배수 · 차이</span>
+            <span class="block-sub">계좌 잔고 추이(국내↓ · 글로벌↑) · 5대 시점 누적 수령액 · 납입원금 대비 배수 · 차이</span>
           </div>
           <p class="cmp-compare-hint" id="cmpCompareHint"></p>
           <div class="cmp-tablewrap">
             <table class="cmp-table cmp-table--compare" id="cmpCompareTable" aria-label="2대연금 vs 글로벌유배당 비교 표"></table>
           </div>
           <div class="panel-card tg-chart-card cmp-chart-card">
-            <div class="tg-chart" id="cmpChart"></div>
-            <div class="tg-legend" id="cmpLegend"></div>
+            <div class="cmp-chart-tabs" id="cmpChartTabs" role="tablist" aria-label="비교 그래프 선택">
+              <button type="button" role="tab" class="cmp-chart-tab is-active" data-charttab="balance" aria-selected="true">🏦 계좌 잔고 추이</button>
+              <button type="button" role="tab" class="cmp-chart-tab" data-charttab="cum" aria-selected="false">📈 누적 수령액 비교</button>
+            </div>
+            <div id="cmpChartPaneBalance">
+              <div class="cmp-chart-headline">국내 2대연금 잔고는 <b>줄어서 0원</b> · 글로벌유배당 잔고는 <b>쓰고도 계속 늘어남</b></div>
+              <div class="tg-chart" id="cmpBalanceChart"></div>
+              <div class="tg-legend cmp-bal-legend" id="cmpBalanceLegend"></div>
+              <p class="cmp-chart-note" id="cmpBalanceNote"></p>
+            </div>
+            <div id="cmpChartPaneCum" hidden>
+              <div class="tg-chart" id="cmpChart"></div>
+              <div class="tg-legend" id="cmpLegend"></div>
+            </div>
           </div>
         </div>
 
         <div class="tg-printbar">
-          <button type="button" class="btn-primary tg-print-btn" id="cmpPrint">🖨️ A4 리포트 인쇄 / PDF 저장</button>
-          <span class="tg-print-hint">A4 1~2장 · 입력 폼은 인쇄되지 않고 아래 「2대연금 vs 글로벌유배당 비교 리포트」 시트만 인쇄돼요</span>
+          <button type="button" class="btn-primary tg-print-btn" id="cmpPrint">📄 상세 리포트 인쇄 / PDF 저장</button>
+          <button type="button" class="btn-primary tg-print-btn cmp-print-simple-btn" id="cmpPrintSimple">✨ 심플 리포트 인쇄 / PDF 저장 (고객용)</button>
+          <span class="tg-print-hint">상세 리포트 A4 2장 · 심플 리포트 A4 1장(고객용 한눈에 요약) · 입력 폼은 인쇄되지 않고 아래 해당 리포트 시트만 인쇄돼요</span>
         </div>
         <p class="footnote">2대연금은 국내 변액연금(30세 개시 가능 상품 기준) 요율식 기반 상담용 추정치이고, 글로벌유배당저축플랜은 15년납 만기 시나리오와 글로벌유배당전환플랜(2년납) 백데이터(1/5 환산) 기반 예시예요. 연금저축 상품은 포함하지 않았어요.</p>
       </div>
@@ -1547,6 +1560,9 @@
 
       <!-- 🖨️ 2대연금 vs 글로벌유배당 A4 리포트 시트 (비교 서브탭에서 미리보기 · 인쇄 시 이 시트만 출력) -->
       <article class="tg-report cmp-report" id="compareReport" aria-label="2대연금 vs 글로벌유배당 A4 리포트" hidden></article>
+
+      <!-- 🖨️ 2대연금 vs 글로벌유배당 심플 고객용 리포트 시트 (A4 1장 · body.print-compare-simple 인쇄 시 이 시트만 출력) -->
+      <article class="tg-report tg-report-simple" id="compareReportSimple" aria-label="2대연금 vs 글로벌유배당 심플 고객용 리포트" hidden></article>
 
     </section>
 
@@ -1854,8 +1870,8 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/twogen.js?v=1"></script>
-<script src="js/compare.js?v=2"></script>
-<script src="js/app.js?v=46"></script>
+<script src="js/twogen.js?v=2"></script>
+<script src="js/compare.js?v=3"></script>
+<script src="js/app.js?v=47"></script>
 </body>
 </html>

@@ -5282,6 +5282,8 @@
     if (rep) rep.hidden = tab !== "twogen";
     const cmpRep = $("#compareReport");
     if (cmpRep) cmpRep.hidden = tab !== "compare";
+    const cmpRepSimple = $("#compareReportSimple");
+    if (cmpRepSimple) cmpRepSimple.hidden = tab !== "compare";
     if (tab === "twogen" && window.TwoGen) window.TwoGen.render();
     if (tab === "compare" && window.CmpVsIta) window.CmpVsIta.render();
   }

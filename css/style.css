@@ -4100,14 +4100,19 @@ body.is-share-mode .deleted-box { display: none !important; }
   #app .shell { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
   .shell > *:not(#viewCalc) { display: none !important; }
   .shell > #viewCalc { display: block !important; animation: none !important; }
-  #viewCalc > *:not(#twoGenReport):not(#compareReport) { display: none !important; }
-  body.print-compare #viewCalc > #twoGenReport { display: none !important; }
+  #viewCalc > *:not(#twoGenReport):not(#compareReport):not(#compareReportSimple) { display: none !important; }
   body.print-compare #viewCalc > #compareReport { display: block !important; }
-  body:not(.print-compare) #viewCalc > #compareReport { display: none !important; }
-  body:not(.print-compare) #viewCalc > #twoGenReport,
-  body:not(.print-compare) #viewCalc > #twoGenReport[hidden] { display: block !important; }
+  body.print-compare-simple #viewCalc > #compareReportSimple { display: block !important; }
+  body.print-compare #viewCalc > #twoGenReport,
+  body.print-compare #viewCalc > #compareReportSimple,
+  body.print-compare-simple #viewCalc > #twoGenReport,
+  body.print-compare-simple #viewCalc > #compareReport { display: none !important; }
+  body:not(.print-compare):not(.print-compare-simple) #viewCalc > #compareReport,
+  body:not(.print-compare):not(.print-compare-simple) #viewCalc > #compareReportSimple { display: none !important; }
+  body:not(.print-compare):not(.print-compare-simple) #viewCalc > #twoGenReport,
+  body:not(.print-compare):not(.print-compare-simple) #viewCalc > #twoGenReport[hidden] { display: block !important; }
 
-  #twoGenReport, #compareReport {
+  #twoGenReport, #compareReport, #compareReportSimple {
     margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
     box-shadow: none !important; background: #ffffff !important; color: #1f1a14 !important;
     font-size: 9.4pt; line-height: 1.45; max-width: none !important; overflow: visible !important;
@@ -4266,4 +4271,127 @@ body.is-share-mode .deleted-box { display: none !important; }
 
 @media (max-width: 560px) {
   .cmp-table--blocks, .cmp-table--ms, .cmp-table--raw { min-width: 0; }
+}
+
+/* ───────────── ⚖️ 계좌 잔고 추이 그래프 탭 · ✨ 심플 고객용 리포트 ───────────── */
+.cmp-chart-tabs { display: flex; gap: 5px; margin-bottom: 10px; padding: 3px; background: var(--card-soft); border: 1px solid var(--line); border-radius: 12px; }
+.cmp-chart-tab { flex: 1 1 0; min-width: 0; appearance: none; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 800; padding: 8px 6px; border-radius: 9px; cursor: pointer; white-space: normal; word-break: keep-all; line-height: 1.3; }
+.cmp-chart-tab.is-active { background: var(--card); color: var(--accent-ink); box-shadow: 0 1px 4px rgba(74, 56, 33, .14); }
+.cmp-chart-headline { margin: 2px 0 6px; font-size: 12px; font-weight: 700; color: var(--ink-2); line-height: 1.5; word-break: keep-all; }
+.cmp-chart-headline b { color: var(--accent-ink); }
+.cmp-chart-note { margin-top: 8px; font-size: 11px; color: var(--muted); line-height: 1.6; word-break: keep-all; }
+.cmp-bal-legend span { white-space: normal; align-items: flex-start; line-height: 1.45; }
+.cmp-bal-legend i { margin-top: 3px; }
+.cmp-bal-legend--report { margin-top: 4px; }
+.cmp-print-simple-btn { background-image: linear-gradient(180deg, #2f6f9a, #1f5478) !important; }
+#calcPanelCompare .tg-printbar { flex-wrap: wrap; }
+#calcPanelCompare .cmp-print-simple-btn { margin-top: 0; }
+
+/* ✨ 심플 고객용 리포트 — 화면 12px = 인쇄 9pt (미리보기 = A4 그대로) */
+.tg-report-simple { --dom: #a4661f; --glob: #2f6f9a; font-size: 12.3px; line-height: 1.5; color: #261f17; }
+.tg-report-simple * { box-sizing: border-box; }
+.tgs-head { padding-bottom: .8em; border-bottom: 2px solid #8a5416; }
+.tgs-brand { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3em .6em; font-size: .86em; font-weight: 800; color: #8a5416; letter-spacing: .01em; }
+.tgs-brand em { font-style: normal; font-size: .82em; font-weight: 700; color: #6b5a3c; background: #f6e9d4; border-radius: 999px; padding: .15em .75em; }
+.tgs-title { margin: .3em 0 0; font-size: 2.05em; font-weight: 900; letter-spacing: -.03em; line-height: 1.22; color: #1f1a14; word-break: keep-all; }
+.tgs-sub { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2em .8em; margin: .35em 0 0; font-size: .95em; color: #5b5349; }
+.tgs-sub b { color: #1f1a14; }
+.tgs-date { color: #8a8175; }
+
+.tgs-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6em; margin-top: .85em; }
+.tgs-card { min-width: 0; padding: .7em .75em; border: 1px solid #e3dbcf; border-radius: .8em; background: #fcfaf5; }
+.tgs-card-h { display: flex; align-items: center; gap: .3em; font-size: .98em; font-weight: 900; color: #1f1a14; margin-bottom: .35em; line-height: 1.3; word-break: keep-all; }
+.tgs-ico { font-size: 1.1em; }
+.tgs-line { display: flex; align-items: flex-start; gap: .35em; margin: .22em 0; font-size: .84em; line-height: 1.45; color: #3a332b; word-break: keep-all; }
+.tgs-line b { color: #1f1a14; font-weight: 800; }
+.tgs-dot { flex: none; width: .55em; height: .55em; border-radius: 50%; margin-top: .38em; }
+.tgs-dot--dom { background: var(--dom); }
+.tgs-dot--glob { background: var(--glob); }
+.tgs-big { margin: .4em 0 .15em; font-size: .9em; font-weight: 700; line-height: 1.45; color: #1f1a14; word-break: keep-all; }
+.tgs-big b { color: #1c5a80; font-weight: 900; }
+.tgs-big small { font-size: .8em; color: #7a7166; font-weight: 600; white-space: nowrap; }
+.tgs-mini { margin: .25em 0 0; font-size: .76em; line-height: 1.45; color: #7a7166; word-break: keep-all; }
+
+.tgs-chart-sec { margin-top: .85em; }
+.tgs-h3 { margin: 0 0 .25em; font-size: 1.1em; font-weight: 900; color: #1f1a14; padding-left: .5em; border-left: .26em solid #8a5416; line-height: 1.3; }
+.tgs-legend { margin-top: .25em; font-size: .74em; gap: .2em .9em; color: #5b5349; }
+.tgs-chart { width: 100%; margin-top: .2em; }
+.tgs-chart svg { display: block; width: 100%; height: auto; }
+.tgs-chart-note { margin: .2em 0 0; font-size: .8em; color: #5b5349; line-height: 1.5; word-break: keep-all; }
+.tgs-chart-note b { color: var(--dom); }
+
+.tgs-table-sec { margin-top: .75em; }
+.tgs-table { width: 100%; border-collapse: collapse; font-size: .86em; }
+.tgs-table th, .tgs-table td { border-bottom: 1px solid #ece5da; padding: .38em .3em; text-align: center; }
+.tgs-table thead th { background: #f1e8d9; color: #4a3b26; font-weight: 800; border-top: 1px solid #e3dbcf; font-size: .92em; line-height: 1.3; word-break: keep-all; }
+.tgs-table tbody td { font-variant-numeric: tabular-nums; }
+.tgs-table tbody tr.tgs-key { background: #f2f8fc; }
+.tgs-when { text-align: left !important; padding-left: .5em !important; }
+.tgs-when b { display: block; font-weight: 800; color: #1f1a14; }
+.tgs-when small { display: block; font-size: .8em; color: #7a7166; }
+.tgs-num { font-weight: 700; white-space: nowrap; }
+.tgs-dom { color: #8a5416; }
+.tgs-glob { color: #1c5a80; }
+.tgs-num b { font-weight: 900; }
+.tgs-est { margin-left: .3em; font-size: .72em; font-weight: 700; color: #8a5416; background: #fdeccd; border-radius: 999px; padding: 0 .4em; }
+.tgs-table-note { margin-top: .3em; }
+
+.tgs-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6em; margin-top: .75em; }
+.tgs-hl { padding: .6em .7em; border-radius: .7em; border: 1px solid #e4cfa9; background: #f8efe0; }
+.tgs-hl b { display: block; font-size: .86em; font-weight: 900; color: #7a4a12; line-height: 1.4; word-break: keep-all; }
+.tgs-hl span { display: block; margin-top: .2em; font-size: .77em; color: #5b5349; line-height: 1.45; word-break: keep-all; }
+.tgs-hl--green { border-color: #cfdcc4; background: #f3f8f0; }
+.tgs-hl--green b { color: #2c4a2f; }
+
+.tgs-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5em .9em; margin-top: .8em; padding-top: .6em; border-top: 1px solid #e3dbcf; }
+.tgs-kakao { display: flex; align-items: center; gap: .55em; min-width: 0; }
+.tgs-qr { flex: none; width: 5.6em; height: 5.6em; border: 1px solid #e3dbcf; border-radius: .4em; background: #fff; }
+.tgs-kakao-txt { display: flex; flex-direction: column; gap: .05em; min-width: 0; }
+.tgs-kakao-txt span { font-size: .74em; font-weight: 700; color: #7a7166; }
+.tgs-kakao-txt b { font-size: .96em; font-weight: 900; color: #1f1a14; }
+.tgs-kakao-txt a { font-size: .82em; font-weight: 700; color: #8a5416; text-decoration: none; word-break: break-all; }
+.tgs-kakao-txt small { font-size: .7em; color: #7a7166; line-height: 1.4; word-break: keep-all; }
+.tgs-disc { flex: 1 1 14em; min-width: 0; text-align: right; }
+.tgs-disc p { margin: 0; font-size: .74em; color: #7a7166; line-height: 1.5; word-break: keep-all; }
+.tgs-disc p:first-child { font-weight: 700; color: #8a5416; }
+
+@media screen and (max-width: 640px) {
+  .tgs-cards { grid-template-columns: 1fr; }
+  .tgs-highlights { grid-template-columns: 1fr; }
+  .tgs-table-sec { overflow-x: auto; }
+  .tgs-table { font-size: .82em; }
+  .tgs-table th, .tgs-table td { padding: .32em .18em; }
+  .tgs-num { white-space: normal; }
+  .tgs-disc { text-align: left; }
+}
+
+@media print {
+  #compareReportSimple.tg-report-simple { font-size: 9.2pt; line-height: 1.45; }
+  #compareReportSimple .tgr-screen-head { display: none !important; }
+  #compareReportSimple .tgs-head { padding-bottom: 2.4mm; }
+  #compareReportSimple .tgs-cards { gap: 1.8mm; margin-top: 2.6mm; }
+  #compareReportSimple .tgs-card { padding: 2mm 2.2mm; border-radius: 2.2mm; }
+  #compareReportSimple .tgs-chart-sec { margin-top: 2.6mm; }
+  #compareReportSimple .tgs-chart svg { height: auto !important; }
+  #compareReportSimple .tgs-table-sec { margin-top: 2.4mm; }
+  #compareReportSimple .tgs-highlights { margin-top: 2.4mm; gap: 1.8mm; }
+  #compareReportSimple .tgs-foot { margin-top: 2.4mm; padding-top: 2mm; break-inside: avoid; page-break-inside: avoid; }
+  #compareReportSimple .tgs-cards, #compareReportSimple .tgs-highlights, #compareReportSimple .tgs-table-sec { break-inside: avoid; page-break-inside: avoid; }
+}
+
+/* 상세 리포트의 계좌 잔고 그래프 (인쇄 2장 유지용 컴팩트) */
+@media print {
+  #compareReport .tgr-chart--bal svg { height: 46mm !important; }
+  #compareReport .cmp-bal-legend--report { font-size: 7pt; margin-top: 1mm; gap: .4mm 3mm; }
+}
+
+/* 상세 리포트 2장 유지 — 계좌 잔고 그래프 추가분 압축 */
+@media print {
+  #compareReport .tgr-chart--bal svg { height: 38mm !important; }
+  #compareReport .tgr-chart:not(.tgr-chart--bal) svg { height: 46mm !important; }
+  #compareReport .tgr-sec { margin-top: 1.6mm; }
+  #compareReport .tgr-notes ul { font-size: 6.6pt; line-height: 1.38; gap: .3mm; }
+  #compareReport .tgr-footnote { font-size: 6.6pt; margin-top: .8mm; }
+  #compareReport .tgr-sec h3 { margin-bottom: 1mm; }
+  #compareReport .cmp-bal-legend--report { font-size: 6.6pt; margin-top: .6mm; }
 }
