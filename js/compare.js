@@ -1371,7 +1371,7 @@
         '<h3>5. 계좌 잔고 추이 — 국내 2대연금은 줄고, 글로벌유배당은 늘고</h3>' +
         '<div class="tgr-chart tgr-chart--bal">' + balanceChartSvg(common, ibk, g, PAL_REPORT, { w: 760, h: 300 }) + '</div>' +
         '<div class="tg-legend cmp-bal-legend cmp-bal-legend--report">' + balanceLegendHtml(false) + '</div>' +
-        '<p class="tgr-footnote">국내 잔고 = 연금기준액 − 누적 수령액(0 미만은 0, 소진 후에도 평생보증 연금은 계속 지급) · 글로벌유배당 잔고 = 전환 블록별 잔여 해약환급금(B, 1/5 환산) 합계 · 보험연도 80년차 초과 구간(점선)은 80년차 값 유지(추정).</p>' +
+        '<p class="tgr-footnote">국내 연금기준액 기준 · 예시 잔고 소진 추이 — 국내 잔고 = 연금기준액 − 누적 수령액(0 미만은 0, 소진 후에도 평생보증 연금은 계속 지급) · 글로벌유배당 잔고 = 전환 블록별 잔여 해약환급금(B, 1/5 환산) 합계 · 보험연도 80년차 초과 구간(점선)은 80년차 값 유지(추정).</p>' +
       '</section>' +
 
       '<section class="tgr-sec tgr-chart-sec">' +
