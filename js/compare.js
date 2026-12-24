@@ -7,7 +7,8 @@
    · 글로벌유배당전환플랜(2년납) 백데이터: 2026년 4분기 해외 유배당 보험 비교표의
      '2년납 · 가입 40세 · 연 $50,000 × 2년납 = 총 $100,000' 표를 1/5($20,000 = 연 $10,000 × 2년납)로
      환산한 실측 값(3개 기준: 선납 적용 / 가입설계서 / 미선납).
-     보험연도 80년차 초과 구간은 같은 연 인출액으로 계속 수령 + 해약환급금(B) 80년차 값 유지(추정).
+     보험연도 80년차 초과 구간은 같은 연 인출액으로 계속 수령 + 해약환급금(B)은 80년차 말 잔액에서
+     매년 복리 6.5% 성장 후 연 인출액 차감(추정).
    · 입력값은 이 기기 localStorage 에만 저장(공유 모드에서는 pickle-daily-share- 키로 분리).
    ========================================================= */
 (function () {
@@ -70,6 +71,7 @@
     ]
   };
   const TIER_STARTS = [5, 10, 15, 20, 25];
+  const POST80_GROWTH = 1.065;   // 보험연도 80년차 이후 연 복리 6.5% 가정
   const MATCH_MODES = ["auto", "fixed5", "fixed10", "fixed15", "fixed20", "fixed25", "manual"];
 
   function tierByStart(s) {
@@ -339,16 +341,26 @@
     const rows = tier.rows;
     if (!rows) return { v: null, status: "none" };
     if (y < rows[0][0]) return { v: rows[0][1] / GLOBAL_PLAN.divisor, status: "interp" };
-    if (y > 80) return { v: rows[rows.length - 1][1] / GLOBAL_PLAN.divisor, status: "ext" };
-    for (let i = 0; i < rows.length; i++) {
-      if (y === rows[i][0]) return { v: rows[i][1] / GLOBAL_PLAN.divisor, status: "pdf" };
-      if (i < rows.length - 1 && y > rows[i][0] && y < rows[i + 1][0]) {
-        const y0 = rows[i][0], y1 = rows[i + 1][0];
-        const b0 = rows[i][1] / GLOBAL_PLAN.divisor, b1 = rows[i + 1][1] / GLOBAL_PLAN.divisor;
-        return { v: b0 + (b1 - b0) * (y - y0) / (y1 - y0), status: "interp" };
+    if (y <= 80) {
+      for (let i = 0; i < rows.length; i++) {
+        if (y === rows[i][0]) return { v: rows[i][1] / GLOBAL_PLAN.divisor, status: "pdf" };
+        if (i < rows.length - 1 && y > rows[i][0] && y < rows[i + 1][0]) {
+          const y0 = rows[i][0], y1 = rows[i + 1][0];
+          const b0 = rows[i][1] / GLOBAL_PLAN.divisor, b1 = rows[i + 1][1] / GLOBAL_PLAN.divisor;
+          return { v: b0 + (b1 - b0) * (y - y0) / (y1 - y0), status: "interp" };
+        }
       }
     }
-    return { v: rows[rows.length - 1][1] / GLOBAL_PLAN.divisor, status: "ext" };
+    /* 보험연도 80년차 초과 구간: 80년차 말 해약환급금(B)에서 시작해 해마다
+       B(y) = B(y−1) × 1.065 − 연 인출액 (복리 6.5% 가정 · 0 미만은 0) */
+    let b80 = null;
+    for (let i = 0; i < rows.length; i++) if (rows[i][0] === 80) b80 = rows[i][1];
+    if (b80 == null) b80 = rows[rows.length - 1][1];
+    let v = b80 / GLOBAL_PLAN.divisor;
+    const payout = tier.annual / GLOBAL_PLAN.divisor;
+    const from = 81;
+    for (let k = from; k <= y; k++) v = Math.max(0, v * POST80_GROWTH - payout);
+    return { v: v, status: "ext" };
   }
   function unitPct(tier, y, paidPerUnit) {
     const b = unitB(tier, y);
@@ -591,7 +603,7 @@
     const labelIbk = "2대연금 " + compactWon(endIbk) + "원", labelG = "글로벌유배당 " + compactWon(endG) + "원";
     const yG = sy(endG), yIbk = sy(endIbk);
     const gAbove = yG <= yIbk;
-    out.push('<text x="' + (W - mr) + '" y="' + (Math.max(mt + 10, yG + (gAbove ? 16 : -7))).toFixed(1) + '" text-anchor="end" font-size="' + (compact ? 9 : 10) + '" font-weight="800" fill="' + pal.g + '">' + esc(labelG) + '</text>');
+    out.push('<text x="' + (W - mr) + '" y="' + (Math.max(mt + 10, yG + (gAbove ? -7 : 16))).toFixed(1) + '" text-anchor="end" font-size="' + (compact ? 9 : 10) + '" font-weight="800" fill="' + pal.g + '">' + esc(labelG) + '</text>');
     out.push('<text x="' + (W - mr) + '" y="' + (Math.max(mt + 10, yIbk + (gAbove ? -6 : 16))).toFixed(1) + '" text-anchor="end" font-size="' + (compact ? 9 : 10) + '" font-weight="800" fill="' + pal.ibk + '">' + esc(labelIbk) + '</text>');
 
     /* X축 눈금: 자녀 나이 + (엄마 나이) */
@@ -622,7 +634,8 @@
   /* ── 계좌 잔고 추이 — 국내 2대연금 잔고(줄어듦) vs 글로벌유배당 잔고(늘어남) ──
      · 국내 잔고: 연금기준액에서 매년 연금연액만큼 감소(누적 수령액 차감, 0 미만은 0).
      · 글로벌유배당 잔고: 전환 블록별 잔여 해약환급금(B) 1/5 환산 합계 × 환율.
-       보험연도 80년차를 넘는 구간은 80년차 값 유지(보수적 추정) → 점선.
+       보험연도 80년차까지는 백데이터, 80년차를 넘는 구간은 매년 복리 6.5% 성장 후 연 인출액 차감(추정) → 점선.
+     · 가로축은 자녀 100세까지(기본, o.xMax 로 조정) — 그 이후 수치는 각주·표에 별도 표기.
   ──────────────────────────────────────────────────────────────────────── */
   function niceScale(maxVal, intervals) {
     const n = Math.max(1, intervals || 4);
@@ -651,6 +664,18 @@
     if (!isFinite(n) || n <= 0) return "0원";
     if (n < 10000) return comma(n) + "원";
     return Math.round(n / 10000).toLocaleString("ko-KR") + "만 원";
+  }
+  /* 만 원 단위까지 자세히 쓰는 금액 표기: 122,499,045 → "1억 2,250만 원" */
+  function wonDetail(n) {
+    if (!isFinite(n) || n <= 0) return "0원";
+    let eok = Math.floor(n / 100000000);
+    let man = Math.round((n - eok * 100000000) / 10000);
+    if (man >= 10000) { eok += 1; man -= 10000; }
+    if (eok <= 0 && man <= 0) return "0원";
+    const parts = [];
+    if (eok > 0) parts.push(eok.toLocaleString("ko-KR") + "억");
+    if (man > 0) parts.push(man.toLocaleString("ko-KR") + "만");
+    return parts.join(" ") + " 원";
   }
   /* SVG 라벨 너비 추정 (한글 = 1em, 영문·숫자 = 0.56em) */
   function estTextW(str, fs) {
@@ -714,7 +739,7 @@
     const simple = Boolean(o.simple);
     const ml = compact ? 42 : 52, mr = 14, mt = compact ? 28 : 32, mb = compact ? 42 : 46;
     const xMin = Math.max(0, Math.min(common.childAge, 140));
-    const xMax = 140;
+    const xMax = Math.max(xMin + 1, Math.min(o.xMax != null ? o.xMax : 100, 140));
     const plotW = W - ml - mr, plotH = H - mt - mb;
     const sx = (a) => ml + (Math.min(xMax, Math.max(xMin, a)) - xMin) / (xMax - xMin) * plotW;
 
@@ -791,8 +816,13 @@
       out.push('<path d="' + domLine + '" fill="none" stroke="' + pal.ibk + '" stroke-width="' + (compact ? 2.2 : 2.8) + '" stroke-linejoin="round" stroke-linecap="round"/>');
       const bx = sx(xMin), by = sy(base);
       out.push('<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="3.4" fill="' + pal.ibk + '" stroke="' + pal.ring + '" stroke-width="1.1"/>');
-      out.push('<text x="' + (bx + 6).toFixed(1) + '" y="' + Math.max(mt + 10, by - 9).toFixed(1) + '" font-size="' + fsL + '" font-weight="800" fill="' + pal.ibk + '">' +
-        (simple ? "국내 잔고 시작 " : "국내 연금기준액 ") + esc(eokTxt(base, simple ? 1 : 2)) + '</text>');
+      const domLb = (simple ? "국내 잔고 시작 " : "국내 연금기준액 ") + eokTxt(base, simple ? 1 : 2);
+      if ((y0 - by) >= fsL + 14) {
+        out.push('<text x="' + (bx + 6).toFixed(1) + '" y="' + (by - 9).toFixed(1) + '" font-size="' + fsL + '" font-weight="800" fill="' + pal.ibk + '">' + esc(domLb) + '</text>');
+      } else {
+        /* 잔고 높이가 낮아 곡선과 겹칠 때는 왼쪽 위 빈 공간에 라벨 */
+        out.push('<text x="' + (ml + 4).toFixed(1) + '" y="' + (mt + (compact ? 10 : 12)).toFixed(1) + '" font-size="' + fsL + '" font-weight="800" fill="' + pal.ibk + '">' + esc(domLb) + '</text>');
+      }
     }
 
     /* 국내 잔고 0원 소진 지점 */
@@ -846,7 +876,7 @@
 
     /* X축 */
     const ticks = [xMin];
-    for (let a = 20; a <= 140; a += compact ? 40 : 20) if (a > xMin + 2) ticks.push(a);
+    for (let a = 20; a <= xMax; a += compact ? 40 : 20) if (a > xMin + 2) ticks.push(a);
     if (ticks.indexOf(xMax) < 0) ticks.push(xMax);
     ticks.forEach((a) => {
       const x = sx(a);
@@ -854,7 +884,7 @@
       out.push('<text x="' + x.toFixed(1) + '" y="' + (y0 + 17).toFixed(1) + '" text-anchor="middle" font-size="' + (compact ? 9 : 10) + '" font-weight="700" fill="' + pal.text + '">' + a + '세</text>');
       if (!simple) out.push('<text x="' + x.toFixed(1) + '" y="' + (y0 + 29).toFixed(1) + '" text-anchor="middle" font-size="' + (compact ? 8 : 9) + '" fill="' + pal.muted + '">(' + (a + common.gap) + ')</text>');
     });
-    out.push('<text x="' + (W - mr) + '" y="' + (H - 2) + '" text-anchor="end" font-size="8.5" fill="' + pal.muted + '">' + (simple ? '가로축 = 자녀 나이' : '자녀 나이 · 괄호 = 엄마 나이') + '</text>');
+    out.push('<text x="' + (W - mr) + '" y="' + (H - 2) + '" text-anchor="end" font-size="8.5" fill="' + pal.muted + '">' + (simple ? '가로축 = 자녀 나이 (100세까지)' : '자녀 나이 · 괄호 = 엄마 나이 · 가로축 100세까지') + '</text>');
 
     out.push('</svg>');
     return out.join("");
@@ -864,7 +894,8 @@
     return [
       '<span><i style="background:#a4661f"></i>' + (simple ? "국내 연금 잔고 — 쓰면 줄어서 0원" : "국내 2대연금 계좌 잔고 — 연금기준액에서 매년 연금연액만큼 줄어 0원") + '</span>',
       '<span><i style="background:#3f7a9e"></i>' + (simple ? "글로벌유배당 잔고 — 쓰고도 계속 늘어남" : "글로벌유배당 계좌 잔고(잔여 해약환급금 B) — 받고도 계속 증가") + '</span>',
-      '<span><i style="width:16px;height:0;border-radius:0;background:none;border-top:2px dashed #3f7a9e"></i>80년차 초과 구간은 추정</span>'
+      '<span><i style="width:16px;height:0;border-radius:0;background:none;border-top:2px dashed #3f7a9e"></i>' +
+        (simple ? "80년차 이후는 복리 6.5% 가정(연 인출 차감 후 계속 성장 추정)" : "80년차 초과 구간: 복리 6.5% 가정(연 인출 차감 후 계속 성장 추정)") + '</span>'
     ].join("");
   }
 
@@ -872,9 +903,11 @@
     const zeroAge = domesticZeroAge(ibk);
     const meta = globalBalanceMeta(g);
     const zTxt = zeroAge == null ? "" : " 자녀 " + Math.round(zeroAge) + "세에 0원이 됩니다.";
+    const b120 = globalBalanceAt(g, common.fx, 120), b140 = globalBalanceAt(g, common.fx, 140);
     return "국내 연금기준액 기준 · 예시 잔고 소진 추이 — 국내 2대연금 잔고는 연금기준액 <b>" + won(ibk.pensionBase) + "</b>에서 매년 연금연액 <b>" + won(ibk.annual) + "</b>씩 줄어들어" + zTxt +
       " <b>평생보증으로 잔액이 0원이 된 뒤에도 연금 수령은 계속됩니다.</b> 글로벌유배당 잔고는 백데이터 해약환급금(B, 1/5 환산) 합계이며" +
-      (meta.solidUntil != null && meta.solidUntil < 140 ? " 보험연도 80년차를 넘는 구간(점선)은 80년차 값 유지(추정)입니다." : " 입니다.");
+      (meta.solidUntil != null && meta.solidUntil < 140 ? " 보험연도 80년차를 넘는 구간(점선)은 연 인출액을 차감한 뒤 매년 복리 6.5%로 성장한다고 가정한 추정입니다." : " 입니다.") +
+      " 그래프 가로축은 자녀 100세까지 표시하며, 그 이후 추정 잔고는 자녀 120세 <b>" + eokTxt(b120, 1) + "원</b> · 자녀 140세 <b>" + eokTxt(b140, 1) + "원</b>입니다.";
   }
 
   /* ── 공통 렌더 도우미 ────────────────────────────────────────── */
@@ -890,7 +923,7 @@
     if (n && document.activeElement !== n) n.value = v;
   }
   function estTag(isExt, isInterp) {
-    if (isExt) return '<span class="cmp-tag is-est">추정 · 80년차 초과</span>';
+    if (isExt) return '<span class="cmp-tag is-est">추정 · 복리 6.5%</span>';
     if (isInterp) return '<span class="cmp-tag is-est">보간</span>';
     return '<span class="cmp-tag is-data">백데이터</span>';
   }
@@ -898,7 +931,7 @@
     if (b.manual) return '<span class="cmp-tag is-est">추정 · 수동 입력</span>';
     if (b.bTag === "pdf") return '<span class="cmp-tag is-data">백데이터</span>';
     if (b.bTag === "interp") return '<span class="cmp-tag is-est">보간</span>';
-    if (b.bTag === "ext") return '<span class="cmp-tag is-est">추정 · 80년차 초과</span>';
+    if (b.bTag === "ext") return '<span class="cmp-tag is-est">추정 · 복리 6.5%</span>';
     return "";
   }
   function matchLabel(matchMode) {
@@ -1078,7 +1111,7 @@
       let html = "";
       html += '<p><b>전환 규칙</b>: 글로벌유배당저축플랜 15년 적립 기간에 만기 금액을 $20,000 단위로 나눠, 금액이 쌓이는 시점마다 바로 글로벌유배당전환플랜(2년납)으로 전환합니다(전환 연차 = ⌈k × 15 ÷ 전환 개수⌉).</p>';
       html += '<p><b>경과년수 자동 매칭</b>: 블록별 경과년수 = (인출 개시 자녀 나이 − 전환 시 자녀 나이)로 계산해 5·10·15·20·25년차 인출 구간 중 <b>경과년수 이하의 가장 큰 구간</b>에 자동 매칭합니다. 경과년수가 5년 미만이면 5년차에 도달할 때까지 대기합니다.</p>';
-      html += '<p class="cmp-bal-note">백데이터가 보험연도 80년차까지 제공되므로, 80년차를 넘는 구간은 ① 연 인출액은 같은 금액으로 계속 수령, ② 해약환급금(B)은 80년차 값 유지(보수적 추정)로 연장하고 표에 <b>추정</b> 배지를 붙입니다. 구간 사이 연도는 선형 보간합니다. 실제 유배당 성과·환율·수수료·세금에 따라 달라질 수 있으며 <b>보증이 아닌 예시</b>입니다.</p>';
+      html += '<p class="cmp-bal-note">백데이터가 보험연도 80년차까지 제공되므로, 80년차를 넘는 구간은 ① 연 인출액은 같은 금액으로 계속 수령, ② 해약환급금(B)은 80년차 말 잔액에서 매년 <b>복리 6.5%</b> 성장 후 연 인출액을 차감하는 것으로 연장하고 표에 <b>추정</b> 배지를 붙입니다. 구간 사이 연도는 선형 보간합니다. 실제 유배당 성과·환율·수수료·세금에 따라 달라질 수 있으며 <b>보증이 아닌 예시</b>입니다.</p>';
       html += '<p class="cmp-bal-note">기준표(선납 적용 / 가입설계서 / 미선납)에 따라 1개 실납입액과 환급률이 달라집니다 — 전환 후 계약의 실납입액 기준으로 환급률을 표시합니다.</p>';
       bal.innerHTML = html;
     }
@@ -1311,7 +1344,7 @@
       "글로벌유배당저축플랜 만기(140% 최저보증 / 180·200·220% 만기 후 예상)는 15년(180개월) 납입 원금 기준 시나리오이며 180% 이상은 <b>보증이 아닌 예상치</b>입니다. 전환 개수 = 만기 금액 ÷ " + fmtUsdFull(g.unitUSD) + " 내림, 미전환 잔액 별도.",
       "글로벌유배당전환플랜(2년납)은 해외 유배당 보험 백데이터(2026년 4분기, 가입 40세·연 $50,000 × 2년납 = 총 $100,000 표의 1/5 환산) 기준입니다. 기준표(선납 적용/가입설계서/미선납)에 따라 1개 실납입액(" + usd(GLOBAL_PLAN.bases.prepaid.paidUSD / 5) + " / " + usd(GLOBAL_PLAN.bases.design.paidUSD / 5) + " / " + usd(GLOBAL_PLAN.bases.noprepaid.paidUSD / 5) + ")과 환급률이 달라지며, 이 리포트는 <b>" + esc(g.basis.short) + "</b> 기준입니다.",
       "전환은 15년 적립기간에 전환 개수를 균등 배분해 금액이 쌓이는 즉시 전환(전환 연차 = ⌈k × 15 ÷ N⌉)합니다. 블록별 경과년수 = (인출 개시 자녀 나이 − 전환 시 자녀 나이) 이하의 가장 큰 인출 구간(5·10·15·20·25년차)에 자동 매칭하며, 5년 미만은 5년차 도달까지 대기합니다.",
-      "백데이터가 보험연도 80년차까지 제공되므로 80년차 초과 구간은 ① 연 인출액은 같은 금액으로 계속 수령, ② 해약환급금(B)은 80년차 값 유지(보수적 추정)로 연장하고 표에 <b>추정</b>으로 표시했습니다. 구간 사이 연도는 선형 보간했습니다. 실제 유배당 성과·환율·수수료·세금에 따라 달라집니다.",
+      "백데이터가 보험연도 80년차까지 제공되므로 80년차 초과 구간은 ① 연 인출액은 같은 금액으로 계속 수령, ② 해약환급금(B)은 80년차 말 잔액에서 매년 <b>복리 6.5%</b> 성장 후 연 인출액을 차감하는 것으로 연장하고 표에 <b>추정</b>으로 표시했습니다. 구간 사이 연도는 선형 보간했습니다. 실제 유배당 성과·환율·수수료·세금에 따라 달라집니다.",
       "“10년 늦게 인출 시 인출액은 2배로 증가”는 백데이터의 10년차 " + usd(2000) + " → 20년차 " + usd(4000) + "(1/5 환산)에서 <b>정확히 ×2.00</b>으로 확인됩니다(5→15년차 ×2.50, 15→25년차 ×1.60). 현재 설정(자녀 " + g.startAge + "세 → " + g.delayedStartAge + "세)은 " + usd(g.initialAnnualUSD) + " → " + usd(g.delayedAnnualUSD) + " (×" + (g.delayRatio || 0).toFixed(2) + ")입니다.",
       "계좌에 남아 있는 해지환급금은 원할 때 원하는 방식으로 자녀에게 상속 및 증여가 가능하며, 분할상속도 가능합니다. ※ 실제 세무·상속·증여 조건은 계약 구조 및 관련 세법에 따라 달라질 수 있습니다.",
       "원화 환산은 입력 환율 " + comma(common.fx) + "원/USD 고정입니다(환율 변동·환차손익, 사업비·위험보험료·세금·중도해지 손실 미반영). 이 리포트는 비교 상담용 참고자료이며 특정 상품의 가입 권유나 수익 보장을 의미하지 않습니다."
@@ -1371,7 +1404,7 @@
         '<h3>5. 계좌 잔고 추이 — 국내 2대연금은 줄고, 글로벌유배당은 늘고</h3>' +
         '<div class="tgr-chart tgr-chart--bal">' + balanceChartSvg(common, ibk, g, PAL_REPORT, { w: 760, h: 300 }) + '</div>' +
         '<div class="tg-legend cmp-bal-legend cmp-bal-legend--report">' + balanceLegendHtml(false) + '</div>' +
-        '<p class="tgr-footnote">국내 연금기준액 기준 · 예시 잔고 소진 추이 — 국내 잔고 = 연금기준액 − 누적 수령액(0 미만은 0, 소진 후에도 평생보증 연금은 계속 지급) · 글로벌유배당 잔고 = 전환 블록별 잔여 해약환급금(B, 1/5 환산) 합계 · 보험연도 80년차 초과 구간(점선)은 80년차 값 유지(추정).</p>' +
+        '<p class="tgr-footnote">국내 연금기준액 기준 · 예시 잔고 소진 추이 — 국내 잔고 = 연금기준액 − 누적 수령액(0 미만은 0, 소진 후에도 평생보증 연금은 계속 지급) · 글로벌유배당 잔고 = 전환 블록별 잔여 해약환급금(B, 1/5 환산) 합계 · 보험연도 80년차 초과 구간(점선)은 복리 6.5% 가정(연 인출 차감 후 계속 성장 추정) · 가로축은 자녀 100세까지(이후는 추정 잔고: 자녀 120세 ' + eokTxt(globalBalanceAt(g, common.fx, 120), 1) + '원 · 자녀 140세 ' + eokTxt(globalBalanceAt(g, common.fx, 140), 1) + '원).</p>' +
       '</section>' +
 
       '<section class="tgr-sec tgr-chart-sec">' +
@@ -1383,7 +1416,7 @@
       '<section class="tgr-sec">' +
         '<h3>7. 글로벌유배당전환플랜 인출 플랜 &amp; 늦게 인출 시</h3>' +
         '<div class="cmp-rpt-callout">' + delayedHtml(g) + '</div>' +
-        '<p class="tgr-footnote">표는 백데이터의 5개 인출 구간(5·10·15·20·25년차 말부터)을 1/5 환산한 연 인출액입니다. 80년차 초과 구간은 같은 연 인출액을 계속 수령하고 해약환급금(B)은 80년차 값으로 유지한 추정입니다.</p>' +
+        '<p class="tgr-footnote">표는 백데이터의 5개 인출 구간(5·10·15·20·25년차 말부터)을 1/5 환산한 연 인출액입니다. 80년차 초과 구간은 같은 연 인출액을 계속 수령하고 해약환급금(B)은 매년 복리 6.5% 성장 후 연 인출액을 차감한 추정입니다.</p>' +
       '</section>' +
 
       '<section class="tgr-sec tgr-notes">' +
@@ -1405,7 +1438,7 @@
       '</footer>';
   }
 
-  /* ── ✨ 심플 리포트 (고객용 · A4 1장) ───────────────────────────── */
+  /* ── ✨ 고객용 리포트 (중간형 · A4 2장) ───────────────────────────── */
   function simpleReportHtml(common, ibk, g) {
     const today = ymd(new Date());
     const zeroAge = domesticZeroAge(ibk);
@@ -1420,101 +1453,137 @@
     };
     const domRecv = (k) => (ims[k] ? ims[k].cum : 0);
 
-    const rows = [["mom100", "엄마 100세"], ["mom110", "엄마 110세"], ["child100", "자녀 100세"], ["child120", "자녀 120세"]]
-      .map(([k, label]) => {
-        const m = ms[k];
-        if (!m || m.beforeBirth || m.zero) return "";
-        return '<tr' + (k === "child100" ? ' class="tgs-key"' : '') + '>' +
-          '<td class="tgs-when"><b>' + label + '</b><small>자녀 ' + m.childAge + '세</small></td>' +
-          '<td class="tgs-num tgs-dom" data-label="국내 받은 돈">' + simpleMoney(domRecv(k)) + '</td>' +
-          '<td class="tgs-num tgs-dom" data-label="국내 남은 돈">' + simpleMoney(domLeft(k)) + '</td>' +
-          '<td class="tgs-num tgs-glob" data-label="글로벌 받은 돈">' + simpleMoney(m.cumKRW) + '</td>' +
-          '<td class="tgs-num tgs-glob" data-label="글로벌 남은 돈"><b>' + simpleMoney(m.bKRW) + '</b> ' + (m.ext ? '<small class="tgs-est">추정</small>' : '') + '</td>' +
-          '</tr>';
-      }).join("");
+    /* ── 시점별 비교표 (5개 시점) ── */
+    const tableKeys = ["mom100", "mom110", "child100", "child120", "child140"];
+    const rows = tableKeys.map((k) => {
+      const m = ms[k];
+      if (!m) return "";
+      if (m.beforeBirth) {
+        return '<tr><td class="tgs-when"><b>' + esc(m.label) + '</b><small>' + esc(agePair(m)) + '</small></td><td colspan="4" class="tgs-empty">자녀 출생 전</td></tr>';
+      }
+      const zero = m.zero || (m.years <= 0);
+      const est = !zero && m.ext ? ' <small class="tgs-est">추정</small>' : '';
+      return '<tr' + (k === "child100" ? ' class="tgs-key"' : '') + '>' +
+        '<td class="tgs-when"><b>' + esc(m.label) + '</b><small>엄마 ' + m.momAge + '세 · 자녀 ' + m.childAge + '세</small></td>' +
+        '<td class="tgs-num tgs-dom" data-label="2대연금 누적액">' + (zero ? (domRecv(k) > 0 ? wonDetail(domRecv(k)) : "—") : wonDetail(domRecv(k))) + '</td>' +
+        '<td class="tgs-num tgs-dom" data-label="2대연금 계좌잔고">' + wonDetail(domLeft(k)) + '</td>' +
+        '<td class="tgs-num tgs-glob" data-label="글로벌유배당 연금누적액">' + (zero ? "—" : wonDetail(m.cumKRW) + '<small class="tgs-usd">' + usd(m.cumUSD) + '</small>') + '</td>' +
+        '<td class="tgs-num tgs-glob" data-label="자산가치(계좌잔고)">' + (zero ? "—" : '<b>' + wonDetail(m.bKRW) + '</b>' + est + '<small class="tgs-usd">' + usd(m.bUSD) + '</small>') + '</td>' +
+        '</tr>';
+    }).join("");
+
+    /* ── 전환 블록 요약 strip ── */
+    const blkLimit = 4;
+    const blkRows = g.blocks.slice(0, blkLimit).map((b, i) => {
+      const amtUSD = b.annualUnit * b.count;
+      return '<div class="tgs-conv-row">' +
+        '<span class="tgs-conv-blk"><b>' + (i + 1) + '번 블록</b><small>$20,000' + (b.count > 1 ? ' × ' + b.count + '개' : '') + '</small></span>' +
+        '<span class="tgs-conv-mid"><b>' + b.year + '년차 전환</b> (자녀 ' + b.convAge + '세)<small>경과 ' + b.elapsed + '년 → ' + b.tierStart + '년차 구간 매칭</small></span>' +
+        '<span class="tgs-conv-amt"><b>연 ' + esc(usd(amtUSD)) + '</b><small>' + esc(wonDetail(amtUSD * common.fx)) + ' · 자녀 ' + b.withdrawStartAge + '세부터</small></span>' +
+        '</div>';
+    }).join("");
+    const blkMore = g.blocks.length > blkLimit ? '<p class="tgs-mini">외 ' + (g.blocks.length - blkLimit) + '개 블록 더 — 전체 블록은 화면의 전환 블록별 상세 참고</p>' : "";
+    const convStrip = g.units > 0
+      ? '<section class="tgs-conv">' +
+          '<h3 class="tgs-h3">🔁 $20,000 전환 블록 ' + g.units + '개 — 이렇게 매년 연금으로 바뀌어요</h3>' +
+          '<div class="tgs-conv-list">' + blkRows + '</div>' + blkMore +
+          '<p class="tgs-conv-total">합계 <b>연 ' + esc(usd(g.initialAnnualUSD)) + ' (' + esc(wonDetail(g.initialAnnualKRW)) + ')</b> · 자녀 ' + g.startAge + '세부터 매년 평생 수령</p>' +
+        '</section>'
+      : '';
 
     const t10 = tierByStart(10), t20 = tierByStart(20);
-    const a10 = t10 ? manWonTxt(t10.annual / GLOBAL_PLAN.divisor * common.fx) : "—";
-    const a20 = t20 ? manWonTxt(t20.annual / GLOBAL_PLAN.divisor * common.fx) : "—";
+    const a10 = t10 ? wonDetail(t10.annual / GLOBAL_PLAN.divisor * common.fx) : "—";
+    const a20 = t20 ? wonDetail(t20.annual / GLOBAL_PLAN.divisor * common.fx) : "—";
 
-    const domMonthly = manWonTxt(ibk.monthly);
-    const domTotal = manWonTxt(ibk.principal);
-    const globMonthlyKrw = manWonTxt(g.monthly * common.fx);
-    const globTotalKrw = manWonTxt(g.principalKRW);
+    const domMonthly = wonDetail(ibk.monthly);
+    const domTotal = wonDetail(ibk.principal);
+    const globMonthlyKrw = wonDetail(g.monthly * common.fx);
+    const globTotalKrw = wonDetail(g.principalKRW);
     const globMonthlyUsd = fmtUsdFull(g.monthly);
     const globTotalUsd = fmtUsdFull(g.principalUSD);
-    const domAnnual = manWonTxt(ibk.annual);
-    const globAnnual = manWonTxt(g.initialAnnualKRW);
+    const domAnnual = wonDetail(ibk.annual);
+    const globAnnual = wonDetail(g.initialAnnualKRW);
     const globAnnualUsd = fmtUsdFull(g.initialAnnualUSD);
     const annualRatio = (ibk.annual > 0 && g.initialAnnualKRW > 0) ? (g.initialAnnualKRW / ibk.annual) : 0;
-    const gMomBal = simpleMoney((ms.mom100 && !ms.mom100.zero) ? ms.mom100.bKRW : 0);
-    const gChildBal = simpleMoney((ms.child100 && !ms.child100.zero) ? ms.child100.bKRW : 0);
+    const gMeta = globalBalanceMeta(g);
+    const gStartBal = gMeta.firstConv == null ? 0 : globalBalanceAt(g, common.fx, gMeta.firstConv);
+    const gChild100Bal = (ms.child100 && !ms.child100.zero) ? ms.child100.bKRW : 0;
     const domYears = ibk.payYears || 15;
     const sameStart = ibk.startAge === g.startAge;
     const startLine = sameStart
       ? "자녀 <b>" + ibk.startAge + "세</b>부터 평생 매년 받아요"
       : "국내 <b>자녀 " + ibk.startAge + "세</b> · 글로벌 <b>자녀 " + g.startAge + "세</b>부터";
+    const b120 = globalBalanceAt(g, common.fx, 120), b140 = globalBalanceAt(g, common.fx, 140);
 
     return '' +
-      '<div class="tgr-screen-head"><span>✨ 심플 리포트 미리보기 (고객용 · A4 1장)</span><small>아래 시트가 그대로 A4 1장으로 인쇄 · PDF 저장돼요</small></div>' +
+      '<div class="tgr-screen-head"><span>✨ 고객용 리포트 미리보기 (중간형 · A4 2장)</span><small>아래 시트가 그대로 A4 2장으로 인쇄 · PDF 저장돼요</small></div>' +
       '<header class="tgs-head">' +
-        '<div class="tgs-brand"><span>든든한 금융파트너스</span><em>고객용 한눈에 요약</em></div>' +
+        '<div class="tgs-brand"><span>든든한 금융파트너스</span><em>고객용 비교 리포트</em></div>' +
         '<h2 class="tgs-title">같은 돈으로 준비하는 우리 아이 평생 연금</h2>' +
-        '<p class="tgs-sub"><span>엄마 <b>' + common.momAge + '세</b> · 자녀 <b>' + common.childAge + '세</b> 기준 한눈에 비교</span><span class="tgs-date">' + esc(today) + '</span></p>' +
+        '<p class="tgs-sub"><span>엄마 <b>' + common.momAge + '세</b> · 자녀 <b>' + common.childAge + '세</b> 기준 비교 리포트</span><span class="tgs-date">' + esc(today) + '</span></p>' +
       '</header>' +
 
       '<section class="tgs-cards">' +
         '<div class="tgs-card">' +
-          '<div class="tgs-card-h"><span class="tgs-ico">💰</span>얼마를 내나요?</div>' +
+          '<div class="tgs-card-h"><span class="tgs-ico">💰</span>매월·총 납입액</div>' +
           '<p class="tgs-line"><i class="tgs-dot tgs-dot--dom"></i><span>국내 <b>월 ' + esc(domMonthly) + '</b> × ' + domYears + '년 = 총 <b>' + esc(domTotal) + '</b></span></p>' +
           '<p class="tgs-line"><i class="tgs-dot tgs-dot--glob"></i><span>글로벌 <b>월 ' + esc(globMonthlyUsd) + '</b> (' + esc(globMonthlyKrw) + ') × 15년 = 총 <b>' + esc(globTotalUsd) + '</b> (' + esc(globTotalKrw) + ')</span></p>' +
         '</div>' +
         '<div class="tgs-card">' +
-          '<div class="tgs-card-h"><span class="tgs-ico">📅</span>언제부터 받나요?</div>' +
+          '<div class="tgs-card-h"><span class="tgs-ico">📅</span>개시 시점 연 수령액</div>' +
           '<p class="tgs-line"><span>' + startLine + '</span></p>' +
           '<p class="tgs-line"><i class="tgs-dot tgs-dot--dom"></i><span>국내 <b>연 ' + esc(domAnnual) + '</b></span></p>' +
           '<p class="tgs-line"><i class="tgs-dot tgs-dot--glob"></i><span>글로벌 <b>연 ' + esc(globAnnual) + '</b> (' + esc(globAnnualUsd) + ')</span></p>' +
           (annualRatio > 0 ? '<p class="tgs-mini">같은 나이에 시작해도 글로벌이 약 ' + esc((Math.round(annualRatio * 10) / 10).toLocaleString("ko-KR")) + '배 많이 받아요</p>' : '') +
         '</div>' +
         '<div class="tgs-card">' +
-          '<div class="tgs-card-h"><span class="tgs-ico">🏦</span>잔고는 어떻게 될까요?</div>' +
-          '<p class="tgs-line"><i class="tgs-dot tgs-dot--dom"></i><span>국내는 쓰면 줄어 <b>0원</b> (이후에도 평생 지급)</span></p>' +
-          '<p class="tgs-line"><i class="tgs-dot tgs-dot--glob"></i><span>글로벌은 쓰고도 <b>계속 늘어나는 잔고</b></span></p>' +
-          '<p class="tgs-big">글로벌 잔고 <b>' + esc(gMomBal) + ' 원</b> <small>엄마 100세</small> · <b>' + esc(gChildBal) + ' 원</b> <small>자녀 100세</small></p>' +
-          (zAge != null ? '<p class="tgs-mini">국내 잔고는 자녀 ' + zAge + '세에 0원이 돼요</p>' : '') +
+          '<div class="tgs-card-h"><span class="tgs-ico">🏦</span>계좌 잔고 흐름</div>' +
+          '<p class="tgs-line"><i class="tgs-dot tgs-dot--dom"></i><span>국내 <b>' + esc(wonDetail(ibk.pensionBase)) + '</b> → ' + (zAge != null ? '자녀 <b>' + zAge + '세</b> <b>0원</b> (이후에도 평생 지급)' : '계속 감소') + '</span></p>' +
+          '<p class="tgs-line"><i class="tgs-dot tgs-dot--glob"></i><span>글로벌 ' + (gStartBal > 0 ? '자녀 ' + gMeta.firstConv + '세 <b>' + esc(wonDetail(gStartBal)) + '</b> → ' : '') + '자녀 100세 <b>' + esc(wonDetail(gChild100Bal)) + '</b> (계속 증가)</span></p>' +
+          '<p class="tgs-mini">80년차 이후는 복리 6.5% 가정(연 인출 차감 후 계속 성장 추정)</p>' +
         '</div>' +
-      '</section>' +
-
-      '<section class="tgs-chart-sec">' +
-        '<h3 class="tgs-h3">🏦 계좌 잔고, 이렇게 달라져요</h3>' +
-        '<div class="tg-legend cmp-bal-legend tgs-legend">' + balanceLegendHtml(true) + '</div>' +
-        '<div class="tgs-chart">' + balanceChartSvg(common, ibk, g, PAL_REPORT, { w: 760, h: 330, simple: true }) + '</div>' +
-        '<p class="tgs-chart-note">국내는 쓰면 줄어서 <b>0원</b>이 되지만(0원이 된 뒤에도 연금은 평생 계속), 글로벌유배당은 받고도 잔고가 계속 늘어나요.</p>' +
       '</section>' +
 
       '<section class="tgs-table-sec">' +
-        '<table class="tgs-table" aria-label="시점별 받은 돈과 남은 돈">' +
-          '<thead><tr><th>시점</th><th>국내 받은 돈</th><th>국내 남은 돈</th><th>글로벌 받은 돈</th><th>글로벌 남은 돈</th></tr></thead>' +
+        '<h3 class="tgs-h3">📊 시점별 비교 — 받은 연금과 남은 잔고</h3>' +
+        '<table class="tgs-table" aria-label="시점별 2대연금·글로벌유배당 비교">' +
+          '<thead><tr><th>시점</th><th>2대연금 누적액</th><th>2대연금 계좌잔고</th><th>글로벌유배당 연금누적액</th><th>자산가치(계좌잔고)</th></tr></thead>' +
           '<tbody>' + rows + '</tbody>' +
         '</table>' +
-        '<p class="tgs-mini tgs-table-note">※ 국내는 맡겨둔 돈을 다 받으면 잔고가 0원이 되고, 그 뒤에도 평생보증으로 연금을 계속 받아요.</p>' +
+        '<p class="tgs-mini tgs-table-note">※ 국내 2대연금 계좌잔고는 맡겨둔 돈을 다 받으면 0원이 되고, 그 뒤에도 평생보증으로 연금을 계속 받아요. 글로벌유배당 자산가치(계좌잔고)는 80년차 이후 복리 6.5% 가정으로 추정한 참고 수치예요.</p>' +
       '</section>' +
 
-      '<section class="tgs-highlights">' +
-        '<div class="tgs-hl tgs-hl--gold"><b>⏱️ 10년 늦게 시작하면, 매년 받는 돈이 2배로 커져요!</b><span>글로벌유배당 인출: 10년차 연 ' + esc(a10) + ' → 20년차 연 ' + esc(a20) + ' (실제 백데이터 기준)</span></div>' +
-        '<div class="tgs-hl tgs-hl--green"><b>🎁 남은 돈은 원할 때 자녀에게 상속·증여, 분할상속도 가능해요!</b><span>※ 실제 세무·상속·증여 조건은 계약 구조 및 관련 세법에 따라 달라질 수 있습니다.</span></div>' +
-      '</section>' +
+      convStrip +
 
-      '<footer class="tgs-foot">' +
-        '<div class="tgs-kakao">' +
-          '<img class="tgs-qr" src="assets/kakao-channel-qr.png" alt="카카오톡 채널 든든한 금융파트너스 QR 코드" width="72" height="72">' +
-          '<div class="tgs-kakao-txt"><span>카카오톡 채널</span><b>든든한 금융파트너스</b><a href="' + KAKAO_URL + '">' + KAKAO_URL + '</a><small>궁금하신 점은 QR 스캔 또는 링크로 편하게 문의하세요</small></div>' +
-        '</div>' +
-        '<div class="tgs-disc">' +
-          '<p>KDB생명, iM라이프는 30세 연금 시작이 불가능합니다.</p>' +
-          '<p>※ 예상 수령액과 잔고는 가정에 따른 참고 자료이며, 환율·세법·계약 조건에 따라 달라질 수 있습니다.</p>' +
-        '</div>' +
-      '</footer>';
+      '<div class="tgs-page2">' +
+        '<p class="tgs-pb-note">— 여기부터 2페이지 —</p>' +
+        '<section class="tgs-chart-sec">' +
+          '<h3 class="tgs-h3">🏦 계좌 잔고 추이 — 국내는 줄고, 글로벌은 계속 우상향</h3>' +
+          '<div class="tg-legend cmp-bal-legend tgs-legend">' + balanceLegendHtml(true) + '</div>' +
+          '<div class="tgs-chart">' + balanceChartSvg(common, ibk, g, PAL_REPORT, { w: 760, h: 350, simple: true }) + '</div>' +
+          '<p class="tgs-chart-note">국내는 쓰면 줄어서 <b>0원</b>이 되지만(0원이 된 뒤에도 연금은 평생 계속), 글로벌유배당은 받고도 잔고가 계속 늘어나요. 80년차 이후는 복리 6.5% 가정(연 인출 차감 후 계속 성장 추정) — 자녀 120세 ' + esc(eokTxt(b120, 1)) + '원 · 자녀 140세 ' + esc(eokTxt(b140, 1)) + '원.</p>' +
+        '</section>' +
+        '<section class="tgs-chart-sec">' +
+          '<h3 class="tgs-h3">📈 누적 연금 수령액 비교 — 지금까지 받은 돈을 모두 더하면</h3>' +
+          '<div class="tgs-chart">' + chartSvg(common, ibk, g, PAL_REPORT, { w: 760, h: 330 }) + '</div>' +
+          '<div class="tg-legend tgs-legend">' + legendHtml() + '</div>' +
+          '<p class="tgs-chart-note">가로축 = 자녀 나이(괄호 = 엄마 나이) · 세로축 = 누적 수령액 · 점선 = 엄마 100·110세 / 자녀 100·120·140세. 글로벌유배당은 받은 돈을 모두 합한 금액이 5개 시점 모두 2대연금보다 커요.</p>' +
+        '</section>' +
+        '<section class="tgs-highlights">' +
+          '<div class="tgs-hl tgs-hl--gold"><b>⏱️ 10년 늦게 시작하면, 매년 받는 돈이 2배로 커져요!</b><span>글로벌유배당 인출: 10년차 연 ' + esc(a10) + ' → 20년차 연 ' + esc(a20) + ' (실제 백데이터 기준 · 10년차 $10,000 → 20년차 $20,000의 1/5 환산)</span></div>' +
+          '<div class="tgs-hl tgs-hl--green"><b>🎁 남아 있는 해지환급금은 원할 때 원하는 방식으로 자녀에게 상속 및 증여가 가능하며, 분할상속도 가능합니다.</b><span>※ 실제 세무·상속·증여 조건은 계약 구조 및 관련 세법에 따라 달라질 수 있습니다.</span></div>' +
+        '</section>' +
+        '<footer class="tgs-foot">' +
+          '<div class="tgs-kakao">' +
+            '<img class="tgs-qr" src="assets/kakao-channel-qr.png" alt="카카오톡 채널 든든한 금융파트너스 QR 코드" width="72" height="72">' +
+            '<div class="tgs-kakao-txt"><span>카카오톡 채널</span><b>든든한 금융파트너스</b><a href="' + KAKAO_URL + '">' + KAKAO_URL + '</a><small>궁금하신 점은 QR 스캔 또는 링크로 편하게 문의하세요</small></div>' +
+          '</div>' +
+          '<div class="tgs-disc">' +
+            '<p>KDB생명, iM라이프는 30세에 연금 시작이 불가능합니다.</p>' +
+            '<p>※ 80년차 이후 자산가치는 복리 6.5% 가정으로 추정한 참고 수치이며, 환율·세법·계약 조건에 따라 달라질 수 있습니다.</p>' +
+          '</div>' +
+        '</footer>' +
+      '</div>';
   }
 
   function renderReport(common, ibk, g) {
@@ -1691,6 +1760,17 @@
       return snapshot();
     },
     snapshot: snapshot,
+    /* 검증용: 자녀 나이 구간별 국내·글로벌 잔고 시계열 */
+    balanceSeries: function (from, to) {
+      const common = computeCommon();
+      const ibk = computeIbk(common);
+      const g = computeGlobal(common);
+      const out = [];
+      for (let a = (from == null ? 0 : from); a <= (to == null ? 140 : to); a++) {
+        out.push({ age: a, domestic: domesticBalanceAt(ibk, a), global: globalBalanceAt(g, common.fx, a) });
+      }
+      return out;
+    },
     chartTab: function () { return chartTab; },
     setChartTab: function (tab) {
       chartTab = tab === "cum" ? "cum" : "balance";

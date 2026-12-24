@@ -4333,8 +4333,27 @@ body.is-share-mode .deleted-box { display: none !important; }
 .tgs-dom { color: #8a5416; }
 .tgs-glob { color: #1c5a80; }
 .tgs-num b { font-weight: 900; }
-.tgs-est { margin-left: .3em; font-size: .72em; font-weight: 700; color: #8a5416; background: #fdeccd; border-radius: 999px; padding: 0 .4em; }
-.tgs-table-note { margin-top: .3em; }
+.tgs-est { margin-left: .3em; font-size: .72em; font-weight: 700; color: #8a5416; background: #fdeccd; border-radius: 999px; padding: 0 .4em; white-space: nowrap; }
+.tgs-usd { display: block; font-size: .76em; font-weight: 600; color: #7a7166; font-variant-numeric: tabular-nums; margin-top: .05em; }
+.tgs-empty { color: #7a7166; font-size: .86em; text-align: left; }
+.tgs-table-note { margin-top: .35em; }
+
+/* 중간형 리포트 — 전환 블록 요약 strip + 2페이지 */
+.tgs-conv { margin-top: .85em; }
+.tgs-conv-list { border: 1px solid #e3dbcf; border-radius: .7em; overflow: hidden; background: #fcfaf5; }
+.tgs-conv-row { display: grid; grid-template-columns: 5.8em minmax(0, 1fr) auto; gap: .35em .8em; align-items: center; padding: .48em .7em; border-bottom: 1px solid #ece5da; }
+.tgs-conv-row:last-child { border-bottom: 0; }
+.tgs-conv-blk b { display: block; font-size: .86em; font-weight: 900; color: #1f1a14; }
+.tgs-conv-blk small, .tgs-conv-mid small, .tgs-conv-amt small { display: block; font-size: .78em; color: #7a7166; line-height: 1.4; }
+.tgs-conv-mid { font-size: .86em; color: #3a332b; word-break: keep-all; }
+.tgs-conv-mid b { color: #1f1a14; font-weight: 800; }
+.tgs-conv-amt { text-align: right; }
+.tgs-conv-amt b { display: block; font-size: .92em; font-weight: 900; color: #1c5a80; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tgs-conv-total { margin: .45em 0 0; font-size: .9em; font-weight: 700; color: #1f1a14; text-align: right; word-break: keep-all; }
+.tgs-conv-total b { color: #1c5a80; font-weight: 900; }
+.tgs-card .tgs-mini { margin-top: .35em; }
+.tgs-page2 { margin-top: 1.4em; padding-top: .8em; border-top: 2px dashed #d8cfc0; }
+.tgs-pb-note { margin: 0 0 .5em; text-align: center; font-size: .8em; font-weight: 700; color: #8a8175; letter-spacing: .02em; }
 
 .tgs-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6em; margin-top: .75em; }
 .tgs-hl { padding: .6em .7em; border-radius: .7em; border: 1px solid #e4cfa9; background: #f8efe0; }
@@ -4363,20 +4382,36 @@ body.is-share-mode .deleted-box { display: none !important; }
   .tgs-table th, .tgs-table td { padding: .32em .18em; }
   .tgs-num { white-space: normal; }
   .tgs-disc { text-align: left; }
+  .tgs-conv-row { grid-template-columns: 1fr; gap: .15em; }
+  .tgs-conv-amt { text-align: left; }
+  .tgs-conv-total { text-align: left; }
 }
 
 @media print {
   #compareReportSimple.tg-report-simple { font-size: 9.2pt; line-height: 1.45; }
   #compareReportSimple .tgr-screen-head { display: none !important; }
-  #compareReportSimple .tgs-head { padding-bottom: 2.4mm; }
-  #compareReportSimple .tgs-cards { gap: 1.8mm; margin-top: 2.6mm; }
-  #compareReportSimple .tgs-card { padding: 2mm 2.2mm; border-radius: 2.2mm; }
-  #compareReportSimple .tgs-chart-sec { margin-top: 2.6mm; }
+  #compareReportSimple .tgs-head { padding-bottom: 2.8mm; }
+  #compareReportSimple .tgs-cards { gap: 2.4mm; margin-top: 3.4mm; }
+  #compareReportSimple .tgs-card { padding: 2.8mm 3mm; border-radius: 2.6mm; }
+  #compareReportSimple .tgs-chart-sec { margin-top: 2.6mm; break-inside: avoid; page-break-inside: avoid; }
   #compareReportSimple .tgs-chart svg { height: auto !important; }
-  #compareReportSimple .tgs-table-sec { margin-top: 2.4mm; }
+  #compareReportSimple .tgs-table-sec { margin-top: 3.4mm; }
   #compareReportSimple .tgs-highlights { margin-top: 2.4mm; gap: 1.8mm; }
   #compareReportSimple .tgs-foot { margin-top: 2.4mm; padding-top: 2mm; break-inside: avoid; page-break-inside: avoid; }
-  #compareReportSimple .tgs-cards, #compareReportSimple .tgs-highlights, #compareReportSimple .tgs-table-sec { break-inside: avoid; page-break-inside: avoid; }
+  #compareReportSimple .tgs-cards, #compareReportSimple .tgs-highlights, #compareReportSimple .tgs-table-sec, #compareReportSimple .tgs-conv { break-inside: avoid; page-break-inside: avoid; }
+  #compareReportSimple .tgs-page2 { break-before: page; page-break-before: always; margin-top: 0; padding-top: 0; border-top: 0; }
+  #compareReportSimple .tgs-pb-note { display: none !important; }
+  #compareReportSimple .tgs-conv { margin-top: 3.4mm; }
+  #compareReportSimple .tgs-conv-row { padding: 1.8mm 2.2mm; }
+  #compareReportSimple .tgs-conv-total { margin-top: 1.6mm; }
+  #compareReportSimple .tgs-table { font-size: .98em; }
+  #compareReportSimple .tgs-table th, #compareReportSimple .tgs-table td { padding: .58em .34em; }
+  #compareReportSimple .tgs-card-h { font-size: 1.1em; }
+  #compareReportSimple .tgs-line { font-size: .95em; }
+  #compareReportSimple .tgs-mini { font-size: .82em; }
+  #compareReportSimple .tgs-chart-sec .tgs-h3 { font-size: 1.05em; }
+  #compareReportSimple .tgs-chart-note { font-size: .8em; }
+  #compareReportSimple .tgs-highlights { margin-top: 2mm; }
 }
 
 /* 상세 리포트의 계좌 잔고 그래프 (인쇄 2장 유지용 컴팩트) */
