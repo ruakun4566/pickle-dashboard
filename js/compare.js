@@ -1,15 +1,19 @@
 /* =========================================================
-   ⚖️ 2대연금 vs ITA 비교 계산기 · A4 리포트
-   · 2대연금: IBK 연금액 평생보증받는 변액연금보험2611 (연금저축 아님 · 변액연금보험·최저연금보증)
+   ⚖️ 2대연금 vs 글로벌유배당 비교 계산기 · A4 리포트
+   · 2대연금: 국내 변액연금(30세 개시 가능 상품 기준 · 최저연금보증, 연금저축 아님)
      요율·계산식은 js/twogen.js · work/pension-comparison-app/monthly.js 와 동일.
-   · ITA: 15년(180개월) 적립 → 만기 140/180/200/220% → $20,000 단위 유배당 전환 → 인출 플랜
-     (전환 5·10·15년차 배분, 복리 6.5% 가정, 인출률 10% 가정 — 모두 가정치·비보증 시뮬레이션)
+   · 글로벌유배당저축플랜: 15년(180개월) 매월 적립 → 만기 140/180/200/220%
+     → $20,000 단위로 글로벌유배당전환플랜(2년납)에 즉시 전환 → 경과년수 자동 매칭 인출.
+   · 글로벌유배당전환플랜(2년납) 백데이터: 2026년 4분기 해외 유배당 보험 비교표의
+     '2년납 · 가입 40세 · 연 $50,000 × 2년납 = 총 $100,000' 표를 1/5($20,000 = 연 $10,000 × 2년납)로
+     환산한 실측 값(3개 기준: 선납 적용 / 가입설계서 / 미선납).
+     보험연도 80년차 초과 구간은 같은 연 인출액으로 계속 수령 + 해약환급금(B) 80년차 값 유지(추정).
    · 입력값은 이 기기 localStorage 에만 저장(공유 모드에서는 pickle-daily-share- 키로 분리).
    ========================================================= */
 (function () {
   "use strict";
 
-  /* ── IBK 요율 데이터 (js/twogen.js 와 동일 원본) ───────────────────── */
+  /* ── 2대연금 요율 데이터 (js/twogen.js 와 동일 원본) ────────────────── */
   const IBK = {
     r1: 8.0, r2: 5.0, r1Limit: 20,
     monthlyFactor: 1.011536,
@@ -38,30 +42,61 @@
     ]
   };
 
-  const ITA_SCENARIOS = [140, 180, 200, 220];
+  const SCENARIOS = [140, 180, 200, 220];
   const KAKAO_URL = "http://pf.kakao.com/_QZdWX";
-  const STORE_KEY = "pickle-daily-2gen-vs-ita-v1";
+  const STORE_KEY = "pickle-daily-2gen-vs-global-v1";
+  const LEGACY_KEY = "pickle-daily-2gen-vs-ita-v1";
   const SHARE_PREFIX = "pickle-daily-share-";
+
+  /* ── 글로벌유배당전환플랜(2년납) 백데이터 ──────────────────────────────
+     총 보험료 $100,000(연 $50,000 × 2년납) 표 → 전환 1개($20,000) = 1/5.
+     tiers[].rows = [보험연도 말, 해약환급금(B)] (÷5 전 원표 값).
+     인출총액(A) = (연차 − 개시연차 + 1) × 연 인출액 (원표 100% 일치 검증 완료).
+  ──────────────────────────────────────────────────────────────────────── */
+  const GLOBAL_PLAN = {
+    unitUSD: 20000,
+    divisor: 5,
+    bases: {
+      prepaid: { key: "prepaid", label: "선납 적용 (기본)", short: "선납 적용", paidUSD: 93821, discountPct: 6.2 },
+      design: { key: "design", label: "가입설계서 기준", short: "가입설계서 기준", paidUSD: 100000, discountPct: 0 },
+      noprepaid: { key: "noprepaid", label: "미선납 기준", short: "미선납 기준", paidUSD: 97500, discountPct: 2.5 }
+    },
+    tiers: [
+      { start: 5, annual: 6000, rows: [[5, 94230], [10, 120980], [20, 181088], [30, 258960], [40, 405136], [50, 679530], [60, 1194605], [80, 3976412]] },
+      { start: 10, annual: 10000, rows: [[10, 147270], [20, 187896], [30, 217762], [40, 273826], [50, 379064], [60, 576612], [80, 1643521]] },
+      { start: 15, annual: 15000, rows: [[15, 221030], [20, 229780], [30, 239942], [40, 247987], [50, 263090], [60, 291440], [80, 444551]] },
+      { start: 20, annual: 20000, rows: [[20, 302160], [30, 333821], [40, 356739], [50, 399760], [60, 480515], [80, 916659]] },
+      { start: 25, annual: 24000, rows: [[25, 443940], [30, 471722], [40, 561622], [50, 730375], [60, 1047148], [80, 2757972]] }
+    ]
+  };
+  const TIER_STARTS = [5, 10, 15, 20, 25];
+  const MATCH_MODES = ["auto", "fixed5", "fixed10", "fixed15", "fixed20", "fixed25", "manual"];
+
+  function tierByStart(s) {
+    for (let i = 0; i < GLOBAL_PLAN.tiers.length; i++) if (GLOBAL_PLAN.tiers[i].start === s) return GLOBAL_PLAN.tiers[i];
+    return null;
+  }
 
   const DEFAULTS = {
     momAge: 42,
     childAge: 0,
     fx: 1500,
-    /* 2대연금 (IBK) */
+    /* 2대연금 (국내 변액연금) */
     ibkMonthly: 300000,
     ibkPayYears: 15,
     ibkGender: "남",
     ibkStartAge: 30,
     ibkAnnualOverride: null,
-    /* ITA */
-    itaMonthly: 200,
-    itaScenario: 180,
-    itaUnit: 20000,
-    itaUnitsOverride: null,
-    itaGrowth: 6.5,
-    itaWithdrawRate: 10,
-    itaStartAge: 30,
-    itaMode: "together"
+    /* 글로벌유배당저축플랜 → 전환플랜 */
+    gMonthly: 200,
+    gScenario: 180,
+    gUnitsOverride: null,
+    gBasis: "prepaid",
+    gStartAge: 30,
+    gMode: "together",
+    gMatch: "auto",
+    gManualStart: 10,
+    gManualAnnual: 2000
   };
 
   let state = Object.assign({}, DEFAULTS);
@@ -96,6 +131,13 @@
     return "$" + (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   function fmtUsdFull(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+  /* 1/5 환산으로 생기는 소수(예: $18,764.2 · $36,217.6)를 그대로 보여주는 달러 표기 */
+  function usd(n) {
+    if (n == null || !isFinite(n)) return "—";
+    const r = Math.round(n);
+    if (Math.abs(n - r) < 0.05) return "$" + r.toLocaleString("en-US");
+    return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
   function compactWon(v) {
     const n = Math.round(v);
     if (n >= 100000000) {
@@ -129,9 +171,26 @@
     const isShare = document.body && document.body.classList.contains("is-share-mode");
     return (isShare ? SHARE_PREFIX : "") + STORE_KEY;
   }
+  function legacyKey() {
+    const isShare = document.body && document.body.classList.contains("is-share-mode");
+    return (isShare ? SHARE_PREFIX : "") + LEGACY_KEY;
+  }
   function loadState() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(storageKey()) || "null"); } catch (e) { saved = null; }
+    if (!saved) {
+      try { saved = JSON.parse(localStorage.getItem(legacyKey()) || "null"); } catch (e) { saved = null; }
+      if (saved && typeof saved === "object") {
+        /* 이전 저장값(글로벌유배당 이전 버전)에서 이어받을 수 있는 입력만 옮긴다 */
+        saved = {
+          momAge: saved.momAge, childAge: saved.childAge, fx: saved.fx,
+          ibkMonthly: saved.ibkMonthly, ibkPayYears: saved.ibkPayYears, ibkGender: saved.ibkGender,
+          ibkStartAge: saved.ibkStartAge, ibkAnnualOverride: saved.ibkAnnualOverride,
+          gMonthly: saved.itaMonthly, gScenario: saved.itaScenario, gUnitsOverride: saved.itaUnitsOverride,
+          gStartAge: saved.itaStartAge, gMode: saved.itaMode
+        };
+      }
+    }
     const s = Object.assign({}, DEFAULTS);
     if (saved && typeof saved === "object") {
       Object.keys(DEFAULTS).forEach((k) => {
@@ -147,15 +206,16 @@
     s.ibkStartAge = clamp(Math.round(parseNum(s.ibkStartAge)), 30, 80);
     s.ibkAnnualOverride = (s.ibkAnnualOverride != null && isFinite(Number(s.ibkAnnualOverride)) && Number(s.ibkAnnualOverride) >= 0)
       ? Math.round(Number(s.ibkAnnualOverride)) : null;
-    s.itaMonthly = Math.max(200, Math.round(parseNum(s.itaMonthly) / 100) * 100 || 200);
-    s.itaScenario = ITA_SCENARIOS.indexOf(Number(s.itaScenario)) >= 0 ? Number(s.itaScenario) : 180;
-    s.itaUnit = clamp(Math.round(parseNum(s.itaUnit)), 1000, 500000);
-    s.itaUnitsOverride = (s.itaUnitsOverride != null && isFinite(Number(s.itaUnitsOverride)) && Number(s.itaUnitsOverride) >= 0)
-      ? Math.min(500, Math.floor(Number(s.itaUnitsOverride))) : null;
-    s.itaGrowth = clamp(parseNum(s.itaGrowth), 0, 30);
-    s.itaWithdrawRate = clamp(parseNum(s.itaWithdrawRate), 0, 100);
-    s.itaStartAge = clamp(Math.round(parseNum(s.itaStartAge)), 0, 120);
-    s.itaMode = s.itaMode === "sequential" ? "sequential" : "together";
+    s.gMonthly = Math.max(200, Math.round(parseNum(s.gMonthly) / 100) * 100 || 200);
+    s.gScenario = SCENARIOS.indexOf(Number(s.gScenario)) >= 0 ? Number(s.gScenario) : 180;
+    s.gUnitsOverride = (s.gUnitsOverride != null && isFinite(Number(s.gUnitsOverride)) && Number(s.gUnitsOverride) >= 0)
+      ? Math.min(500, Math.floor(Number(s.gUnitsOverride))) : null;
+    s.gBasis = GLOBAL_PLAN.bases[s.gBasis] ? s.gBasis : "prepaid";
+    s.gStartAge = clamp(Math.round(parseNum(s.gStartAge)), 0, 120);
+    s.gMode = s.gMode === "sequential" ? "sequential" : "together";
+    s.gMatch = MATCH_MODES.indexOf(s.gMatch) >= 0 ? s.gMatch : "auto";
+    s.gManualStart = clamp(Math.round(parseNum(s.gManualStart)), 1, 80);
+    s.gManualAnnual = clamp(Math.round(parseNum(s.gManualAnnual)), 0, 100000);
     state = s;
   }
   function saveState() {
@@ -190,7 +250,7 @@
     return { momAge, childAge, fx, gap, milestones, maxAge, valid: reasons.length === 0, reasons };
   }
 
-  /* ── 2대연금 (IBK) 계산 — twogen.js calc() 와 동일 공식 ───────── */
+  /* ── 2대연금 (국내 변액연금) 계산 — twogen.js calc() 와 동일 공식 ── */
   function computeIbk(common) {
     const monthly = Math.max(0, state.ibkMonthly);
     const payYears = state.ibkPayYears;
@@ -269,126 +329,194 @@
     });
   }
 
-  /* ── ITA 계산 ───────────────────────────────────────────────── */
-  function computeIta(common) {
+  /* ── 글로벌유배당전환플랜 백데이터 조회 (1개 $20,000 기준 = ÷5) ── */
+  function unitA(tier, y) {
+    if (y < tier.start) return 0;
+    return (y - tier.start + 1) * tier.annual / GLOBAL_PLAN.divisor;
+  }
+  function unitB(tier, y) {
+    const rows = tier.rows;
+    if (!rows) return { v: null, status: "none" };
+    if (y < rows[0][0]) return { v: rows[0][1] / GLOBAL_PLAN.divisor, status: "interp" };
+    if (y > 80) return { v: rows[rows.length - 1][1] / GLOBAL_PLAN.divisor, status: "ext" };
+    for (let i = 0; i < rows.length; i++) {
+      if (y === rows[i][0]) return { v: rows[i][1] / GLOBAL_PLAN.divisor, status: "pdf" };
+      if (i < rows.length - 1 && y > rows[i][0] && y < rows[i + 1][0]) {
+        const y0 = rows[i][0], y1 = rows[i + 1][0];
+        const b0 = rows[i][1] / GLOBAL_PLAN.divisor, b1 = rows[i + 1][1] / GLOBAL_PLAN.divisor;
+        return { v: b0 + (b1 - b0) * (y - y0) / (y1 - y0), status: "interp" };
+      }
+    }
+    return { v: rows[rows.length - 1][1] / GLOBAL_PLAN.divisor, status: "ext" };
+  }
+  function unitPct(tier, y, paidPerUnit) {
+    const b = unitB(tier, y);
+    if (b.v == null || !(paidPerUnit > 0)) return null;
+    return Math.round((unitA(tier, y) + b.v) / paidPerUnit * 100);
+  }
+
+  /* ── 글로벌유배당저축플랜 → 전환플랜 계산 ───────────────────────── */
+  function computeGlobal(common) {
     const fx = common.fx;
-    const monthly = Math.max(0, state.itaMonthly);
-    const principalUSD = monthly * 180; // 15년 = 180개월 고정
+    const monthly = Math.max(0, state.gMonthly);
+    const principalUSD = monthly * 180;               // 15년 = 180개월 고정
     const principalKRW = principalUSD * fx;
-    const scenario = ITA_SCENARIOS.indexOf(Number(state.itaScenario)) >= 0 ? Number(state.itaScenario) : 180;
+    const scenario = SCENARIOS.indexOf(Number(state.gScenario)) >= 0 ? Number(state.gScenario) : 180;
     const maturityUSD = principalUSD * scenario / 100;
     const maturityKRW = maturityUSD * fx;
-    const unitUSD = Math.max(1, state.itaUnit || 20000);
+    const unitUSD = GLOBAL_PLAN.unitUSD;
     const unitKRW = unitUSD * fx;
     const autoUnits = Math.max(0, Math.floor(maturityUSD / unitUSD + 1e-9));
-    const override = (state.itaUnitsOverride != null && isFinite(state.itaUnitsOverride)) ? Math.floor(state.itaUnitsOverride) : null;
+    const override = (state.gUnitsOverride != null && isFinite(state.gUnitsOverride)) ? Math.floor(state.gUnitsOverride) : null;
     const isUnitsOverride = override != null;
     const units = clamp(isUnitsOverride ? override : autoUnits, 0, 500);
-    const growth = clamp(state.itaGrowth, 0, 30);
-    const wRate = clamp(state.itaWithdrawRate, 0, 100);
-    const startAge = clamp(Math.round(state.itaStartAge), 0, 120);
-    const mode = state.itaMode === "sequential" ? "sequential" : "together";
+    const basisKey = GLOBAL_PLAN.bases[state.gBasis] ? state.gBasis : "prepaid";
+    const basis = GLOBAL_PLAN.bases[basisKey];
+    const paidPerUnit = basis.paidUSD / GLOBAL_PLAN.divisor;
+    const paidTotal = units * paidPerUnit;
+    const startAge = clamp(Math.round(state.gStartAge), 0, 120);
+    const mode = state.gMode === "sequential" ? "sequential" : "together";
+    const matchMode = MATCH_MODES.indexOf(state.gMatch) >= 0 ? state.gMatch : "auto";
+    const manualStart = clamp(Math.round(state.gManualStart), 1, 80);
+    const manualAnnual = clamp(state.gManualAnnual, 0, 100000);
 
-    /* 전환 스케줄: 15년 적립기간에 전환 개수를 균등 배분 (200$·3개 → 5·10·15년차) */
+    /* 전환 스케줄: 15년 적립기간에 전환 개수를 균등 배분 — 금액이 쌓이면 바로 전환
+       (예: $200·180% → 3개 → 5·10·15년차) */
     const schedule = [];
     for (let k = 1; k <= units; k++) schedule.push(Math.ceil(k * 15 / units - 1e-9));
     const gmap = {};
     schedule.forEach((y) => { gmap[y] = (gmap[y] || 0) + 1; });
-    const groups = Object.keys(gmap).map(Number).sort((a, b) => a - b).map((y) => ({ year: y, age: common.childAge + y, count: gmap[y] }));
+    const cohorts = Object.keys(gmap).map(Number).sort((a, b) => a - b)
+      .map((y, idx) => ({ year: y, count: gmap[y], cohortIdx: idx }));
 
+    function buildBlocks(shift) {
+      return cohorts.map((c) => {
+        const convAge = common.childAge + c.year;
+        const target = startAge + shift + (mode === "sequential" ? 5 * c.cohortIdx : 0);
+        const elapsed = target - convAge;
+        let tier, manual = false;
+        if (matchMode === "manual") {
+          manual = true;
+          const pdfTier = tierByStart(manualStart);
+          tier = { start: manualStart, annual: manualAnnual * GLOBAL_PLAN.divisor, rows: pdfTier ? pdfTier.rows : null, manual: true };
+        } else if (matchMode === "auto") {
+          tier = tierByStart(TIER_STARTS[0]);
+          for (let i = 0; i < TIER_STARTS.length; i++) if (elapsed >= TIER_STARTS[i]) tier = tierByStart(TIER_STARTS[i]);
+        } else {
+          tier = tierByStart(Number(matchMode.replace("fixed", ""))) || tierByStart(5);
+        }
+        const wait = elapsed < tier.start;
+        const withdrawStartAge = Math.max(target, convAge + tier.start);
+        const yStart = withdrawStartAge - convAge;
+        const bInfo = unitB(tier, yStart);
+        let bTag = bInfo.status;
+        if (manual && bInfo.v != null) bTag = "manual";
+        const bAtStart = bInfo.v;
+        const totalAtStart = bAtStart == null ? null : unitA(tier, yStart) + bAtStart;
+        const pctAtStart = (bAtStart != null && paidPerUnit > 0) ? Math.round((unitA(tier, yStart) + bAtStart) / paidPerUnit * 100) : null;
+        return {
+          year: c.year, count: c.count, cohortIdx: c.cohortIdx, convAge,
+          targetStartAge: target, elapsed, tierStart: tier.start, tier, manual,
+          wait, withdrawStartAge, yStart,
+          annualUnit: tier.annual / GLOBAL_PLAN.divisor,
+          bAtStart, totalAtStart, pctAtStart, bTag
+        };
+      });
+    }
+
+    const blocks = buildBlocks(0);
+    const blocksDelayed = buildBlocks(10);
+
+    const annualAt = (list, age) => list.reduce((s, b) => s + (age >= b.withdrawStartAge ? b.annualUnit * b.count : 0), 0);
+    const cumAtList = (list, age) => list.reduce((s, b) => s + (age >= b.withdrawStartAge ? (age - b.withdrawStartAge + 1) * b.annualUnit * b.count : 0), 0);
+
+    const initialAnnualUSD = units > 0 ? annualAt(blocks, startAge) : 0;
+    const delayedStartAge = startAge + 10;
+    const delayedAnnualUSD = units > 0 ? annualAt(blocksDelayed, delayedStartAge) : 0;
+    const delayRatio = initialAnnualUSD > 0 ? delayedAnnualUSD / initialAnnualUSD : 0;
+    const waiting = blocks.filter((b) => b.wait).length;
     const convertedUSD = units * unitUSD;
     const remainderUSD = maturityUSD - convertedUSD;
-    const sustainRate = growth > 0 ? (growth / 100) / (1 + growth / 100) * 100 : 0; // 잔액 비감소 최대 인출률
-    const decayFactor = (1 - wRate / 100) * (1 + growth / 100);
 
-    const ita = {
+    const g = {
       monthly, principalUSD, principalKRW, scenario, maturityUSD, maturityKRW,
-      unitUSD, unitKRW, autoUnits, isUnitsOverride, units, growth, wRate, startAge, mode,
-      schedule, groups, convertedUSD, remainderUSD,
-      sustainRate, decayFactor
+      unitUSD, unitKRW, autoUnits, isUnitsOverride, units,
+      basisKey, basis, paidPerUnit, paidTotal,
+      startAge, mode, matchMode, manualStart, manualAnnual, delayedStartAge,
+      schedule, cohorts, blocks, blocksDelayed,
+      initialAnnualUSD, initialAnnualKRW: initialAnnualUSD * fx,
+      delayedAnnualUSD, delayedAnnualKRW: delayedAnnualUSD * fx, delayRatio,
+      waiting, convertedUSD, remainderUSD
     };
 
-    ita.payout = simulateIta(common, ita, 0);
-    ita.payoutDelayed = simulateIta(common, ita, 10);
-    ita.firstAge = startAge;
-    ita.initialUSD = ita.payout[startAge] || 0;
-    ita.initialKRW = ita.initialUSD * fx;
-    ita.delayedAge = startAge + 10;
-    ita.delayedUSD = ita.payoutDelayed[ita.delayedAge] || 0;
-    ita.delayedKRW = ita.delayedUSD * fx;
-    ita.delayRatio = ita.initialUSD > 0 ? ita.delayedUSD / ita.initialUSD : 0;
-
-    ita.milestones = common.milestones.map((m) => {
+    g.milestones = common.milestones.map((m) => {
       const ca = m.childAge;
-      const years = (!m.beforeBirth && units > 0 && wRate > 0 && ca >= startAge) ? ca - startAge + 1 : 0;
-      const cumUSD = m.beforeBirth ? 0 : cumAt(ita.payout, ca);
-      const annUSD = m.beforeBirth ? 0 : (ita.payout[ca] || 0);
+      const zero = units <= 0 || m.beforeBirth || ca < common.childAge;
+      if (zero) {
+        return Object.assign({}, m, {
+          zero: true, years: 0, annualUSD: 0, annualKRW: 0, cumUSD: 0, cumKRW: 0,
+          bUSD: 0, bKRW: 0, totalUSD: 0, totalKRW: 0, multiple: 0, valueMultiple: 0, ext: false, interp: false
+        });
+      }
+      let cumUSD = 0, bUSD = 0, annualUSD = 0, minStart = null, ext = false, interp = false;
+      blocks.forEach((b) => {
+        if (ca >= b.withdrawStartAge) {
+          cumUSD += (ca - b.withdrawStartAge + 1) * b.annualUnit * b.count;
+          annualUSD += b.annualUnit * b.count;
+          if (minStart === null || b.withdrawStartAge < minStart) minStart = b.withdrawStartAge;
+        }
+        if (ca >= b.convAge) {
+          const y = ca - b.convAge;
+          const binfo = unitB(b.tier, y);
+          if (binfo.v != null) bUSD += binfo.v * b.count;
+          if (y > 80 || binfo.status === "ext") ext = true;
+          else if (binfo.status === "interp" || b.manual) interp = true;
+        }
+      });
+      const years = minStart == null ? 0 : ca - minStart + 1;
+      const totalUSD = cumUSD + bUSD;
       return Object.assign({}, m, {
-        years,
-        annualUSD: annUSD, annualKRW: annUSD * fx,
+        zero: false, years,
+        annualUSD, annualKRW: annualUSD * fx,
         cumUSD, cumKRW: cumUSD * fx,
-        multiple: principalUSD > 0 ? cumUSD / principalUSD : 0
+        bUSD, bKRW: bUSD * fx,
+        totalUSD, totalKRW: totalUSD * fx,
+        multiple: principalUSD > 0 ? cumUSD / principalUSD : 0,
+        valueMultiple: paidTotal > 0 ? totalUSD / paidTotal : 0,
+        ext, interp
       });
     });
-    return ita;
+
+    return g;
   }
 
-  function simulateIta(common, ita, startShift) {
-    const payout = {};
-    const g = ita.growth / 100, w = ita.wRate / 100;
-    if (ita.units <= 0 || w <= 0) return payout;
-    const maxAge = common.maxAge;
-    const cohortIdx = {};
-    ita.groups.forEach((gr, i) => { cohortIdx[gr.year] = i; });
-    for (let k = 0; k < ita.schedule.length; k++) {
-      const y = ita.schedule[k];
-      const convAge = common.childAge + y;
-      let sAge = ita.startAge + startShift;
-      if (ita.mode === "sequential") sAge += 5 * (cohortIdx[y] || 0);
-      if (sAge > maxAge) continue;
-      let B = ita.unitUSD * Math.pow(1 + g, Math.max(0, sAge - convAge));
-      for (let a = sAge; a <= maxAge; a++) {
-        if (B <= 0.0001) break;
-        const W = B * w;
-        payout[a] = (payout[a] || 0) + W;
-        B = (B - W) * (1 + g);
-      }
+  function scheduleText(common, g) {
+    if (g.units <= 0) return "전환 0개 — 만기 금액이 전환 단위($20,000)보다 작거나 전환 개수가 0이에요.";
+    const cs = g.cohorts;
+    if (cs.length <= 6) {
+      const allOne = cs.every((c) => c.count === 1);
+      return cs.map((c) => c.year + "년차(자녀 " + (common.childAge + c.year) + "세)").join(" · ") +
+        (allOne ? " 각 1개" : " (" + cs.map((c) => c.count + "개").join("·") + ")");
     }
-    return payout;
-  }
-
-  function cumAt(payout, age) {
-    let s = 0;
-    for (const k in payout) { if (Object.prototype.hasOwnProperty.call(payout, k) && Number(k) <= age) s += payout[k]; }
-    return s;
-  }
-  function itaCumAt(ita, age) { return cumAt(ita.payout, age); }
-
-  function itaScheduleText(common, ita) {
-    if (ita.units <= 0) return "전환 0개 — 만기 금액이 전환 단위보다 작거나 전환 개수가 0이에요.";
-    const gs = ita.groups;
-    if (gs.length <= 5) {
-      const allOne = gs.every((g) => g.count === 1);
-      return gs.map((g) => g.year + "년차(자녀 " + g.age + "세)").join(" · ") + (allOne ? " 각 1개" : " (" + gs.map((g) => g.count + "개").join("·") + ")");
-    }
-    return gs[0].year + "~" + gs[gs.length - 1].year + "년차에 걸쳐 총 " + ita.units + "개 (1차 " + gs[0].year + "년차 → 마지막 " + gs[gs.length - 1].year + "년차)";
+    return cs[0].year + "~" + cs[cs.length - 1].year + "년차에 걸쳐 총 " + g.units + "개 (" +
+      cs[0].year + "년차 전환 시작 → " + cs[cs.length - 1].year + "년차 마지막 전환)";
   }
 
   /* ── SVG 라이프사이클 그래프 ─────────────────────────────────── */
   const PAL_SCREEN = {
     bg: "none", text: "var(--ink-2)", muted: "var(--muted)", grid: "var(--line)",
     ibk: "#a4661f", ibkFill: "rgba(164,102,31,.10)",
-    ita: "#3f7a9e", itaFill: "rgba(63,122,158,.10)",
+    g: "#3f7a9e", gFill: "rgba(63,122,158,.10)",
     mark: "var(--line-strong)", ring: "#ffffff"
   };
   const PAL_REPORT = {
     bg: "#ffffff", text: "#3a332b", muted: "#7a7166", grid: "#e6e0d6",
     ibk: "#a4661f", ibkFill: "rgba(164,102,31,.09)",
-    ita: "#3f7a9e", itaFill: "rgba(63,122,158,.09)",
+    g: "#3f7a9e", gFill: "rgba(63,122,158,.09)",
     mark: "#cfc6b8", ring: "#ffffff"
   };
 
-  function chartSvg(common, ibk, ita, pal, opts) {
+  function chartSvg(common, ibk, g, pal, opts) {
     const W = (opts && opts.w) || 560, H = (opts && opts.h) || 340;
     const compact = Boolean(opts && opts.compact);
     const ml = compact ? 42 : 50, mr = 12, mt = 36, mb = compact ? 40 : 44;
@@ -397,15 +525,16 @@
     const plotW = W - ml - mr, plotH = H - mt - mb;
     const sx = (a) => ml + (Math.min(xMax, Math.max(xMin, a)) - xMin) / (xMax - xMin) * plotW;
 
+    const cumUsd = (age) => g.blocks.reduce((s, b) => s + (age >= b.withdrawStartAge ? (age - b.withdrawStartAge + 1) * b.annualUnit * b.count : 0), 0);
     const ibkAt = (a) => (!ibk.valid && !ibk.isOverride) || a < ibk.startAge ? 0 : ibk.annual * (a - ibk.startAge + 1);
-    const itaAt = (a) => itaCumAt(ita, a) * common.fx;
-    const topVal = Math.max(ibkAt(xMax), itaAt(xMax), 1);
+    const gAt = (a) => cumUsd(a) * common.fx;
+    const topVal = Math.max(ibkAt(xMax), gAt(xMax), 1);
     const yMax = topVal * 1.08;
     const sy = (v) => mt + plotH - (Math.max(0, v) / yMax) * plotH;
 
     const out = [];
-    out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="2대연금과 ITA 누적 수령액 비교 그래프" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:auto">');
-    out.push('<title>2대연금과 ITA 누적 수령액 비교 그래프</title>');
+    out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="2대연금과 글로벌유배당 누적 수령액 비교 그래프" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:auto">');
+    out.push('<title>2대연금과 글로벌유배당 누적 수령액 비교 그래프</title>');
     if (pal.bg !== "none") out.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + pal.bg + '"/>');
 
     /* 가로 격자 + y 라벨 */
@@ -426,24 +555,22 @@
       out.push('<text x="' + x.toFixed(1) + '" y="' + (mt - 8) + '" text-anchor="middle" font-size="' + (compact ? 8 : 8.8) + '" font-weight="700" fill="' + pal.muted + '">' + esc(m.short) + '</text>');
     });
 
-    /* ITA 곡선 */
-    let itaLine = "", itaArea = "";
-    let firstI = null;
+    /* 글로벌유배당 곡선 */
+    let gLine = "";
     for (let a = xMin; a <= xMax; a++) {
-      const v = itaAt(a);
+      const v = gAt(a);
       const px = sx(a).toFixed(1), py = sy(v).toFixed(1);
-      if (firstI === null) firstI = { x: px, y: py };
-      itaLine += (itaLine ? " L " : "M ") + px + " " + py;
+      gLine += (gLine ? " L " : "M ") + px + " " + py;
     }
     const y0 = sy(0).toFixed(1);
-    itaArea = "M " + sx(xMin).toFixed(1) + " " + y0 + " L " + itaLine.slice(1) + " L " + sx(xMax).toFixed(1) + " " + y0 + " Z";
-    out.push('<path d="' + itaArea + '" fill="' + pal.itaFill + '"/>');
-    out.push('<path d="' + itaLine + '" fill="none" stroke="' + pal.ita + '" stroke-width="' + (compact ? 2.2 : 2.6) + '" stroke-linejoin="round" stroke-linecap="round"/>');
+    const gArea = "M " + sx(xMin).toFixed(1) + " " + y0 + " L " + gLine.slice(1) + " L " + sx(xMax).toFixed(1) + " " + y0 + " Z";
+    out.push('<path d="' + gArea + '" fill="' + pal.gFill + '"/>');
+    out.push('<path d="' + gLine + '" fill="none" stroke="' + pal.g + '" stroke-width="' + (compact ? 2.2 : 2.6) + '" stroke-linejoin="round" stroke-linecap="round"/>');
 
-    /* IBK 곡선 */
+    /* 2대연금 곡선 */
     const xSt = sx(ibk.startAge);
-    let ibkLine = "M " + sx(xMin).toFixed(1) + " " + y0 + " L " + xSt.toFixed(1) + " " + y0 + " L " + xSt.toFixed(1) + " " + sy(ibk.annual).toFixed(1) + " L " + sx(xMax).toFixed(1) + " " + sy(ibkAt(xMax)).toFixed(1);
-    let ibkArea = ibkLine + " L " + sx(xMax).toFixed(1) + " " + y0 + " L " + sx(xMin).toFixed(1) + " " + y0 + " Z";
+    const ibkLine = "M " + sx(xMin).toFixed(1) + " " + y0 + " L " + xSt.toFixed(1) + " " + y0 + " L " + xSt.toFixed(1) + " " + sy(ibk.annual).toFixed(1) + " L " + sx(xMax).toFixed(1) + " " + sy(ibkAt(xMax)).toFixed(1);
+    const ibkArea = ibkLine + " L " + sx(xMax).toFixed(1) + " " + y0 + " L " + sx(xMin).toFixed(1) + " " + y0 + " Z";
     out.push('<path d="' + ibkArea + '" fill="' + pal.ibkFill + '"/>');
     out.push('<path d="' + ibkLine + '" fill="none" stroke="' + pal.ibk + '" stroke-width="' + (compact ? 2.2 : 2.6) + '" stroke-linejoin="round" stroke-linecap="round"/>');
 
@@ -451,18 +578,18 @@
     common.milestones.forEach((m) => {
       if (m.beforeBirth || m.childAge < xMin || m.childAge > xMax) return;
       const x = sx(m.childAge);
-      const yi = sy(itaAt(m.childAge)), yb = sy(ibkAt(m.childAge));
-      out.push('<circle cx="' + x.toFixed(1) + '" cy="' + yi.toFixed(1) + '" r="3.1" fill="' + pal.ita + '" stroke="' + pal.ring + '" stroke-width="1.1"/>');
+      const yg = sy(gAt(m.childAge)), yb = sy(ibkAt(m.childAge));
+      out.push('<circle cx="' + x.toFixed(1) + '" cy="' + yg.toFixed(1) + '" r="3.1" fill="' + pal.g + '" stroke="' + pal.ring + '" stroke-width="1.1"/>');
       out.push('<circle cx="' + x.toFixed(1) + '" cy="' + yb.toFixed(1) + '" r="3.1" fill="' + pal.ibk + '" stroke="' + pal.ring + '" stroke-width="1.1"/>');
     });
 
     /* 끝값 라벨 */
-    const endIta = itaAt(xMax), endIbk = ibkAt(xMax);
-    const labelIbk = "2대연금 " + compactWon(endIbk) + "원", labelIta = "ITA " + compactWon(endIta) + "원";
-    const yIta = sy(endIta), yIbk = sy(endIbk);
-    const itaAbove = yIta <= yIbk;
-    out.push('<text x="' + (W - mr) + '" y="' + (Math.max(mt + 10, yIta + (itaAbove ? 16 : -7))).toFixed(1) + '" text-anchor="end" font-size="' + (compact ? 9 : 10) + '" font-weight="800" fill="' + pal.ita + '">' + esc(labelIta) + '</text>');
-    out.push('<text x="' + (W - mr) + '" y="' + (Math.max(mt + 10, yIbk + (itaAbove ? -6 : 16))).toFixed(1) + '" text-anchor="end" font-size="' + (compact ? 9 : 10) + '" font-weight="800" fill="' + pal.ibk + '">' + esc(labelIbk) + '</text>');
+    const endG = gAt(xMax), endIbk = ibkAt(xMax);
+    const labelIbk = "2대연금 " + compactWon(endIbk) + "원", labelG = "글로벌유배당 " + compactWon(endG) + "원";
+    const yG = sy(endG), yIbk = sy(endIbk);
+    const gAbove = yG <= yIbk;
+    out.push('<text x="' + (W - mr) + '" y="' + (Math.max(mt + 10, yG + (gAbove ? 16 : -7))).toFixed(1) + '" text-anchor="end" font-size="' + (compact ? 9 : 10) + '" font-weight="800" fill="' + pal.g + '">' + esc(labelG) + '</text>');
+    out.push('<text x="' + (W - mr) + '" y="' + (Math.max(mt + 10, yIbk + (gAbove ? -6 : 16))).toFixed(1) + '" text-anchor="end" font-size="' + (compact ? 9 : 10) + '" font-weight="800" fill="' + pal.ibk + '">' + esc(labelIbk) + '</text>');
 
     /* X축 눈금: 자녀 나이 + (엄마 나이) */
     const ticks = [xMin];
@@ -483,13 +610,13 @@
 
   function legendHtml() {
     return [
-      '<span><i style="background:#a4661f"></i>2대연금(IBK) 누적 수령액</span>',
-      '<span><i style="background:#3f7a9e"></i>ITA 누적 수령액 (복리 ' + esc(String(state.itaGrowth)) + '% 가정)</span>',
+      '<span><i style="background:#a4661f"></i>2대연금 누적 수령액</span>',
+      '<span><i style="background:#3f7a9e"></i>글로벌유배당 누적 인출액 (백데이터 1/5 환산 · 80년차 초과 추정)</span>',
       '<span><i style="width:16px;height:0;border-radius:0;border-top:2px dashed #948a7d;background:none"></i>5대 비교 시점</span>'
     ].join("");
   }
 
-  /* ── 화면 렌더 ──────────────────────────────────────────────── */
+  /* ── 공통 렌더 도우미 ────────────────────────────────────────── */
   function agePair(m) {
     if (m.beforeBirth) return "엄마 " + m.momAge + "세 · 자녀 출생 전";
     return "엄마 " + m.momAge + "세 · 자녀 " + m.childAge + "세";
@@ -501,14 +628,32 @@
     const n = $(sel);
     if (n && document.activeElement !== n) n.value = v;
   }
+  function estTag(isExt, isInterp) {
+    if (isExt) return '<span class="cmp-tag is-est">추정 · 80년차 초과</span>';
+    if (isInterp) return '<span class="cmp-tag is-est">보간</span>';
+    return '<span class="cmp-tag is-data">백데이터</span>';
+  }
+  function blockTag(b) {
+    if (b.manual) return '<span class="cmp-tag is-est">추정 · 수동 입력</span>';
+    if (b.bTag === "pdf") return '<span class="cmp-tag is-data">백데이터</span>';
+    if (b.bTag === "interp") return '<span class="cmp-tag is-est">보간</span>';
+    if (b.bTag === "ext") return '<span class="cmp-tag is-est">추정 · 80년차 초과</span>';
+    return "";
+  }
+  function matchLabel(matchMode) {
+    if (matchMode === "auto") return "경과년수 자동 매칭";
+    if (matchMode === "manual") return "사용자 직접 입력";
+    return "고정 플랜";
+  }
 
+  /* ── 화면 렌더 ──────────────────────────────────────────────── */
   function render() {
     const panel = $("#calcPanelCompare");
     if (!panel) return;
     const common = computeCommon();
     const ibk = computeIbk(common);
     ibk.ms = ibkMilestones(common, ibk);
-    const ita = computeIta(common);
+    const g = computeGlobal(common);
 
     /* 공통 */
     setVal("#cmpMomAge", state.momAge);
@@ -523,9 +668,9 @@
     }
 
     renderIbkPanel(common, ibk);
-    renderItaPanel(common, ita);
-    renderCompare(common, ibk, ita);
-    renderReport(common, ibk, ita);
+    renderGlobalPanel(common, g);
+    renderCompare(common, ibk, g);
+    renderReport(common, ibk, g);
   }
 
   function renderIbkPanel(common, ibk) {
@@ -537,7 +682,7 @@
     const warn = $("#cmpIbkWarn");
     if (warn) {
       if (ibk.valid) { warn.hidden = true; warn.textContent = ""; }
-      else { warn.hidden = false; warn.textContent = "IBK 자동 산출 불가 — " + ibk.reasons.join(" / ") + (ibk.isOverride ? " (수동 입력 연금연액으로 표시 중)" : ""); }
+      else { warn.hidden = false; warn.textContent = "국내 변액연금 자동 산출 불가 — " + ibk.reasons.join(" / ") + (ibk.isOverride ? " (수동 입력 연금연액으로 표시 중)" : ""); }
     }
 
     setVal("#cmpIbkAnnual", ibk.isOverride ? Math.round(ibk.annual) : Math.round(ibk.autoAnnual));
@@ -555,7 +700,7 @@
           " <small>(기본 " + pct(ibk.baseRate, 2) + " · " + ibk.gender + " · " + ibk.ageRow.minAge + "~" + ibk.ageRow.maxAge + "세 × 장기유지보너스 +" + ibk.bonusPct + "%)</small>" +
           (ibk.isOverride ? ' <span class="cmp-note-warn">→ 수동 입력값 ' + won(ibk.annual) + ' 적용 중</span>' : "");
       } else {
-        note.innerHTML = "입력 조건을 충족하면 IBK 요율표로 연금연액을 자동 산출합니다. 직접 입력한 연금연액으로도 계산할 수 있어요.";
+        note.innerHTML = "입력 조건을 충족하면 국내 변액연금 요율식으로 연금연액을 자동 산출합니다. 직접 입력한 연금연액으로도 계산할 수 있어요.";
       }
     }
 
@@ -587,133 +732,221 @@
     }
   }
 
-  function renderItaPanel(common, ita) {
-    setVal("#cmpItaMonthly", state.itaMonthly);
-    setVal("#cmpItaUnit", state.itaUnit);
-    setVal("#cmpItaGrowth", state.itaGrowth);
-    setVal("#cmpItaRate", state.itaWithdrawRate);
-    setVal("#cmpItaStartAge", state.itaStartAge);
-    $$("#cmpItaQuick [data-ita-monthly]").forEach((b) => b.classList.toggle("is-active", Number(b.dataset.itaMonthly) === Number(state.itaMonthly)));
-    $$("#cmpItaScenario [data-scenario]").forEach((b) => b.classList.toggle("is-active", Number(b.dataset.scenario) === Number(state.itaScenario)));
-    $$("#cmpItaMode [data-itamode]").forEach((b) => {
-      const on = b.dataset.itamode === state.itaMode;
+  function renderGlobalPanel(common, g) {
+    setVal("#cmpItaMonthly", state.gMonthly);
+    setVal("#cmpItaStartAge", state.gStartAge);
+    setVal("#cmpManualStart", state.gManualStart);
+    setVal("#cmpManualAnnual", state.gManualAnnual);
+    const mm = $("#cmpMatchMode");
+    if (mm && mm.value !== g.matchMode) mm.value = g.matchMode;
+    $$("#cmpItaQuick [data-glob-monthly]").forEach((b) => b.classList.toggle("is-active", Number(b.dataset.globMonthly) === Number(state.gMonthly)));
+    $$("#cmpItaScenario [data-scenario]").forEach((b) => b.classList.toggle("is-active", Number(b.dataset.scenario) === Number(state.gScenario)));
+    $$("#cmpGlobBasis [data-basis]").forEach((b) => {
+      const on = b.dataset.basis === g.basisKey;
       b.classList.toggle("is-active", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    $$("#cmpItaMode [data-itamode]").forEach((b) => {
+      const on = b.dataset.itamode === state.gMode;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    const manualBox = $("#cmpMatchManual");
+    if (manualBox) manualBox.hidden = g.matchMode !== "manual";
+
+    /* 상품 라벨 (기준표에 따라 문구·숫자 갱신) */
+    const label = $("#cmpGlobLabel");
+    if (label) label.textContent = "글로벌유배당전환플랜 (2년납 · " + g.basis.short + (g.basisKey === "prepaid" ? " 기본" : "") + " · 1/5 환산)";
+    const paidHint = $("#cmpGlobPaid");
+    if (paidHint) {
+      paidHint.innerHTML = "전환 1개($20,000) 기준 실납입액 <b>" + usd(g.paidPerUnit) + "</b> (기준표 $" + g.basis.paidUSD.toLocaleString("en-US") + " ÷ 5)" +
+        (g.basis.discountPct > 0 ? " · 선납 할인 <b>" + g.basis.discountPct + "%</b> 반영" : " · 할인 없음") +
+        " · 원화 <b>" + won(g.paidPerUnit * common.fx) + "</b>" +
+        (g.units > 0 ? " · 전환 " + g.units + "개 합계 <b>" + usd(g.paidTotal) + "</b> (" + won(g.paidTotal * common.fx) + ")" : "");
+    }
 
     const mkrw = $("#cmpItaMonthlyKrw");
-    if (mkrw) mkrw.innerHTML = "월 <b>" + fmtUsdFull(ita.monthly) + "</b> = <b>" + won(ita.monthly * common.fx) + "</b> · 15년(180개월) 총 납입 <b>" + fmtUsdFull(ita.principalUSD) + "</b> (<b>" + won(ita.principalKRW) + "</b>)";
+    if (mkrw) mkrw.innerHTML = "월 <b>" + fmtUsdFull(g.monthly) + "</b> = <b>" + won(g.monthly * common.fx) + "</b> · 15년(180개월) 총 납입 <b>" + fmtUsdFull(g.principalUSD) + "</b> (<b>" + won(g.principalKRW) + "</b>)";
     const uktw = $("#cmpItaUnitKrw");
-    if (uktw) uktw.textContent = "≈ " + won(ita.unitKRW) + " (환율 " + comma(common.fx) + "원 기준)";
+    if (uktw) uktw.textContent = "1개 ≈ " + won(g.unitKRW) + " (환율 " + comma(common.fx) + "원 기준)";
 
     /* 만기 금액 표 */
     const mat = $("#cmpItaMaturity");
     if (mat) {
-      const rows = ITA_SCENARIOS.map((p) => {
-        const usd = ita.principalUSD * p / 100;
-        const cnt = Math.floor(usd / ita.unitUSD + 1e-9);
-        const on = p === ita.scenario;
+      const rows = SCENARIOS.map((p) => {
+        const usdVal = g.principalUSD * p / 100;
+        const cnt = Math.floor(usdVal / g.unitUSD + 1e-9);
+        const on = p === g.scenario;
         return '<tr' + (on ? ' class="is-selected"' : '') + ' data-scenario-row="' + p + '">' +
           '<td class="cmp-td-name" data-label="시나리오"><b>' + p + '%</b>' + (p === 140 ? '<small>최저보증</small>' : '<small>만기 후 예상</small>') + '</td>' +
-          '<td class="num" data-label="만기 금액(USD)">' + fmtUsdFull(usd) + '</td>' +
-          '<td class="num" data-label="원화">' + won(usd * common.fx) + '</td>' +
-          '<td class="num" data-label="전환 가능 개수"><b>' + cnt + '개</b><small>잔여 ' + fmtUsdFull(Math.max(0, usd - cnt * ita.unitUSD)) + '</small></td>' +
+          '<td class="num" data-label="만기 금액(USD)">' + fmtUsdFull(usdVal) + '</td>' +
+          '<td class="num" data-label="원화">' + won(usdVal * common.fx) + '</td>' +
+          '<td class="num" data-label="전환 가능 개수"><b>' + cnt + '개</b><small>잔여 ' + fmtUsdFull(Math.max(0, usdVal - cnt * g.unitUSD)) + '</small></td>' +
           '</tr>';
       }).join("");
-      mat.innerHTML = '<thead><tr><th>만기 시나리오</th><th>만기 금액 (USD)</th><th>원화</th><th>전환 가능 (' + fmtUsdFull(ita.unitUSD) + ' 단위)</th></tr></thead><tbody>' + rows + '</tbody>';
+      mat.innerHTML = '<thead><tr><th>만기 시나리오</th><th>만기 금액 (USD)</th><th>원화</th><th>전환 가능 (' + fmtUsdFull(g.unitUSD) + ' 단위)</th></tr></thead><tbody>' + rows + '</tbody>';
     }
 
     /* 전환 개수 입력 */
-    setVal("#cmpItaUnits", ita.isUnitsOverride ? ita.units : ita.autoUnits);
+    setVal("#cmpItaUnits", g.isUnitsOverride ? g.units : g.autoUnits);
     const ubadge = $("#cmpItaUnitsBadge");
     if (ubadge) {
-      ubadge.textContent = ita.isUnitsOverride ? "수동 입력" : "자동 " + ita.autoUnits + "개";
-      ubadge.classList.toggle("is-manual", ita.isUnitsOverride);
+      ubadge.textContent = g.isUnitsOverride ? "수동 입력" : "자동 " + g.autoUnits + "개";
+      ubadge.classList.toggle("is-manual", g.isUnitsOverride);
     }
     const ureset = $("#cmpItaUnitsReset");
-    if (ureset) ureset.disabled = !ita.isUnitsOverride;
+    if (ureset) ureset.disabled = !g.isUnitsOverride;
 
     const sched = $("#cmpItaSchedule");
     if (sched) {
-      let txt = "전환 " + ita.units + "개 — " + itaScheduleText(common, ita);
-      if (ita.units > 0) {
-        txt += " · 전환금액 " + fmtUsdFull(ita.convertedUSD) + (ita.remainderUSD >= 0 ? " · 미전환 잔액 " + fmtUsdFull(ita.remainderUSD) : "");
+      let txt = "전환 " + g.units + "개 — " + scheduleText(common, g);
+      if (g.units > 0) {
+        txt += " · 전환금액 " + fmtUsdFull(g.convertedUSD) + (g.remainderUSD >= 0 ? " · 미전환 잔액 " + fmtUsdFull(g.remainderUSD) : "");
       }
-      if (ita.isUnitsOverride && ita.units > ita.autoUnits) {
-        txt += " ⚠️ 자동 산출(" + ita.autoUnits + "개)보다 많아 만기 금액을 초과해요.";
+      if (g.waiting > 0) txt += " · " + g.waiting + "개 블록은 인출 개시 전 구간 도달까지 대기";
+      if (g.isUnitsOverride && g.units > g.autoUnits) {
+        txt += " ⚠️ 자동 산출(" + g.autoUnits + "개)보다 많아 만기 금액을 초과해요.";
       }
       sched.textContent = txt;
-      sched.classList.toggle("is-warn", ita.isUnitsOverride && ita.units > ita.autoUnits);
+      sched.classList.toggle("is-warn", g.isUnitsOverride && g.units > g.autoUnits);
     }
 
-    /* 잔액 점검 */
+    /* 계산 방식·추정 안내 */
     const bal = $("#cmpItaBalance");
     if (bal) {
-      const w = ita.wRate, g = ita.growth, sus = ita.sustainRate;
       let html = "";
-      if (w <= 0) {
-        html += '<p>인출률이 0%라 인출액이 없습니다.</p>';
-      } else if (w <= sus + 1e-9) {
-        html += '<p class="cmp-bal-ok">✅ 인출률 <b>' + w + '%</b> ≤ 원금 보존선 <b>' + pct(sus, 2) + '</b> (복리 ' + g + '% 기준) → 잔액이 줄지 않아 연 수령액이 유지·증가하는 구조로 계산했어요.</p>';
-      } else {
-        const decay = (1 - ita.decayFactor) * 100;
-        html += '<p class="cmp-bal-warn">⚠️ 인출률 <b>' + w + '%</b> &gt; 원금 보존선 <b>' + pct(sus, 2) + '</b> (복리 ' + g + '% 기준) → 잔액이 매년 약 <b>' + decay.toFixed(2) + '%</b>씩 줄어 연 수령액도 매년 감소해요. 원금이 줄지 않게 하려면 인출률을 <b>' + pct(sus, 1) + ' 이하</b>로 낮추세요.</p>';
-      }
-      html += '<p class="cmp-bal-note">계산 방식: 전환된 ' + fmtUsdFull(ita.unitUSD) + ' 1개가 전환 시점부터 인출 개시까지 연 ' + g + '% 복리로 불어난 금액의 ' + w + '%를 매년 인출하고, 남은 잔액은 다시 연 ' + g + '% 복리로 운용한다고 가정했어요. <b>가정치 · 비보증 시뮬레이션</b>입니다.</p>';
+      html += '<p><b>전환 규칙</b>: 글로벌유배당저축플랜 15년 적립 기간에 만기 금액을 $20,000 단위로 나눠, 금액이 쌓이는 시점마다 바로 글로벌유배당전환플랜(2년납)으로 전환합니다(전환 연차 = ⌈k × 15 ÷ 전환 개수⌉).</p>';
+      html += '<p><b>경과년수 자동 매칭</b>: 블록별 경과년수 = (인출 개시 자녀 나이 − 전환 시 자녀 나이)로 계산해 5·10·15·20·25년차 인출 구간 중 <b>경과년수 이하의 가장 큰 구간</b>에 자동 매칭합니다. 경과년수가 5년 미만이면 5년차에 도달할 때까지 대기합니다.</p>';
+      html += '<p class="cmp-bal-note">백데이터가 보험연도 80년차까지 제공되므로, 80년차를 넘는 구간은 ① 연 인출액은 같은 금액으로 계속 수령, ② 해약환급금(B)은 80년차 값 유지(보수적 추정)로 연장하고 표에 <b>추정</b> 배지를 붙입니다. 구간 사이 연도는 선형 보간합니다. 실제 유배당 성과·환율·수수료·세금에 따라 달라질 수 있으며 <b>보증이 아닌 예시</b>입니다.</p>';
+      html += '<p class="cmp-bal-note">기준표(선납 적용 / 가입설계서 / 미선납)에 따라 1개 실납입액과 환급률이 달라집니다 — 전환 후 계약의 실납입액 기준으로 환급률을 표시합니다.</p>';
       bal.innerHTML = html;
     }
 
-    /* ITA 핵심 지표 */
+    /* 핵심 지표 */
+    const m100 = g.milestones.filter((m) => m.key === "child100")[0];
     const stats = $("#cmpItaStats");
     if (stats) {
+      const tierList = g.blocks.map((b) => b.tierStart).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => b - a);
       stats.innerHTML = [
-        statCell("만기 금액 (" + ita.scenario + "%)", fmtUsdFull(ita.maturityUSD), won(ita.maturityKRW) + " · 납입원금의 " + ita.scenario + "%"),
-        statCell("전환 개수", ita.units + "개", fmtUsdFull(ita.unitUSD) + " × " + ita.units + " = " + fmtUsdFull(ita.convertedUSD) + (ita.isUnitsOverride ? " (수동)" : " (자동)")),
-        statCell("개시 연 수령액", fmtUsdFull(ita.initialUSD), won(ita.initialKRW) + " · 자녀 " + ita.startAge + "세 " + (ita.mode === "sequential" ? "순차 인출" : "동시 인출") + " · 인출률 " + ita.wRate + "%"),
-        statCell("10년 늦게 인출 시", fmtUsdFull(ita.delayedUSD), won(ita.delayedKRW) + " · 자녀 " + ita.delayedAge + "세 · 기본 대비 ×" + ita.delayRatio.toFixed(2)),
-        statCell("적용 복리 수익률", pct(ita.growth, 1), "전환 상품 유배당 가정 · 비보증"),
-        statCell("원금 보존선 인출률", pct(ita.sustainRate, 2), "복리 " + ita.growth + "% 기준 잔액이 줄지 않는 최대 인출률")
+        statCell("전환 1개 실납입액", usd(g.paidPerUnit), g.basis.short + " · 기준표 $" + g.basis.paidUSD.toLocaleString("en-US") + " ÷ 5 = " + won(g.paidPerUnit * common.fx)),
+        statCell("전환 개수", g.units + "개", fmtUsdFull(g.unitUSD) + " × " + g.units + " = " + fmtUsdFull(g.convertedUSD) + (g.isUnitsOverride ? " (수동)" : " (자동)") + " · 미전환 " + fmtUsdFull(Math.max(0, g.remainderUSD))),
+        statCell("개시 연 수령액", usd(g.initialAnnualUSD), "자녀 " + g.startAge + "세 · " + (tierList.length ? tierList.slice().reverse().map((s) => s + "년차").join("·") + " 매칭" : "블록 없음") + " · " + won(g.initialAnnualKRW)),
+        statCell("10년 늦게 인출 시", usd(g.delayedAnnualUSD), "자녀 " + g.delayedStartAge + "세 · 기본 대비 ×" + (g.delayRatio || 0).toFixed(2) + " · " + won(g.delayedAnnualKRW)),
+        statCell("자녀 100세 누적 인출(A)", m100.zero ? "—" : usd(m100.cumUSD), m100.zero ? "계산 불가" : won(m100.cumKRW) + " · 80년차 초과 구간은 추정"),
+        statCell("총 가치 (자녀 100세, A+B)", m100.zero ? "—" : usd(m100.totalUSD), m100.zero ? "계산 불가" : "잔여 해약환급금 포함 · " + won(m100.totalKRW) + " · 추정")
       ].join("");
+    }
+
+    /* 전환 블록별 상세표 */
+    const btable = $("#cmpGlobBlocks");
+    if (btable) {
+      if (!g.blocks.length) {
+        btable.innerHTML = '<tbody><tr><td class="cmp-td-name" data-label="전환 블록">전환된 블록이 없습니다 — 만기 금액이 $20,000보다 작거나 전환 개수가 0개예요.</td></tr></tbody>';
+      } else {
+        const rows = g.blocks.map((b, i) => {
+          const momConv = b.convAge + common.gap, momStart = b.withdrawStartAge + common.gap;
+          const src = g.matchMode === "auto" ? "경과년수 자동 매칭" : (g.matchMode === "manual" ? "사용자 직접 입력" : "고정 플랜 선택");
+          const per = usd(b.annualUnit);
+          const bTxt = b.bAtStart == null ? "—" : usd(b.bAtStart);
+          const bSub = b.bAtStart == null
+            ? (b.manual ? "직접 입력 구간은 해약환급금 백데이터 없음" : "해당 연차 백데이터 없음")
+            : "A+B " + usd(b.totalAtStart) + (b.pctAtStart != null ? " · 환급률 " + comma(b.pctAtStart) + "%" : "") + (b.count > 1 ? " · " + b.count + "개 합계 B " + usd(b.bAtStart * b.count) : "");
+          return '<tr' + (b.wait ? ' class="is-wait"' : '') + '>' +
+            '<td class="cmp-td-name" data-label="전환 블록"><b>' + (i + 1) + '번 블록 · ' + b.year + '년차 전환</b><small>' + b.count + '개 블록 · 자녀 ' + b.convAge + '세</small></td>' +
+            '<td data-label="전환 시 나이">자녀 ' + b.convAge + '세<small>엄마 ' + momConv + '세</small></td>' +
+            '<td data-label="인출 개시 자녀 나이"><b>자녀 ' + b.withdrawStartAge + '세</b><small>엄마 ' + momStart + '세' + (b.wait ? ' · 대기 후 개시' : '') + '</small></td>' +
+            '<td data-label="경과년수"><b>' + b.elapsed + '년</b><small>' + (b.wait ? b.tierStart + '년차 도달까지 대기' : '개시 나이 − 전환 나이') + '</small></td>' +
+            '<td data-label="매칭 인출 구간"><b>' + b.tierStart + '년차 말부터</b><small>' + src + '</small></td>' +
+            '<td class="num" data-label="연 인출액"><b>' + per + ' / 년</b><small>' + won(b.annualUnit * common.fx) + (b.count > 1 ? ' × ' + b.count + '개 = ' + usd(b.annualUnit * b.count) : '') + '</small></td>' +
+            '<td class="num" data-label="잔여 해약환급금(B) 참고"><b>' + bTxt + '</b><small>' + bSub + '</small>' + blockTag(b) + '</td>' +
+            '</tr>';
+        }).join("");
+        btable.innerHTML = '<thead><tr><th>전환 블록</th><th>전환 시 나이</th><th>인출 개시 (자녀)</th><th>경과년수</th><th>매칭 인출 구간</th><th>연 인출액 (1개)</th><th>잔여 해약환급금(B) · 참고</th></tr></thead><tbody>' + rows + '</tbody>';
+      }
     }
 
     /* 10년 늦게 인출 callout */
     const call = $("#cmpItaDelayed");
-    if (call) {
-      call.innerHTML =
-        '<p class="cmp-callout-big">“10년 늦게 인출 시 인출액은 2배로 증가”</p>' +
-        '<div class="cmp-delay-row">' +
-          '<div class="cmp-delay-cell"><span>자녀 ' + ita.startAge + '세 인출 개시 (기본)</span><b>' + fmtUsdFull(ita.initialUSD) + ' / 년</b><small>' + won(ita.initialKRW) + '</small></div>' +
-          '<div class="cmp-delay-arrow">→</div>' +
-          '<div class="cmp-delay-cell is-late"><span>자녀 ' + ita.delayedAge + '세 인출 개시 (10년 늦게)</span><b>' + fmtUsdFull(ita.delayedUSD) + ' / 년</b><small>' + won(ita.delayedKRW) + ' · 기본 대비 ×' + ita.delayRatio.toFixed(2) + '</small></div>' +
-        '</div>' +
-        '<p class="cmp-callout-note">전환 상품의 유배당 복리 ' + ita.growth + '% 가정 시 (1 + ' + (ita.growth / 100).toFixed(3) + ')<sup>10</sup> = ×' + ita.delayRatio.toFixed(2) + ' → 약 2배. 실제 유배당률은 보증되지 않습니다. (인출 개시만 10년 늦추고 전환 시점·개수·인출률은 같다고 가정)</p>';
-    }
+    if (call) call.innerHTML = delayedHtml(g);
 
-    /* ITA 마일스톤 표 */
+    /* 5대 시점 표 */
     const table = $("#cmpItaTable");
     if (table) {
-      const rows = ita.milestones.map((m) => {
-        const zero = m.years <= 0 || m.beforeBirth;
+      const rows = g.milestones.map((m) => {
+        const zero = m.zero;
+        const tag = zero ? "" : (m.ext ? '<span class="cmp-tag is-est">추정</span>' : (m.interp ? '<span class="cmp-tag is-est">보간</span>' : ""));
         return '<tr' + (m.key.indexOf("mom") === 0 ? ' class="is-key"' : '') + '>' +
           '<td class="cmp-td-name" data-label="시점"><b>' + esc(m.label) + '</b><small>' + esc(agePair(m)) + '</small></td>' +
-          '<td class="num" data-label="연 수령액(해당 시점)">' + (zero ? "—" : fmtUsdFull(m.annualUSD) + '<small>' + won(m.annualKRW) + '</small>') + '</td>' +
+          '<td class="num" data-label="연 수령액 (해당 시점)">' + (zero || m.years <= 0 ? "—" : usd(m.annualUSD) + '<small>' + won(m.annualKRW) + '</small>') + '</td>' +
           '<td data-label="수령 기간">' + (zero ? "0년" : m.years + "년") + '</td>' +
-          '<td class="num" data-label="누적 수령액">' + (zero ? "—" : fmtUsdFull(m.cumUSD) + '<small>' + won(m.cumKRW) + '</small>') + '</td>' +
-          '<td class="num" data-label="납입원금 대비"><b>' + (zero ? "—" : multTxt(m.multiple)) + '</b><small>' + (zero ? "수령 전" : retTxt(m.multiple)) + '</small></td>' +
+          '<td class="num" data-label="누적 인출 (A)">' + (zero ? "—" : '<b>' + usd(m.cumUSD) + '</b><small>' + won(m.cumKRW) + '</small>') + (zero?"":'') + '</td>' +
+          '<td class="num" data-label="잔여 해약환급금 (B)">' + (zero ? "—" : usd(m.bUSD) + tag + '<small>' + won(m.bKRW) + '</small>') + '</td>' +
+          '<td class="num" data-label="총 가치 (A+B)">' + (zero ? "—" : '<b>' + usd(m.totalUSD) + '</b>' + tag + '<small>' + won(m.totalKRW) + '</small>') + '</td>' +
+          '<td class="num" data-label="총 가치 ÷ 실납입액">' + (zero || !(m.valueMultiple > 0) ? "—" : '<b>' + multTxt(m.valueMultiple) + '</b><small>' + retTxt(m.valueMultiple) + '</small>') + '</td>' +
           '</tr>';
       }).join("");
-      table.innerHTML = '<thead><tr><th>시점</th><th>연 수령액 (해당 시점)</th><th>수령 기간</th><th>누적 수령액</th><th>납입원금 대비</th></tr></thead><tbody>' + rows + '</tbody>';
+      table.innerHTML = '<thead><tr><th>시점</th><th>연 수령액 (해당 시점)</th><th>수령 기간</th><th>누적 인출 (A)</th><th>잔여 해약환급금 (B)</th><th>총 가치 (A+B)</th><th>총 가치 ÷ 실납입액</th></tr></thead><tbody>' + rows + '</tbody>';
+    }
+    const pdfSummary = $("#cmpGlobPdfSummary");
+    if (pdfSummary) pdfSummary.textContent = "📑 글로벌유배당전환플랜 백데이터 원표 보기 (1개 $20,000 기준 1/5 환산 · " + g.basis.short + " · 34행)";
+
+    /* 백데이터 원표 */
+    const raw = $("#cmpGlobPdf");
+    if (raw) {
+      let rows = "";
+      GLOBAL_PLAN.tiers.forEach((t) => {
+        t.rows.forEach((r) => {
+          const y = r[0];
+          const a = unitA(t, y);
+          const b = r[1] / GLOBAL_PLAN.divisor;
+          const p = g.paidPerUnit > 0 ? Math.round((a + b) / g.paidPerUnit * 100) : null;
+          rows += '<tr>' +
+            '<td class="cmp-td-name" data-label="인출 구간"><b>' + t.start + '년차 말부터</b><small>연 ' + usd(t.annual / GLOBAL_PLAN.divisor) + '</small></td>' +
+            '<td data-label="보험연도 말">' + y + '년차</td>' +
+            '<td data-label="수령 기간">' + (y - t.start + 1) + '년</td>' +
+            '<td class="num" data-label="연 인출액">' + usd(t.annual / GLOBAL_PLAN.divisor) + '</td>' +
+            '<td class="num" data-label="인출총액(A)">' + usd(a) + '</td>' +
+            '<td class="num" data-label="해약환급금(B)">' + usd(b) + '</td>' +
+            '<td class="num" data-label="총 가치(A+B)"><b>' + usd(a + b) + '</b></td>' +
+            '<td class="num" data-label="환급률">' + (p == null ? "—" : comma(p) + "%") + '</td>' +
+            '</tr>';
+        });
+      });
+      raw.innerHTML = '<thead><tr><th>인출 구간</th><th>보험연도 말</th><th>수령 기간</th><th>연 인출액</th><th>인출총액 (A)</th><th>해약환급금 (B)</th><th>총 가치 (A+B)</th><th>환급률 (' + esc(g.basis.short) + ')</th></tr></thead><tbody>' + rows + '</tbody>';
     }
   }
 
-  function renderCompare(common, ibk, ita) {
+  function delayedHtml(g) {
+    const proof = [
+      { from: 10, to: 20, key: true },
+      { from: 5, to: 15, key: false },
+      { from: 15, to: 25, key: false }
+    ];
+    const rows = proof.map((p) => {
+      const a = tierByStart(p.from).annual / GLOBAL_PLAN.divisor;
+      const b = tierByStart(p.to).annual / GLOBAL_PLAN.divisor;
+      return '<div class="cmp-proof-row' + (p.key ? ' is-key' : '') + '">' +
+        '<span>' + p.from + '년차 말부터</span><b>' + usd(a) + ' / 년</b>' +
+        '<i>→</i><span>' + p.to + '년차 말부터</span><b>' + usd(b) + ' / 년</b>' +
+        '<em>' + (p.key ? '정확히 ' : '') + '×' + (b / a).toFixed(2) + '</em></div>';
+    }).join("");
+    const curNote = g.units > 0
+      ? ' 현재 설정(자녀 ' + g.startAge + '세 → ' + g.delayedStartAge + '세): ' + usd(g.initialAnnualUSD) + ' → ' + usd(g.delayedAnnualUSD) +
+        ' (×' + (g.delayRatio || 0).toFixed(2) + (g.delayRatio <= 1.0001 ? ' · 각 블록 최고 구간 상한' : '') + ').'
+      : '';
+    return '<p class="cmp-callout-big">“10년 늦게 인출 시 인출액은 2배로 증가”</p>' +
+      '<div class="cmp-proof">' + rows + '</div>' +
+      '<p class="cmp-callout-note">백데이터 실제 인출금액(1/5 환산) 증명 — 10년차 $10,000 → 20년차 $20,000을 ÷5 하면 <b>$2,000 → $4,000 (정확히 ×2.00)</b>.' + curNote + '</p>';
+  }
+
+  function renderCompare(common, ibk, g) {
     const table = $("#cmpCompareTable");
     const cmp = $("#cmpCompareHint");
-    let itaWin = 0, ibkWin = 0;
+    let gWin = 0, ibkWin = 0;
     const rows = common.milestones.map((m, i) => {
-      const b = ibk.ms[i], t = ita.milestones[i];
+      const b = ibk.ms[i], t = g.milestones[i];
       const diff = (t.cumKRW || 0) - (b.cum || 0);
-      if (diff > 0) itaWin++; else if (diff < 0) ibkWin++;
+      if (diff > 0) gWin++; else if (diff < 0) ibkWin++;
       let diffHtml = "—";
       if (!m.beforeBirth) {
         diffHtml = '<b class="' + (diff > 0 ? "cmp-plus" : diff < 0 ? "cmp-minus" : "") + '">' + signedWon(diff) + '</b>';
@@ -721,77 +954,95 @@
       return '<tr>' +
         '<td class="cmp-td-name" data-label="시점"><b>' + esc(m.label) + '</b><small>' + esc(agePair(m)) + '</small></td>' +
         '<td class="num" data-label="2대연금 누적"><b>' + (m.beforeBirth ? "—" : won(b.cum)) + '</b><small>' + (m.beforeBirth ? "" : multTxt(b.multiple) + " · " + retTxt(b.multiple)) + '</small></td>' +
-        '<td class="num" data-label="ITA 누적"><b>' + (m.beforeBirth ? "—" : won(t.cumKRW)) + '</b><small>' + (m.beforeBirth ? "" : multTxt(t.multiple) + " · " + retTxt(t.multiple)) + '</small></td>' +
-        '<td class="num" data-label="차이(ITA−2대연금)">' + diffHtml + '</td>' +
+        '<td class="num" data-label="글로벌유배당 누적 인출"><b>' + (m.beforeBirth ? "—" : won(t.cumKRW)) + '</b><small>' + (m.beforeBirth ? "" : multTxt(t.multiple) + " · " + retTxt(t.multiple)) + '</small></td>' +
+        '<td class="num" data-label="차이(글로벌−2대연금)">' + diffHtml + '</td>' +
         '</tr>';
     }).join("");
     if (table) {
-      table.innerHTML = '<thead><tr><th>시점</th><th>2대연금 (IBK) 누적 · 수익률</th><th>ITA 누적 · 수익률</th><th>차이 (ITA − 2대연금)</th></tr></thead><tbody>' + rows + '</tbody>';
+      table.innerHTML = '<thead><tr><th>시점</th><th>2대연금 (국내 변액연금) 누적 · 수익률</th><th>글로벌유배당 누적 인출(A) · 수익률</th><th>차이 (글로벌 − 2대연금)</th></tr></thead><tbody>' + rows + '</tbody>';
     }
     if (cmp) {
-      const total = common.milestones.length;
-      cmp.innerHTML = "납입원금 · 2대연금 <b>" + won(ibk.principal) + "</b> (" + comma(ibk.monthly) + "원 × " + ibk.payYears + "년) · ITA <b>" + won(ita.principalKRW) + "</b> (" + fmtUsdFull(ita.principalUSD) + ") — 5개 시점 중 <b>ITA " + itaWin + "곳</b> · 2대연금 " + ibkWin + "곳</b>에서 높음";
+      cmp.innerHTML = "납입원금 · 2대연금 <b>" + won(ibk.principal) + "</b> (" + comma(ibk.monthly) + "원 × " + ibk.payYears + "년) · 글로벌유배당저축플랜 <b>" + won(g.principalKRW) + "</b> (" + fmtUsdFull(g.principalUSD) + ") — 5개 시점 중 <b>글로벌유배당 " + gWin + "곳</b> · 2대연금 " + ibkWin + "곳</b>에서 높음 (비교는 누적 인출 A 기준, 잔여 해약환급금 B 제외)";
     }
     const chart = $("#cmpChart");
     if (chart) {
       const small = (window.innerWidth || 1000) < 640;
-      chart.innerHTML = chartSvg(common, ibk, ita, PAL_SCREEN, small ? { w: 400, h: 310, compact: true } : { w: 620, h: 340 });
+      chart.innerHTML = chartSvg(common, ibk, g, PAL_SCREEN, small ? { w: 400, h: 310, compact: true } : { w: 620, h: 340 });
     }
     const legend = $("#cmpLegend");
     if (legend) legend.innerHTML = legendHtml();
   }
 
   /* ── A4 리포트 HTML ─────────────────────────────────────────── */
-  function reportHtml(common, ibk, ita) {
+  function reportHtml(common, ibk, g) {
     const today = ymd(new Date());
     const ibkAnnualSrc = ibk.isOverride ? "수동 입력" : "자동 산출";
-    const itaModeTxt = ita.mode === "sequential" ? "5년 간격 순차 인출" : "동시 인출";
+    const gModeTxt = g.mode === "sequential" ? "5년 간격 순차 인출" : "동시 인출";
+    const gMatchTxt = g.matchMode === "auto" ? "경과년수 자동 매칭"
+      : (g.matchMode === "manual" ? "사용자 직접 입력 (" + g.manualStart + "년차 · " + usd(g.manualAnnual) + "/년)" : "고정 플랜 " + g.matchMode.replace("fixed", "") + "년차");
+    const basisTxt = "글로벌유배당전환플랜 (2년납 · " + g.basis.short + (g.basisKey === "prepaid" ? " 기본" : "") + " · 1/5 환산)";
 
-    const matRows = ITA_SCENARIOS.map((p) => {
-      const usd = ita.principalUSD * p / 100;
-      const cnt = Math.floor(usd / ita.unitUSD + 1e-9);
-      const on = p === ita.scenario;
+    const matRows = SCENARIOS.map((p) => {
+      const usdVal = g.principalUSD * p / 100;
+      const cnt = Math.floor(usdVal / g.unitUSD + 1e-9);
+      const on = p === g.scenario;
       return '<tr' + (on ? ' class="is-key"' : '') + '><th>' + p + '%' + (p === 140 ? " (최저보증)" : "") + (on ? " ★" : "") + '</th>' +
-        '<td class="num">' + fmtUsdFull(usd) + '</td><td class="num">' + won(usd * common.fx) + '</td>' +
-        '<td class="num"><b>' + cnt + '개</b></td><td class="num">' + fmtUsdFull(Math.max(0, usd - cnt * ita.unitUSD)) + '</td></tr>';
+        '<td class="num">' + fmtUsdFull(usdVal) + '</td><td class="num">' + won(usdVal * common.fx) + '</td>' +
+        '<td class="num"><b>' + cnt + '개</b></td><td class="num">' + fmtUsdFull(Math.max(0, usdVal - cnt * g.unitUSD)) + '</td></tr>';
     }).join("");
 
+    const blockRows = g.blocks.length ? g.blocks.map((b, i) => {
+      const src = g.matchMode === "auto" ? "자동" : (g.matchMode === "manual" ? "수동" : "고정");
+      return '<tr' + (b.wait ? ' class="is-key"' : '') + '><th>' + (i + 1) + '번 · ' + b.year + '년차 전환' + (b.count > 1 ? ' ×' + b.count : '') + '</th>' +
+        '<td>자녀 ' + b.convAge + '세</td>' +
+        '<td>자녀 ' + b.withdrawStartAge + '세' + (b.wait ? ' (대기)' : '') + '</td>' +
+        '<td class="num"><b>' + b.elapsed + '년</b></td>' +
+        '<td>' + b.tierStart + '년차 말부터 <small>(' + src + ')</small></td>' +
+        '<td class="num"><b>' + usd(b.annualUnit) + '</b>' + (b.count > 1 ? ' <small>×' + b.count + ' = ' + usd(b.annualUnit * b.count) + '</small>' : '') + '<br><small>' + won(b.annualUnit * common.fx) + '</small></td>' +
+        '<td class="num">' + (b.bAtStart == null ? "—" : usd(b.bAtStart) + ' <small>(A+B ' + usd(b.totalAtStart) + ' · ' + comma(b.pctAtStart) + '%)</small>') + '</td></tr>';
+    }).join("") : '<tr><th colspan="7" class="tgr-none">전환된 블록이 없습니다.</th></tr>';
+
     const cmpRows = common.milestones.map((m, i) => {
-      const b = ibk.ms[i], t = ita.milestones[i];
+      const b = ibk.ms[i], t = g.milestones[i];
       const diff = (t.cumKRW || 0) - (b.cum || 0);
       if (m.beforeBirth) {
-        return '<tr><th>' + esc(m.label) + '</th><td>' + m.momAge + ' / —</td><td colspan="4">자녀 출생 전</td></tr>';
+        return '<tr><th>' + esc(m.label) + '</th><td>' + m.momAge + ' / —</td><td colspan="5">자녀 출생 전</td></tr>';
       }
+      const tag = t.zero ? "" : (t.ext ? ' <small>추정</small>' : (t.interp ? ' <small>보간</small>' : ""));
       return '<tr' + (m.key.indexOf("mom") === 0 ? ' class="is-key"' : '') + '><th>' + esc(m.label) + '</th>' +
         '<td>' + m.momAge + ' / ' + m.childAge + '</td>' +
         '<td class="num">' + won(b.cum) + ' <small>(' + multTxt(b.multiple) + ')</small></td>' +
         '<td class="num">' + won(t.cumKRW) + ' <small>(' + multTxt(t.multiple) + ')</small></td>' +
+        '<td class="num">' + (t.zero ? "—" : usd(t.bUSD) + tag) + '</td>' +
+        '<td class="num"><b>' + (t.zero ? "—" : usd(t.totalUSD)) + '</b>' + tag + '</td>' +
         '<td class="num"><b>' + signedWon(diff) + '</b></td></tr>';
     }).join("");
 
     const kpis = [
       { k: "2대연금 연금연액 (연)", b: won(ibk.annual), s: ibkAnnualSrc + " · 자녀 " + ibk.startAge + "세 개시", cls: " tgr-kpi--accent" },
       { k: "2대연금 총 납입원금", b: won(ibk.principal), s: comma(ibk.monthly) + "원 × " + ibk.payYears + "년", cls: "" },
-      { k: "ITA 만기 금액 (" + ita.scenario + "%)", b: fmtUsdFull(ita.maturityUSD), s: won(ita.maturityKRW) + " · 전환 " + ita.units + "개", cls: "" },
-      { k: "ITA 개시 연 수령액", b: fmtUsdFull(ita.initialUSD), s: won(ita.initialKRW) + " · 자녀 " + ita.startAge + "세 (" + itaModeTxt + ")", cls: "" }
+      { k: "글로벌유배당 만기 (" + g.scenario + "%)", b: fmtUsdFull(g.maturityUSD), s: won(g.maturityKRW) + " · 전환 " + g.units + "개", cls: "" },
+      { k: "글로벌유배당 개시 연 수령액", b: usd(g.initialAnnualUSD), s: won(g.initialAnnualKRW) + " · 자녀 " + g.startAge + "세 (" + gModeTxt + ")", cls: "" }
     ].map((x) => '<div class="tgr-kpi' + x.cls + '"><span>' + x.k + '</span><b>' + esc(x.b) + '</b><small>' + esc(x.s) + '</small></div>').join("");
 
     const notes = [
-      "2대연금은 <b>IBK 연금액 평생보증받는 변액연금보험2611</b>(변액연금보험·최저연금보증, <b>연금저축 아님</b>) 요율표(2026년 11월 기준, pension-comparison-app)로 산출한 <b>상담용 추정치</b>입니다. 실제 가입 금액은 보험사 가입설계서·약관으로 확정해야 합니다.",
-      "2대연금 누적 수령액은 연금개시나이 연도부터 해당 나이까지 매년 연금연액을 받는 것으로 계산했습니다(개시나이 포함, 예: 30세 개시 → 자녀 100세까지 71회). 납입원금 대비 배수 = 누적 수령액 ÷ 총 납입원금, 수익률 = (배수 − 1) × 100.",
-      "ITA 만기 금액(140% 최저보증 / 180·200·220% 만기 후 예상)은 15년(180개월) 납입 원금에 대한 시나리오이며, 180% 이상은 <b>보증이 아닌 예상치</b>입니다. 전환 개수는 만기 금액을 " + fmtUsdFull(ita.unitUSD) + " 단위로 내림한 값이고 미전환 잔액은 별도로 남습니다.",
-      "ITA 전환·인출 플랜은 ① 전환금을 15년 적립기간에 균등 배분(전환 시점부터 인출 개시까지 연 " + ita.growth + "% 복리), ② 인출 시작 후 매년 잔액의 " + ita.wRate + "%를 인출, ③ 남은 잔액은 다시 연 " + ita.growth + "% 복리 운용 — 이라는 <b>가정치·비보증 시뮬레이션</b>입니다. 실제 유배당률·환율·수수료·세금에 따라 달라집니다.",
-      "인출률이 원금 보존선(복리 " + ita.growth + "% 기준 " + pct(ita.sustainRate, 2) + ")보다 높으면 잔액과 연 수령액이 매년 감소합니다. 인출률 " + ita.wRate + "% 기준 잔액 감소율은 연 약 " + ((1 - ita.decayFactor) * 100).toFixed(2) + "%입니다.",
-      "원화 환산은 모두 입력 환율 " + comma(common.fx) + "원/USD로 고정 계산했으며(환율 변동·환차손익 미반영), 사업비·위험보험료·세금(연금소득세 등)·중도해지 손실은 반영하지 않았습니다.",
-      "이 리포트는 비교 상담용 참고자료이며, 특정 상품의 가입 권유나 수익 보장을 의미하지 않습니다."
+      "2대연금은 <b>국내 변액연금(30세 개시 가능 상품 기준)</b> 요율식(2026년 11월 기준)으로 산출한 <b>상담용 추정치</b>입니다. <b>KDB생명, iM라이프는 30세에 연금 시작이 불가능합니다</b> — 30세 개시가 가능한 국내 변액연금 상품 기준으로 비교했습니다. 실제 가입 금액은 보험사 가입설계서·약관으로 확정해야 합니다.",
+      "2대연금 누적 수령액 = 연금개시나이 연도부터 매년 연금연액(개시나이 포함). 납입원금 대비 배수 = 누적 ÷ 총 납입원금, 수익률 = (배수 − 1) × 100.",
+      "글로벌유배당저축플랜 만기(140% 최저보증 / 180·200·220% 만기 후 예상)는 15년(180개월) 납입 원금 기준 시나리오이며 180% 이상은 <b>보증이 아닌 예상치</b>입니다. 전환 개수 = 만기 금액 ÷ " + fmtUsdFull(g.unitUSD) + " 내림, 미전환 잔액 별도.",
+      "글로벌유배당전환플랜(2년납)은 해외 유배당 보험 백데이터(2026년 4분기, 가입 40세·연 $50,000 × 2년납 = 총 $100,000 표의 1/5 환산) 기준입니다. 기준표(선납 적용/가입설계서/미선납)에 따라 1개 실납입액(" + usd(GLOBAL_PLAN.bases.prepaid.paidUSD / 5) + " / " + usd(GLOBAL_PLAN.bases.design.paidUSD / 5) + " / " + usd(GLOBAL_PLAN.bases.noprepaid.paidUSD / 5) + ")과 환급률이 달라지며, 이 리포트는 <b>" + esc(g.basis.short) + "</b> 기준입니다.",
+      "전환은 15년 적립기간에 전환 개수를 균등 배분해 금액이 쌓이는 즉시 전환(전환 연차 = ⌈k × 15 ÷ N⌉)합니다. 블록별 경과년수 = (인출 개시 자녀 나이 − 전환 시 자녀 나이) 이하의 가장 큰 인출 구간(5·10·15·20·25년차)에 자동 매칭하며, 5년 미만은 5년차 도달까지 대기합니다.",
+      "백데이터가 보험연도 80년차까지 제공되므로 80년차 초과 구간은 ① 연 인출액은 같은 금액으로 계속 수령, ② 해약환급금(B)은 80년차 값 유지(보수적 추정)로 연장하고 표에 <b>추정</b>으로 표시했습니다. 구간 사이 연도는 선형 보간했습니다. 실제 유배당 성과·환율·수수료·세금에 따라 달라집니다.",
+      "“10년 늦게 인출 시 인출액은 2배로 증가”는 백데이터의 10년차 " + usd(2000) + " → 20년차 " + usd(4000) + "(1/5 환산)에서 <b>정확히 ×2.00</b>으로 확인됩니다(5→15년차 ×2.50, 15→25년차 ×1.60). 현재 설정(자녀 " + g.startAge + "세 → " + g.delayedStartAge + "세)은 " + usd(g.initialAnnualUSD) + " → " + usd(g.delayedAnnualUSD) + " (×" + (g.delayRatio || 0).toFixed(2) + ")입니다.",
+      "계좌에 남아 있는 해지환급금은 원할 때 원하는 방식으로 자녀에게 상속 및 증여가 가능하며, 분할상속도 가능합니다. ※ 실제 세무·상속·증여 조건은 계약 구조 및 관련 세법에 따라 달라질 수 있습니다.",
+      "원화 환산은 입력 환율 " + comma(common.fx) + "원/USD 고정입니다(환율 변동·환차손익, 사업비·위험보험료·세금·중도해지 손실 미반영). 이 리포트는 비교 상담용 참고자료이며 특정 상품의 가입 권유나 수익 보장을 의미하지 않습니다."
     ].map((t) => "<li>" + t + "</li>").join("");
 
     return '' +
       '<div class="tgr-screen-head"><span>📄 A4 리포트 미리보기</span><small>아래 시트가 그대로 A4(1~2장)로 인쇄 · PDF 저장돼요</small></div>' +
       '<header class="tgr-head">' +
-        '<div class="tgr-brandline"><span class="tgr-logo">든든한 금융파트너스</span><span class="tgr-tag">2대연금 vs ITA 비교 리포트</span></div>' +
-        '<h2 class="tgr-title">2대연금(IBK 변액연금) vs ITA 해외 저축 플랜</h2>' +
-        '<p class="tgr-sub">엄마(계약자)가 납입하고 자녀(피보험자)가 연금을 받는 2대연금과, ITA 15년 적립 후 유배당 전환·인출 플랜을 같은 시점으로 비교한 상담용 자료 · 2대연금은 연금저축 아님</p>' +
+        '<div class="tgr-brandline"><span class="tgr-logo">든든한 금융파트너스</span><span class="tgr-tag">2대연금 vs 글로벌유배당 비교 리포트</span></div>' +
+        '<h2 class="tgr-title">2대연금(국내 변액연금) vs 글로벌유배당저축플랜</h2>' +
+        '<p class="tgr-sub">엄마(계약자)가 납입하고 자녀(피보험자)가 연금을 받는 2대연금과, 글로벌유배당저축플랜 15년 적립 후 $20,000 단위 글로벌유배당전환플랜(2년납) 전환·인출을 같은 시점으로 비교한 상담용 자료 · 2대연금은 연금저축 아님</p>' +
       '</header>' +
       '<div class="tgr-meta"><span>작성일 <b>' + esc(today) + '</b></span><span>공통 조건 <b>엄마 ' + common.momAge + '세 · 자녀 ' + common.childAge + '세 · 환율 ' + comma(common.fx) + '원/USD</b></span></div>' +
 
@@ -800,53 +1051,56 @@
         '<div class="tgr-kpis">' + kpis + '</div>' +
         '<table class="tgr-grid-table cmp-grid-table" style="margin-top:7px"><tbody>' +
           '<tr><th>공통</th><td>엄마 ' + common.momAge + '세 · 자녀 ' + common.childAge + '세 (차이 ' + common.gap + '세)</td><th>적용 환율</th><td>' + comma(common.fx) + '원/USD</td></tr>' +
-          '<tr><th>2대연금 상품</th><td>IBK 연금액 평생보증받는 변액연금보험2611 (연금저축 아님)</td><th>납입 · 성별</th><td>월 ' + comma(ibk.monthly) + '원 × ' + ibk.payYears + '년 = ' + won(ibk.principal) + ' · 자녀 ' + ibk.gender + '</td></tr>' +
+          '<tr><th>2대연금 상품</th><td>국내 변액연금(30세 개시 가능 상품 기준) · 연금저축 아님</td><th>납입 · 성별</th><td>월 ' + comma(ibk.monthly) + '원 × ' + ibk.payYears + '년 = ' + won(ibk.principal) + ' · 자녀 ' + ibk.gender + '</td></tr>' +
           '<tr><th>2대연금 개시</th><td>자녀 ' + ibk.startAge + '세 (엄마 ' + ibk.startMomAge + '세)</td><th>연금연액 (연)</th><td>' + won(ibk.annual) + ' (' + ibkAnnualSrc + ')</td></tr>' +
-          '<tr><th>ITA 납입</th><td>월 ' + fmtUsdFull(ita.monthly) + ' (' + won(ita.monthly * common.fx) + ') × 15년 = ' + fmtUsdFull(ita.principalUSD) + ' (' + won(ita.principalKRW) + ')</td><th>만기 시나리오</th><td>' + ita.scenario + '% → ' + fmtUsdFull(ita.maturityUSD) + ' (' + won(ita.maturityKRW) + ')</td></tr>' +
-          '<tr><th>ITA 전환</th><td>' + fmtUsdFull(ita.unitUSD) + '당 1개 → ' + ita.units + '개 (' + esc(itaScheduleText(common, ita)) + ')</td><th>인출 플랜</th><td>복리 ' + ita.growth + '% 가정 · 인출률 ' + ita.wRate + '% · 자녀 ' + ita.startAge + '세 ' + itaModeTxt + '</td></tr>' +
+          '<tr><th>30세 개시 안내</th><td colspan="3"><b>KDB생명, iM라이프는 30세에 연금 시작이 불가능합니다.</b> → 30세 개시가 가능한 국내 변액연금 상품 기준으로 비교했습니다.</td></tr>' +
+          '<tr><th>글로벌유배당저축플랜</th><td>월 ' + fmtUsdFull(g.monthly) + ' (' + won(g.monthly * common.fx) + ') × 15년 = ' + fmtUsdFull(g.principalUSD) + ' (' + won(g.principalKRW) + ')</td><th>만기 시나리오</th><td>' + g.scenario + '% → ' + fmtUsdFull(g.maturityUSD) + ' (' + won(g.maturityKRW) + ')</td></tr>' +
+          '<tr><th>글로벌유배당전환플랜</th><td>' + esc(basisTxt) + ' · 1개 실납입액 ' + usd(g.paidPerUnit) + '</td><th>전환 · 매칭</th><td>' + fmtUsdFull(g.unitUSD) + '당 1개 → ' + g.units + '개 (' + esc(scheduleText(common, g)) + ') · ' + esc(gMatchTxt) + '</td></tr>' +
         '</tbody></table>' +
       '</section>' +
 
       '<section class="tgr-sec">' +
-        '<h3>2. ITA 15년 만기 금액 &amp; $20,000 전환 개수</h3>' +
+        '<h3>2. 글로벌유배당저축플랜 15년 만기 금액 &amp; $20,000 전환 개수</h3>' +
         '<div class="tgr-table-wrap"><table class="tgr-table cmp-rpt-table">' +
           '<thead><tr><th>만기 시나리오</th><th>만기 금액 (USD)</th><th>원화 (' + comma(common.fx) + '원/USD)</th><th>전환 개수</th><th>미전환 잔액</th></tr></thead>' +
           '<tbody>' + matRows + '</tbody>' +
         '</table></div>' +
-        '<p class="tgr-footnote">★ 현재 선택한 시나리오. 전환 1개 = ' + fmtUsdFull(ita.unitUSD) + ' (약 ' + compactWon(ita.unitKRW) + '원). 전환 개수 = 만기 금액 ÷ ' + fmtUsdFull(ita.unitUSD) + ' 내림.</p>' +
+        '<p class="tgr-footnote">★ 현재 선택한 시나리오. 전환 1개 = ' + fmtUsdFull(g.unitUSD) + ' (약 ' + compactWon(g.unitKRW) + '원). 전환 개수 = 만기 금액 ÷ ' + fmtUsdFull(g.unitUSD) + ' 내림. 전환된 블록은 금액이 쌓이는 $20,000 단위 시점마다 즉시 전환됩니다.</p>' +
       '</section>' +
 
       '<section class="tgr-sec">' +
-        '<h3>3. 5대 시점 비교 — 2대연금 vs ITA 누적 수령액</h3>' +
-        '<div class="tgr-table-wrap"><table class="tgr-table cmp-rpt-table">' +
-          '<thead><tr><th>시점</th><th>엄마 / 자녀</th><th>2대연금 누적 (배수)</th><th>ITA 누적 (배수)</th><th>차이 (ITA − 2대연금)</th></tr></thead>' +
+        '<h3>3. 전환 블록별 매칭 상세 — 경과년수 자동 매칭 · ' + esc(g.basis.short) + '</h3>' +
+        '<div class="tgr-table-wrap"><table class="tgr-table cmp-rpt-table cmp-rpt-blocks">' +
+          '<thead><tr><th>전환 블록</th><th>전환 시 자녀</th><th>인출 개시 자녀</th><th>경과년수</th><th>매칭 구간</th><th>연 인출액 (1개)</th><th>잔여 해약환급금(B) · A+B(개시 시점)</th></tr></thead>' +
+          '<tbody>' + blockRows + '</tbody>' +
+        '</table></div>' +
+        '<p class="tgr-footnote">경과년수 = 인출 개시 자녀 나이 − 전환 시 자녀 나이. 경과년수 이하의 가장 큰 백데이터 인출 구간(5·10·15·20·25년차)에 자동 매칭. 전환 1개 실납입액 ' + usd(g.paidPerUnit) + ' 기준 환급률 = (A+B) ÷ 실납입액. ' + (g.waiting > 0 ? "경과년수가 구간보다 짧은 " + g.waiting + "개 블록은 구간 도달까지 대기 후 개시합니다. " : "") + '</p>' +
+      '</section>' +
+
+      '<section class="tgr-sec">' +
+        '<h3>4. 5대 시점 비교 — 2대연금 vs 글로벌유배당 누적 인출 &amp; 잔여 해약환급금</h3>' +
+        '<div class="tgr-table-wrap"><table class="tgr-table cmp-rpt-table cmp-rpt-ms">' +
+          '<thead><tr><th>시점</th><th>엄마 / 자녀</th><th>2대연금 누적 (배수)</th><th>글로벌유배당 누적 인출 A (배수)</th><th>잔여 해약환급금 B</th><th>총 가치 A+B</th><th>차이 (글로벌−2대연금)</th></tr></thead>' +
           '<tbody>' + cmpRows + '</tbody>' +
         '</table></div>' +
-        '<p class="tgr-footnote">2대연금 = 연금연액 ' + won(ibk.annual) + ' × 수령 기간. ITA = 가정 복리 ' + ita.growth + '%·인출률 ' + ita.wRate + '% 시뮬레이션 누적액(해당 시점 연 수령액은 잔액의 ' + ita.wRate + '%로 매년 재계산). 배수 = 누적 수령액 ÷ 총 납입원금.</p>' +
+        '<p class="tgr-footnote">2대연금 = 연금연액 ' + won(ibk.annual) + ' × 수령 기간. 글로벌유배당 = 블록별 연 인출액 × 수령 년수 합(백데이터 1/5 환산, 80년차 초과는 추정). 차이는 누적 인출 기준. 배수 = 누적 ÷ 각 납입원금(2대연금 ' + won(ibk.principal) + ' · 글로벌 ' + won(g.principalKRW) + ').</p>' +
+        '<div class="cmp-rpt-inherit"><b>“계좌에 남아 있는 해지환급금은 원할 때 원하는 방식으로 자녀에게 상속 및 증여가 가능하며, 분할상속도 가능합니다.”</b><small>※ 실제 세무·상속·증여 조건은 계약 구조 및 관련 세법에 따라 달라질 수 있습니다.</small></div>' +
       '</section>' +
 
       '<section class="tgr-sec tgr-chart-sec">' +
-        '<h3>4. 누적 수령액 라이프사이클 그래프</h3>' +
-        '<div class="tgr-chart">' + chartSvg(common, ibk, ita, PAL_REPORT, { w: 720, h: 330 }) + '</div>' +
-        '<p class="tgr-footnote">가로축 = 자녀 나이(괄호 = 엄마 나이) · 세로축 = 누적 수령액(원) · 점선 = 엄마 100·110세 / 자녀 100·120·140세. ITA 곡선은 복리 ' + ita.growth + '%·인출률 ' + ita.wRate + '% 가정 시뮬레이션입니다.</p>' +
+        '<h3>5. 누적 수령액 라이프사이클 그래프</h3>' +
+        '<div class="tgr-chart">' + chartSvg(common, ibk, g, PAL_REPORT, { w: 720, h: 330 }) + '</div>' +
+        '<p class="tgr-footnote">가로축 = 자녀 나이(괄호 = 엄마 나이) · 세로축 = 누적 수령액(원) · 점선 = 엄마 100·110세 / 자녀 100·120·140세. 글로벌유배당 곡선은 백데이터(1/5 환산) 기반 누적 인출액이며 80년차 초과 구간은 추정입니다.</p>' +
       '</section>' +
 
       '<section class="tgr-sec">' +
-        '<h3>5. ITA 인출 플랜 &amp; 늦게 인출 시</h3>' +
-        '<div class="cmp-rpt-callout">' +
-          '<p class="cmp-callout-big">“10년 늦게 인출 시 인출액은 2배로 증가”</p>' +
-          '<div class="cmp-delay-row">' +
-            '<div class="cmp-delay-cell"><span>자녀 ' + ita.startAge + '세 인출 개시 (기본)</span><b>' + fmtUsdFull(ita.initialUSD) + ' / 년</b><small>' + won(ita.initialKRW) + '</small></div>' +
-            '<div class="cmp-delay-arrow">→</div>' +
-            '<div class="cmp-delay-cell is-late"><span>자녀 ' + ita.delayedAge + '세 인출 개시 (10년 늦게)</span><b>' + fmtUsdFull(ita.delayedUSD) + ' / 년</b><small>' + won(ita.delayedKRW) + ' · 기본 대비 ×' + ita.delayRatio.toFixed(2) + '</small></div>' +
-          '</div>' +
-          '<p class="cmp-callout-note">인출 개시만 10년 늦춘 경우입니다(전환 시점·개수·인출률 동일). 복리 ' + ita.growth + '% 가정 시 (1 + ' + (ita.growth / 100).toFixed(3) + ')<sup>10</sup> = ×' + ita.delayRatio.toFixed(2) + ' → 약 2배.</p>' +
-        '</div>' +
-        '<p class="tgr-footnote">원금 보존선(잔액 비감소 최대 인출률) = ' + pct(ita.sustainRate, 2) + '. 현재 인출률 ' + ita.wRate + '% 기준 잔액은 매년 약 ' + ((1 - ita.decayFactor) * 100).toFixed(2) + '%씩 감소하는 가정입니다.</p>' +
+        '<h3>6. 글로벌유배당전환플랜 인출 플랜 &amp; 늦게 인출 시</h3>' +
+        '<div class="cmp-rpt-callout">' + delayedHtml(g) + '</div>' +
+        '<p class="tgr-footnote">표는 백데이터의 5개 인출 구간(5·10·15·20·25년차 말부터)을 1/5 환산한 연 인출액입니다. 80년차 초과 구간은 같은 연 인출액을 계속 수령하고 해약환급금(B)은 80년차 값으로 유지한 추정입니다.</p>' +
       '</section>' +
 
       '<section class="tgr-sec tgr-notes">' +
-        '<h3>6. 유의사항</h3>' +
+        '<h3>7. 유의사항</h3>' +
         '<ul>' + notes + '</ul>' +
       '</section>' +
 
@@ -860,14 +1114,14 @@
             '<small>QR 스캔 또는 링크로 채널을 추가하고 1:1 상담하세요</small>' +
           '</div>' +
         '</div>' +
-        '<p class="tgr-sign">든든한 금융파트너스 · 2대연금 vs ITA 비교 리포트</p>' +
+        '<p class="tgr-sign">든든한 금융파트너스 · 2대연금 vs 글로벌유배당 비교 리포트</p>' +
       '</footer>';
   }
 
-  function renderReport(common, ibk, ita) {
+  function renderReport(common, ibk, g) {
     const box = $("#compareReport");
     if (!box) return;
-    box.innerHTML = reportHtml(common, ibk, ita);
+    box.innerHTML = reportHtml(common, ibk, g);
   }
 
   /* ── 이벤트 ─────────────────────────────────────────────────── */
@@ -888,16 +1142,23 @@
         saveState(); render();
       } else if (id === "cmpItaMonthly") {
         const raw = Math.round(parseNum(e.target.value));
-        state.itaMonthly = raw > 0 ? clamp(raw, 200, 50000) : 200;
+        state.gMonthly = raw > 0 ? clamp(raw, 200, 50000) : 200;
         saveState(); render();
-      } else if (id === "cmpItaUnit") { state.itaUnit = clamp(Math.round(parseNum(e.target.value)), 1000, 500000); saveState(); render(); }
-      else if (id === "cmpItaUnits") {
-        if (String(e.target.value).trim() === "") state.itaUnitsOverride = null;
-        else state.itaUnitsOverride = clamp(Math.floor(parseNum(e.target.value)), 0, 500);
+      } else if (id === "cmpItaUnits") {
+        if (String(e.target.value).trim() === "") state.gUnitsOverride = null;
+        else state.gUnitsOverride = clamp(Math.floor(parseNum(e.target.value)), 0, 500);
         saveState(); render();
-      } else if (id === "cmpItaGrowth") { state.itaGrowth = clamp(parseNum(e.target.value), 0, 30); saveState(); render(); }
-      else if (id === "cmpItaRate") { state.itaWithdrawRate = clamp(parseNum(e.target.value), 0, 100); saveState(); render(); }
-      else if (id === "cmpItaStartAge") { state.itaStartAge = clamp(Math.round(parseNum(e.target.value)), 0, 120); saveState(); render(); }
+      } else if (id === "cmpItaStartAge") { state.gStartAge = clamp(Math.round(parseNum(e.target.value)), 0, 120); saveState(); render(); }
+      else if (id === "cmpManualStart") { state.gManualStart = clamp(Math.round(parseNum(e.target.value)), 1, 80); saveState(); render(); }
+      else if (id === "cmpManualAnnual") { state.gManualAnnual = clamp(Math.round(parseNum(e.target.value)), 0, 100000); saveState(); render(); }
+    });
+
+    panel.addEventListener("change", (e) => {
+      if (e.target.id === "cmpMatchMode") {
+        const v = e.target.value;
+        state.gMatch = MATCH_MODES.indexOf(v) >= 0 ? v : "auto";
+        saveState(); render();
+      }
     });
 
     panel.addEventListener("click", (e) => {
@@ -906,13 +1167,15 @@
       const gen = e.target.closest("#cmpIbkGender [data-gender]");
       if (gen) { state.ibkGender = gen.dataset.gender === "여" ? "여" : "남"; saveState(); render(); return; }
       if (e.target.closest("#cmpIbkAnnualReset")) { state.ibkAnnualOverride = null; saveState(); render(); return; }
-      if (e.target.closest("#cmpItaUnitsReset")) { state.itaUnitsOverride = null; saveState(); render(); return; }
-      const q = e.target.closest("#cmpItaQuick [data-ita-monthly]");
-      if (q) { state.itaMonthly = Number(q.dataset.itaMonthly) || 200; saveState(); render(); return; }
+      if (e.target.closest("#cmpItaUnitsReset")) { state.gUnitsOverride = null; saveState(); render(); return; }
+      const q = e.target.closest("#cmpItaQuick [data-glob-monthly]");
+      if (q) { state.gMonthly = Number(q.dataset.globMonthly) || 200; saveState(); render(); return; }
       const sc = e.target.closest("#cmpItaScenario [data-scenario]");
-      if (sc) { state.itaScenario = Number(sc.dataset.scenario) || 180; saveState(); render(); return; }
+      if (sc) { state.gScenario = Number(sc.dataset.scenario) || 180; saveState(); render(); return; }
+      const bs = e.target.closest("#cmpGlobBasis [data-basis]");
+      if (bs) { state.gBasis = GLOBAL_PLAN.bases[bs.dataset.basis] ? bs.dataset.basis : "prepaid"; saveState(); render(); return; }
       const md = e.target.closest("#cmpItaMode [data-itamode]");
-      if (md) { state.itaMode = md.dataset.itamode === "sequential" ? "sequential" : "together"; saveState(); render(); return; }
+      if (md) { state.gMode = md.dataset.itamode === "sequential" ? "sequential" : "together"; saveState(); render(); return; }
     });
 
     const printBtn = $("#cmpPrint");
@@ -946,7 +1209,7 @@
     const common = computeCommon();
     const ibk = computeIbk(common);
     ibk.ms = ibkMilestones(common, ibk);
-    const ita = computeIta(common);
+    const g = computeGlobal(common);
     return {
       common: {
         momAge: common.momAge, childAge: common.childAge, fx: common.fx, gap: common.gap,
@@ -959,17 +1222,24 @@
         annual: ibk.annual, isOverride: ibk.isOverride, monthlyPay: ibk.monthlyPay,
         milestones: ibk.ms.map((m) => Object.assign({}, m))
       },
-      ita: {
-        monthly: ita.monthly, principalUSD: ita.principalUSD, principalKRW: ita.principalKRW,
-        scenario: ita.scenario, maturityUSD: ita.maturityUSD, maturityKRW: ita.maturityKRW,
-        unitUSD: ita.unitUSD, autoUnits: ita.autoUnits, units: ita.units, isUnitsOverride: ita.isUnitsOverride,
-        growth: ita.growth, wRate: ita.wRate, startAge: ita.startAge, mode: ita.mode,
-        schedule: ita.schedule.slice(), groups: ita.groups.map((g) => Object.assign({}, g)),
-        convertedUSD: ita.convertedUSD, remainderUSD: ita.remainderUSD,
-        initialUSD: ita.initialUSD, initialKRW: ita.initialKRW,
-        delayedUSD: ita.delayedUSD, delayedKRW: ita.delayedKRW, delayRatio: ita.delayRatio,
-        sustainRate: ita.sustainRate, decayFactor: ita.decayFactor,
-        milestones: ita.milestones.map((m) => Object.assign({}, m))
+      chubb: {
+        monthly: g.monthly, principalUSD: g.principalUSD, principalKRW: g.principalKRW,
+        scenario: g.scenario, maturityUSD: g.maturityUSD, maturityKRW: g.maturityKRW,
+        unitUSD: g.unitUSD, unitKRW: g.unitKRW, autoUnits: g.autoUnits, units: g.units, isUnitsOverride: g.isUnitsOverride,
+        basisKey: g.basisKey, paidPerUnit: g.paidPerUnit, paidTotal: g.paidTotal,
+        startAge: g.startAge, mode: g.mode, matchMode: g.matchMode, manualStart: g.manualStart, manualAnnual: g.manualAnnual,
+        schedule: g.schedule.slice(), cohorts: g.cohorts.map((c) => Object.assign({}, c)),
+        blocks: g.blocks.map((b) => ({
+          year: b.year, count: b.count, convAge: b.convAge, targetStartAge: b.targetStartAge,
+          elapsed: b.elapsed, tierStart: b.tierStart, wait: b.wait, withdrawStartAge: b.withdrawStartAge,
+          annualUnit: b.annualUnit, bAtStart: b.bAtStart, totalAtStart: b.totalAtStart,
+          pctAtStart: b.pctAtStart, bTag: b.bTag, manual: b.manual
+        })),
+        convertedUSD: g.convertedUSD, remainderUSD: g.remainderUSD, waiting: g.waiting,
+        initialAnnualUSD: g.initialAnnualUSD, initialAnnualKRW: g.initialAnnualKRW,
+        delayedStartAge: g.delayedStartAge, delayedAnnualUSD: g.delayedAnnualUSD, delayedAnnualKRW: g.delayedAnnualKRW,
+        delayRatio: g.delayRatio,
+        milestones: g.milestones.map((m) => Object.assign({}, m))
       }
     };
   }
