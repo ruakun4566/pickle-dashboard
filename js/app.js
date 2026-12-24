@@ -5180,7 +5180,7 @@
     nj: "calcNj", dc: "calcDc", pp: "calcPp", etc: "calcEtc",
     infl: "calcInfl", retRate: "calcReturn",
   };
-  const CALC_PANELS = { twogen: "#calcPanelTwoGen", credit: "#calcPanelCredit", gap: "#calcPanelGap", rules: "#calcPanelRules" };
+  const CALC_PANELS = { twogen: "#calcPanelTwoGen", compare: "#calcPanelCompare", credit: "#calcPanelCredit", gap: "#calcPanelGap", rules: "#calcPanelRules" };
   let calcData = null;
 
   function calcLoad() {
@@ -5280,7 +5280,10 @@
     });
     const rep = $("#twoGenReport");
     if (rep) rep.hidden = tab !== "twogen";
+    const cmpRep = $("#compareReport");
+    if (cmpRep) cmpRep.hidden = tab !== "compare";
     if (tab === "twogen" && window.TwoGen) window.TwoGen.render();
+    if (tab === "compare" && window.CmpVsIta) window.CmpVsIta.render();
   }
 
   function calcRenderCredit() {
@@ -5477,6 +5480,7 @@
     calcRenderCredit();
     calcRenderGap();
     if (window.TwoGen) window.TwoGen.render();
+    if (window.CmpVsIta) window.CmpVsIta.render();
   }
 
   function calcInit() {
@@ -5485,6 +5489,7 @@
     calcData = calcLoad();
     calcApplyForm();
     if (window.TwoGen) window.TwoGen.init();
+    if (window.CmpVsIta) window.CmpVsIta.init();
     calcSetTab(calcData.tab || "twogen");
     calcRender();
 
@@ -6556,6 +6561,7 @@
 
   function bootShare(view) {
     shareMode = view;
+    const params = new URLSearchParams(location.search);
     const meta = SHARE_VIEWS[view];
     document.body.classList.add("is-share-mode");
     document.body.dataset.shareView = view;
@@ -6586,7 +6592,12 @@
 
     // 해당 탭 1개만 표시한다 — 다른 탭·개인 데이터 JSON(dashboard/sns/gifti/points/seo/trials/meta-ads/insurance/books)은 건드리지 않는다
     setView(view);
-    if (view === "calc") calcInit();
+    if (view === "calc") {
+      calcInit();
+      // ?share=calc&sub=compare 처럼 하위 계산기 탭을 바로 열 수 있다 (화이트리스트 안에서만)
+      const sub = params.get("sub");
+      if (sub && CALC_PANELS[sub]) { calcSetTab(sub); calcSave(); }
+    }
     else if (view === "monitor") monInit();
   }
 

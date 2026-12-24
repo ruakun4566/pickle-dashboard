@@ -4002,7 +4002,92 @@ body.is-share-mode .deleted-box { display: none !important; }
   .tgr-qr { width: 78px; height: 78px; }
 }
 
-/* ── 🖨️ 인쇄: A4 1~2장, 2대연금 리포트 시트만 출력 ─────────── */
+/* ───────────── ⚖️ 2대연금 vs ITA 비교 · A4 리포트 ───────────── */
+#calcPanelCompare .block:first-child { margin-top: 0; }
+#calcPanelCompare .block-head { flex-wrap: wrap; row-gap: 2px; }
+.cmp-card { margin-top: 12px; }
+.cmp-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 640px) { .cmp-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; } }
+.cmp-hint { margin-top: 9px; font-size: 11px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
+.cmp-hint b { color: var(--ink); }
+.cmp-hint.is-warn, .cmp-sched.is-warn { color: var(--red); font-weight: 700; }
+.cmp-note-warn { color: var(--accent-ink); font-weight: 700; }
+.cmp-annual-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cmp-annual-row .tg-money-row { flex: 1 1 170px; min-width: 0; }
+.cmp-badge { flex: none; font-size: 10.5px; font-weight: 800; border-radius: var(--radius-pill); padding: 4px 9px; background: var(--green-soft); color: var(--green); white-space: nowrap; }
+.cmp-badge.is-manual { background: var(--amber-soft); color: var(--amber); }
+.cmp-reset { flex: none; font-size: 11px; padding: 8px 10px; white-space: nowrap; }
+.cmp-reset:disabled { opacity: .45; }
+.cmp-tablewrap { margin-top: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow); }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 520px; }
+.cmp-table thead th { background: var(--bg-veil); color: var(--ink-2); font-weight: 800; font-size: 11px; text-align: center; padding: 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cmp-table td, .cmp-table tbody th { padding: 8px 7px; border-bottom: 1px solid var(--line); text-align: center; color: var(--ink); vertical-align: middle; white-space: nowrap; }
+.cmp-table tbody tr:last-child td { border-bottom: 0; }
+.cmp-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.cmp-table td.num b { display: block; font-weight: 800; color: var(--ink); }
+.cmp-table td small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 500; line-height: 1.4; }
+.cmp-table tr.is-key td { background: var(--accent-soft); }
+.cmp-table tr.is-selected td { background: var(--accent-soft); }
+.cmp-table tr.is-selected td:first-child b { color: var(--accent-ink); }
+.cmp-td-name { text-align: left !important; }
+.cmp-td-name b { display: block; font-weight: 800; color: var(--ink); }
+.cmp-td-name small { white-space: nowrap; }
+.cmp-subhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 16px 2px 0; }
+.cmp-subhead h3 { font-size: 13px; font-weight: 800; color: var(--ink); }
+.cmp-subhead span { font-size: 10.5px; color: var(--muted); }
+.cmp-form { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 4px; }
+@media (min-width: 640px) { .cmp-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; } .cmp-form .tg-field--full { grid-column: 1 / -1; } }
+.cmp-sched { grid-column: 1 / -1; margin: 0; padding: 9px 11px; border-radius: 11px; background: var(--accent-soft); color: var(--ink); font-size: 11.5px; font-weight: 600; line-height: 1.55; word-break: keep-all; }
+.cmp-balance { margin-top: 13px; padding: 11px 12px; border-radius: var(--radius-sm); background: var(--card-soft); border: 1px solid var(--line); font-size: 11.5px; line-height: 1.65; color: var(--ink-2); word-break: keep-all; }
+.cmp-balance p + p { margin-top: 6px; }
+.cmp-bal-ok { color: var(--green); font-weight: 700; }
+.cmp-bal-warn { color: var(--red); font-weight: 700; }
+.cmp-bal-note { font-size: 10.5px; color: var(--muted); }
+.cmp-callout { margin-top: 14px; padding: 14px 13px 12px; border-radius: var(--radius); background: linear-gradient(135deg, #f6e9d4 0%, #eef4f8 100%); border: 1px solid #e4cfa9; }
+.cmp-callout-big { font-size: 15px; font-weight: 800; color: #7a4a12; letter-spacing: -.02em; line-height: 1.4; text-align: center; word-break: keep-all; }
+.cmp-delay-row { display: flex; align-items: stretch; gap: 6px; margin-top: 10px; }
+.cmp-delay-cell { flex: 1 1 0; min-width: 0; background: rgba(255,255,255,.78); border-radius: 12px; padding: 9px 10px; display: flex; flex-direction: column; gap: 1px; }
+.cmp-delay-cell span { font-size: 10px; font-weight: 700; color: #6b5a3c; line-height: 1.4; word-break: keep-all; }
+.cmp-delay-cell b { font-size: 15px; font-weight: 800; color: #1f1a14; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.cmp-delay-cell small { font-size: 10px; color: #7a7166; word-break: keep-all; }
+.cmp-delay-cell.is-late { background: #ffffff; box-shadow: 0 1px 6px rgba(74, 56, 33, .10); }
+.cmp-delay-cell.is-late b { color: #2f6385; }
+.cmp-delay-arrow { flex: none; align-self: center; font-size: 16px; font-weight: 800; color: #8a5416; }
+.cmp-callout-note { margin-top: 9px; font-size: 10px; line-height: 1.55; color: #6b5a3c; text-align: center; word-break: keep-all; }
+.cmp-compare-hint { margin: 0 2px 2px; font-size: 11.5px; line-height: 1.6; color: var(--ink-2); word-break: keep-all; }
+.cmp-compare-hint b { color: var(--ink); }
+.cmp-table--compare { min-width: 600px; }
+.cmp-plus { color: #2f6385 !important; }
+.cmp-minus { color: #a4661f !important; }
+.cmp-chart-card { margin-top: 10px; }
+.cmp-report .tgr-table td small { font-size: 9px; color: #7a7166; font-weight: 500; }
+.cmp-report .cmp-grid-table th { width: 15%; }
+.cmp-report .cmp-grid-table td { width: 35%; }
+.cmp-rpt-table th, .cmp-rpt-table td { white-space: nowrap; }
+.cmp-rpt-callout { padding: 11px 11px 9px; border: 1px solid #e4cfa9; border-radius: 10px; background: #f8efe0; }
+.cmp-rpt-callout .cmp-callout-big { font-size: 13px; color: #7a4a12; }
+.cmp-rpt-callout .cmp-delay-cell { background: #fffdf9; border: 1px solid #e3dbcf; }
+.cmp-rpt-callout .cmp-callout-note { color: #6b5a3c; }
+@media (max-width: 560px) {
+  .cmp-callout-big { font-size: 13.5px; }
+  .cmp-delay-cell b { font-size: 13.5px; }
+  .cmp-delay-arrow { font-size: 13px; }
+  /* 모바일: 표를 가로 스크롤 대신 카드형 행으로 펼쳐 모든 열을 한눈에 */
+  .cmp-table { min-width: 0; width: 100%; }
+  .cmp-table thead { display: none; }
+  .cmp-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; padding: 10px 11px; border-bottom: 1px solid var(--line); }
+  .cmp-table tbody tr:last-child { border-bottom: 0; }
+  .cmp-table td { display: block; padding: 2px 0 !important; border: 0 !important; text-align: left !important; white-space: normal !important; background: none !important; min-width: 0; }
+  .cmp-table td::before { content: attr(data-label); display: block; font-size: 9.5px; font-weight: 700; color: var(--muted); margin-bottom: 1px; }
+  .cmp-table td.cmp-td-name { grid-column: 1 / -1; border-bottom: 1px dashed var(--line) !important; padding-bottom: 6px !important; margin-bottom: 2px; }
+  .cmp-table td.cmp-td-name::before { display: none; }
+  .cmp-table td b { font-size: 13px; }
+  .cmp-table td small { white-space: normal; font-size: 10px; }
+  .cmp-table tr.is-key, .cmp-table tr.is-selected { background: var(--accent-soft); }
+  .cmp-table tr.is-key td, .cmp-table tr.is-selected td { background: none !important; }
+}
+
+/* ── 🖨️ 인쇄: A4 1~2장, 2대연금 / 2대연금 vs ITA 리포트 시트만 출력 ─────────── */
 @page { size: A4; margin: 12mm; }
 
 @media print {
@@ -4015,52 +4100,69 @@ body.is-share-mode .deleted-box { display: none !important; }
   #app .shell { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
   .shell > *:not(#viewCalc) { display: none !important; }
   .shell > #viewCalc { display: block !important; animation: none !important; }
-  #viewCalc > *:not(#twoGenReport) { display: none !important; }
-  #viewCalc > #twoGenReport, #viewCalc > #twoGenReport[hidden] { display: block !important; }
+  #viewCalc > *:not(#twoGenReport):not(#compareReport) { display: none !important; }
+  body.print-compare #viewCalc > #twoGenReport { display: none !important; }
+  body.print-compare #viewCalc > #compareReport { display: block !important; }
+  body:not(.print-compare) #viewCalc > #compareReport { display: none !important; }
+  body:not(.print-compare) #viewCalc > #twoGenReport,
+  body:not(.print-compare) #viewCalc > #twoGenReport[hidden] { display: block !important; }
 
-  #twoGenReport {
+  #twoGenReport, #compareReport {
     margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
     box-shadow: none !important; background: #ffffff !important; color: #1f1a14 !important;
     font-size: 9.4pt; line-height: 1.45; max-width: none !important; overflow: visible !important;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
-  #twoGenReport .tgr-screen-head { display: none !important; }
-  #twoGenReport .tgr-head { padding-bottom: 3mm; margin-bottom: 0; border-bottom: 2px solid #8a5416; }
-  #twoGenReport .tgr-title { font-size: 15pt; margin-top: 1.5mm; }
-  #twoGenReport .tgr-sub { font-size: 8.4pt; }
-  #twoGenReport .tgr-logo { font-size: 8.5pt; }
-  #twoGenReport .tgr-tag { font-size: 7.4pt; }
-  #twoGenReport .tgr-meta { font-size: 7.8pt; margin-top: 1.6mm; }
-  #twoGenReport .tgr-sec { margin-top: 3.2mm; break-inside: avoid; page-break-inside: avoid; }
-  #twoGenReport .tgr-sec h3 { font-size: 10pt; margin-bottom: 1.6mm; padding-left: 2.2mm; border-left: 2.5px solid #8a5416; }
-  #twoGenReport .tgr-grid-table { font-size: 8pt; }
-  #twoGenReport .tgr-grid-table th, #twoGenReport .tgr-grid-table td { padding: 1.3mm 1.6mm; }
+  #twoGenReport .tgr-screen-head, #compareReport .tgr-screen-head { display: none !important; }
+  #twoGenReport .tgr-head, #compareReport .tgr-head { padding-bottom: 3mm; margin-bottom: 0; border-bottom: 2px solid #8a5416; }
+  #twoGenReport .tgr-title, #compareReport .tgr-title { font-size: 15pt; margin-top: 1.5mm; }
+  #twoGenReport .tgr-sub, #compareReport .tgr-sub { font-size: 8.4pt; }
+  #twoGenReport .tgr-logo, #compareReport .tgr-logo { font-size: 8.5pt; }
+  #twoGenReport .tgr-tag, #compareReport .tgr-tag { font-size: 7.4pt; }
+  #twoGenReport .tgr-meta, #compareReport .tgr-meta { font-size: 7.8pt; margin-top: 1.6mm; }
+  #twoGenReport .tgr-sec, #compareReport .tgr-sec { margin-top: 3.2mm; break-inside: avoid; page-break-inside: avoid; }
+  #twoGenReport .tgr-sec h3, #compareReport .tgr-sec h3 { font-size: 10pt; margin-bottom: 1.6mm; padding-left: 2.2mm; border-left: 2.5px solid #8a5416; }
+  #twoGenReport .tgr-grid-table, #compareReport .tgr-grid-table { font-size: 8pt; }
+  #twoGenReport .tgr-grid-table th, #twoGenReport .tgr-grid-table td, #compareReport .tgr-grid-table th, #compareReport .tgr-grid-table td { padding: 1.3mm 1.6mm; }
   #twoGenReport .tgr-grid-table th { width: 17%; background: #faf6ee !important; }
   #twoGenReport .tgr-grid-table td { width: 33%; }
-  #twoGenReport .tgr-grid-table small { font-size: 7pt; }
-  #twoGenReport .tgr-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.8mm; }
-  #twoGenReport .tgr-kpi { padding: 1.8mm 2.2mm; background: #fcfaf5 !important; border: 1px solid #e3dbcf !important; border-radius: 2.2mm; }
-  #twoGenReport .tgr-kpi--accent { background: #f6e9d4 !important; }
-  #twoGenReport .tgr-kpi span { font-size: 7.2pt; }
-  #twoGenReport .tgr-kpi b { font-size: 11pt; }
-  #twoGenReport .tgr-kpi--accent b { font-size: 12pt; }
-  #twoGenReport .tgr-kpi small { font-size: 7pt; }
+  #compareReport .tgr-grid-table th { width: 15%; background: #faf6ee !important; }
+  #compareReport .tgr-grid-table td { width: 35%; }
+  #twoGenReport .tgr-grid-table small, #compareReport .tgr-grid-table small { font-size: 7pt; }
+  #twoGenReport .tgr-kpis, #compareReport .tgr-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.8mm; }
+  #twoGenReport .tgr-kpi, #compareReport .tgr-kpi { padding: 1.8mm 2.2mm; background: #fcfaf5 !important; border: 1px solid #e3dbcf !important; border-radius: 2.2mm; }
+  #twoGenReport .tgr-kpi--accent, #compareReport .tgr-kpi--accent { background: #f6e9d4 !important; }
+  #twoGenReport .tgr-kpi span, #compareReport .tgr-kpi span { font-size: 7.2pt; }
+  #twoGenReport .tgr-kpi b, #compareReport .tgr-kpi b { font-size: 11pt; }
+  #twoGenReport .tgr-kpi--accent b, #compareReport .tgr-kpi--accent b { font-size: 12pt; }
+  #twoGenReport .tgr-kpi small, #compareReport .tgr-kpi small { font-size: 7pt; }
   #twoGenReport .tgr-chart svg { width: 100% !important; height: 78mm !important; }
-  #twoGenReport .tgr-table-wrap { overflow: visible !important; }
-  #twoGenReport .tgr-table { font-size: 8pt; }
-  #twoGenReport .tgr-table th, #twoGenReport .tgr-table td { padding: 1.2mm 1.4mm; }
-  #twoGenReport .tgr-table thead th { background: #f1e8d9 !important; }
-  #twoGenReport .tgr-table tr.is-key { background: #fbf6ec !important; }
-  #twoGenReport .tgr-footnote { font-size: 7pt; margin-top: 1.4mm; }
-  #twoGenReport .tgr-notes ul { font-size: 7.7pt; gap: .8mm; }
-  #twoGenReport .tgr-foot {
+  #compareReport .tgr-chart svg { width: 100% !important; height: 70mm !important; }
+  #twoGenReport .tgr-table-wrap, #compareReport .tgr-table-wrap { overflow: visible !important; }
+  #twoGenReport .tgr-table, #compareReport .tgr-table { font-size: 8pt; }
+  #twoGenReport .tgr-table th, #twoGenReport .tgr-table td, #compareReport .tgr-table th, #compareReport .tgr-table td { padding: 1.2mm 1.4mm; }
+  #twoGenReport .tgr-table thead th, #compareReport .tgr-table thead th { background: #f1e8d9 !important; }
+  #twoGenReport .tgr-table tr.is-key, #compareReport .tgr-table tr.is-key { background: #fbf6ec !important; }
+  #compareReport .tgr-table td small { font-size: 7pt; }
+  #compareReport .cmp-grid-table, #compareReport .cmp-rpt-table th, #compareReport .cmp-rpt-table td { white-space: normal; }
+  #twoGenReport .tgr-footnote, #compareReport .tgr-footnote { font-size: 7pt; margin-top: 1.4mm; }
+  #twoGenReport .tgr-notes ul, #compareReport .tgr-notes ul { font-size: 7.7pt; gap: .8mm; }
+  #compareReport .cmp-rpt-callout { padding: 2.2mm 2.4mm 1.8mm; background: #f8efe0 !important; border: 1px solid #e4cfa9 !important; border-radius: 2mm; }
+  #compareReport .cmp-callout-big { font-size: 10.5pt; }
+  #compareReport .cmp-delay-cell { padding: 1.6mm 2mm; }
+  #compareReport .cmp-delay-cell span { font-size: 7pt; }
+  #compareReport .cmp-delay-cell b { font-size: 10.5pt; }
+  #compareReport .cmp-delay-cell small { font-size: 7pt; }
+  #compareReport .cmp-delay-arrow { font-size: 11pt; }
+  #compareReport .cmp-callout-note { font-size: 7pt; margin-top: 1.4mm; }
+  #twoGenReport .tgr-foot, #compareReport .tgr-foot {
     margin-top: 3mm; padding-top: 2.6mm; border-top: 1px solid #e3dbcf;
     break-inside: avoid; page-break-inside: avoid;
   }
-  #twoGenReport .tgr-qr { width: 26mm; height: 26mm; }
-  #twoGenReport .tgr-kakao-txt b { font-size: 10.5pt; }
-  #twoGenReport .tgr-kakao-txt a { font-size: 8.6pt; }
-  #twoGenReport .tgr-kakao-txt span, #twoGenReport .tgr-kakao-txt small { font-size: 7pt; }
-  #twoGenReport .tgr-sign { font-size: 7pt; }
+  #twoGenReport .tgr-qr, #compareReport .tgr-qr { width: 26mm; height: 26mm; }
+  #twoGenReport .tgr-kakao-txt b, #compareReport .tgr-kakao-txt b { font-size: 10.5pt; }
+  #twoGenReport .tgr-kakao-txt a, #compareReport .tgr-kakao-txt a { font-size: 8.6pt; }
+  #twoGenReport .tgr-kakao-txt span, #twoGenReport .tgr-kakao-txt small, #compareReport .tgr-kakao-txt span, #compareReport .tgr-kakao-txt small { font-size: 7pt; }
+  #twoGenReport .tgr-sign, #compareReport .tgr-sign { font-size: 7pt; }
   #twoGenReport .tg-empty { padding: 6mm; font-size: 8.4pt; }
 }

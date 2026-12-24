@@ -751,7 +751,7 @@
     });
 
     const printBtn = $("#tgPrint");
-    if (printBtn) printBtn.addEventListener("click", () => { render(); window.print(); });
+    if (printBtn) printBtn.addEventListener("click", () => { document.body.classList.remove("print-compare"); render(); window.print(); });
 
     let resizeTimer = null;
     window.addEventListener("resize", () => {
