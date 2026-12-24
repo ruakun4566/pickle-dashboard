@@ -6110,6 +6110,20 @@
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
   const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", creations: "#viewCreations" };
+  /* ── 상단 메뉴 그룹 (2026-12-24 R 님 "위의 메뉴가 지저분하다" → 15개 탭을 5그룹으로) ──
+     그룹 버튼·하위 탭 버튼은 index.html(#viewSwitch · #subSwitch)에 있고, 여기서는 그룹↔화면 연결만 한다.
+     · 그룹을 누르면 그 그룹에서 마지막으로 보던 하위 탭(없으면 첫 탭)으로 간다.
+     · 탭이 하나뿐인 그룹(🧮 연금·은퇴)은 하위 줄을 숨기고 화면 안의 자체 계산기 서브탭을 그대로 쓴다. */
+  const NAV_GROUPS = {
+    today: ["today", "news"],
+    channel: ["sns", "seo", "trials", "creations"],
+    sales: ["metaleads", "coaching", "biseoting"],
+    pension: ["calc"],
+    life: ["insurance", "gifti", "points", "books", "monitor"],
+  };
+  const VIEW_GROUP = {};
+  Object.keys(NAV_GROUPS).forEach((g) => NAV_GROUPS[g].forEach((v) => { VIEW_GROUP[v] = g; }));
+  const groupLastView = {};
   const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, biseoting: BISO_URL, coaching: COACH_URL, leads: LEADS_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
 
   async function loadSub(name, url) {
@@ -6156,13 +6170,29 @@
     renderSub(name);
   }
 
-  function setView(v) {
-    state.view = v;
-    $$("#viewSwitch .viewswitch-btn").forEach((b) => {
+  function syncNav(v) {
+    const g = VIEW_GROUP[v] || "today";
+    $$("#viewSwitch .navgroup-btn").forEach((b) => {
+      const on = b.dataset.group === g;
+      b.classList.toggle("is-active", on);
+      if (on) b.setAttribute("aria-current", "true");
+      else b.removeAttribute("aria-current");
+    });
+    $$("#subSwitch .subswitch-btn").forEach((b) => {
+      const mine = b.dataset.group === g;
+      b.hidden = !mine;
       const on = b.dataset.view === v;
       b.classList.toggle("is-active", on);
       b.setAttribute("aria-selected", on ? "true" : "false");
     });
+    const sub = $("#subSwitch");
+    if (sub) sub.hidden = !((NAV_GROUPS[g] || []).length > 1);
+  }
+
+  function setView(v) {
+    state.view = v;
+    if (VIEW_GROUP[v]) groupLastView[VIEW_GROUP[v]] = v;
+    syncNav(v);
     Object.keys(VIEW_SEL).forEach((k) => {
       const node = $(VIEW_SEL[k]);
       if (node) node.hidden = k !== v;
@@ -6195,10 +6225,23 @@
     const vs = $("#viewSwitch");
     if (vs) {
       vs.addEventListener("click", (e) => {
-        const btn = e.target.closest(".viewswitch-btn");
-        if (btn) setView(btn.dataset.view);
+        const btn = e.target.closest(".navgroup-btn");
+        if (!btn) return;
+        const g = btn.dataset.group;
+        const views = NAV_GROUPS[g] || [];
+        if (!views.length || VIEW_GROUP[state.view] === g) return; // 이미 그 그룹 안이면 그대로
+        const last = groupLastView[g];
+        setView(last && views.indexOf(last) >= 0 ? last : views[0]);
       });
     }
+    const ss = $("#subSwitch");
+    if (ss) {
+      ss.addEventListener("click", (e) => {
+        const btn = e.target.closest(".subswitch-btn");
+        if (btn && !btn.hidden) setView(btn.dataset.view);
+      });
+    }
+    syncNav(state.view); // 첫 화면(오늘)의 그룹·하위 탭 표시를 HTML 초기 상태와 맞춘다
     window.addEventListener("resize", onResize);
     $("#forgotBtn").addEventListener("click", showRecover);
     $("#recoverForm").addEventListener("submit", handleRecoverSubmit);

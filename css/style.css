@@ -943,50 +943,96 @@ p { margin: 0; }
   text-align: center;
 }
 
-/* ───────────── 화면 전환 · SNS/기프티콘/포인트 뷰 ───────────── */
+/* ───────────── 화면 전환 · 그룹 내비 (v39 · 5그룹 + 하위 탭) ─────────────
+   2026-12-24 R 님 "데일리 대시보드 위의 메뉴가 지저분한것 같아" →
+   ㉠ 그룹 5개가 한 줄(항상 한 줄, 줄바꿈 없음) ㉡ 활성 그룹의 하위 탭만 아래 한 줄(좁으면 가로 스크롤) */
 .viewswitch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  overflow-x: visible;
-  background: var(--card);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--bg-veil);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 6px;
-  margin-bottom: 14px;
+  padding: 5px;
+  margin-bottom: 9px;
   box-shadow: var(--shadow);
 }
-.viewswitch-btn .vs { display: none; }
-.viewswitch-btn {
-  flex: 1 1 auto;
+.navgroup-btn .vs { display: none; }
+.navgroup-btn {
+  min-width: 0;
+  min-height: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   border: 0;
   background: none;
-  border-radius: 12px;
-  padding: 8px 10px;
-  font-size: 12px;
-  font-weight: 600;
+  border-radius: 13px;
+  padding: 8px 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--ink-2);
   white-space: nowrap;
-  transition: background .15s ease, color .15s ease;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
 }
-.viewswitch-btn:hover { background: var(--card-soft); }
-.viewswitch-btn.is-active {
-  background-image: linear-gradient(180deg, #5d4526, #48331a);
-  color: #fff8ee;
+.navgroup-btn:hover { background: var(--card-soft); color: var(--ink); }
+.navgroup-btn.is-active {
+  background: var(--card);
+  color: var(--accent-ink);
+  box-shadow: 0 1px 2px rgba(74, 56, 33, .09), 0 4px 12px -7px rgba(74, 56, 33, .38);
 }
-[data-theme="dark"] .viewswitch-btn.is-active {
-  background-image: linear-gradient(180deg, #c68d4c, #a86f31);
-  color: #201a12;
+[data-theme="dark"] .navgroup-btn.is-active { background: var(--accent-soft); color: var(--accent-ink); }
+
+/* 활성 그룹의 하위 탭: 얇은 알약 한 줄 (넘치면 가로 스크롤, 줄바꿈 없음) */
+.subswitch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 1px 1px 3px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.subswitch::-webkit-scrollbar { display: none; }
+.subswitch-btn .vs { display: none; }
+.subswitch-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.subswitch-btn .sv-ico { font-size: 14px; line-height: 1; }
+.subswitch-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+.subswitch-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
 @media (max-width: 520px) {
-  .viewswitch { gap: 4px; padding: 6px; }
-  .viewswitch-btn { padding: 8px 6px; font-size: 12px; }
-  .viewswitch-btn .vl { display: none; }
-  .viewswitch-btn .vs { display: inline; }
+  .viewswitch { gap: 3px; padding: 4px; }
+  .navgroup-btn { min-height: 42px; padding: 7px 2px; font-size: 12px; gap: 3px; }
+  .navgroup-btn .vl { display: none; }
+  .navgroup-btn .vs { display: inline; }
+  .subswitch { gap: 5px; margin-bottom: 12px; }
+  .subswitch-btn { min-height: 40px; padding: 7px 11px; font-size: 12px; gap: 4px; }
+  .subswitch-btn .vl { display: none; }
+  .subswitch-btn .vs { display: inline; }
   /* 카테고리 탭·지표 칩도 모바일에서는 줄바꿈해 잘림 없이 */
   .tabs { flex-wrap: wrap; overflow-x: visible; gap: 4px; padding: 5px; }
   .tab { flex: 1 1 auto; justify-content: center; padding: 7px 9px; font-size: 12px; }
@@ -1502,7 +1548,8 @@ p { margin: 0; }
   .hero-card { padding: 22px 24px; }
   .stat-card { padding: 16px 17px; }
   .stat-value { font-size: 24px; }
-  .viewswitch-btn { font-size: 13px; padding: 9px 15px; }
+  .subswitch-btn { font-size: 13px; padding: 8px 15px; }
+  .navgroup-btn { font-size: 13.5px; padding: 8px 10px; }
   .datatable { min-width: 720px; font-size: 12.5px; }
 }
 
@@ -2105,15 +2152,13 @@ p { margin: 0; }
 .tl-main .tl-body { flex: 1; min-width: 0; }
 .tl-main .check { margin-top: 1px; }
 
-/* 화면 전환 7개: 넓은 화면에서는 접지 말고 한눈에 */
+/* 화면 전환 5그룹: 넓은 화면에서는 한 줄에 균등하게 */
 @media (min-width: 700px) {
   .viewswitch {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    justify-content: center;
-    border-radius: var(--radius);
+    gap: 5px;
+    padding: 5px;
   }
-  .viewswitch-btn { flex: 0 0 auto; }
+  .navgroup-btn { gap: 6px; }
 }
 
 /* =========================================================
@@ -3367,6 +3412,7 @@ textarea.ins-edit-input { resize: vertical; line-height: 1.5; }
 /* 공유 모드: 상단 탭 내비·잠금 설정·로그아웃·기본 풋터·삭제 버튼 숨김 */
 body.is-share-mode .topbar,
 body.is-share-mode .viewswitch,
+body.is-share-mode .subswitch,
 body.is-share-mode .share-bar,
 body.is-share-mode .foot,
 body.is-share-mode .item-del,
@@ -4094,7 +4140,7 @@ body.is-share-mode .deleted-box { display: none !important; }
   html, body { background: #ffffff !important; }
   body { font-size: 9.4pt; line-height: 1.45; }
   body::before { display: none !important; }
-  .lock, .modal, .toast, .topbar, .viewswitch, .share-bar, .share-head, .foot, .share-foot { display: none !important; }
+  .lock, .modal, .toast, .topbar, .viewswitch, .subswitch, .share-bar, .share-head, .foot, .share-foot { display: none !important; }
   body > *:not(#app) { display: none !important; }
   #app { display: block !important; }
   #app .shell { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }

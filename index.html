@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=38">
+<link rel="stylesheet" href="css/style.css?v=39">
 </head>
 <body>
 
@@ -110,23 +110,32 @@
 
   <main class="shell">
 
-    <!-- 화면 전환 (오늘 / 뉴스 / SNS·블로그 / SEO·글감 / 체험단 / 기프티콘 / 마일리지·포인트 / 내 보험 / 연금·은퇴 / 모니터링 / 메타·리드 / 비서팅 / 김미경 코칭 / 독서 / 제작물) -->
-    <nav class="viewswitch" id="viewSwitch" aria-label="화면 선택">
-      <button type="button" class="viewswitch-btn is-active" data-view="today">📋 <span class="vl">오늘</span><span class="vs">오늘</span></button>
-      <button type="button" class="viewswitch-btn" data-view="news">📰 <span class="vl">뉴스 브리핑</span><span class="vs">뉴스</span></button>
-      <button type="button" class="viewswitch-btn" data-view="sns">📊 <span class="vl">SNS·블로그</span><span class="vs">SNS</span></button>
-      <button type="button" class="viewswitch-btn" data-view="seo">✍️ <span class="vl">SEO·글감</span><span class="vs">글감</span></button>
-      <button type="button" class="viewswitch-btn" data-view="trials">🎯 <span class="vl">체험단</span><span class="vs">체험단</span></button>
-      <button type="button" class="viewswitch-btn" data-view="gifti">🎁 <span class="vl">기프티콘</span><span class="vs">기프티콘</span></button>
-      <button type="button" class="viewswitch-btn" data-view="points">✈️ <span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
-      <button type="button" class="viewswitch-btn" data-view="insurance">🛡️ <span class="vl">내 보험</span><span class="vs">보험</span></button>
-      <button type="button" class="viewswitch-btn" data-view="calc">🧮 <span class="vl">연금·은퇴</span><span class="vs">연금·은퇴</span></button>
-      <button type="button" class="viewswitch-btn" data-view="monitor">✅ <span class="vl">모니터링</span><span class="vs">모니터링</span></button>
-      <button type="button" class="viewswitch-btn" data-view="metaleads">📣 <span class="vl">메타·리드</span><span class="vs">메타·리드</span></button>
-      <button type="button" class="viewswitch-btn" data-view="biseoting">💬 <span class="vl">비서팅</span><span class="vs">비서팅</span></button>
-      <button type="button" class="viewswitch-btn" data-view="coaching">📋 <span class="vl">김미경 코칭</span><span class="vs">코칭</span></button>
-      <button type="button" class="viewswitch-btn" data-view="books">📚 <span class="vl">독서·책장</span><span class="vs">독서</span></button>
-      <button type="button" class="viewswitch-btn" data-view="creations">🎨 <span class="vl">제작물</span><span class="vs">제작물</span></button>
+    <!-- 화면 전환: 5개 그룹 한 줄 + 활성 그룹의 하위 탭 한 줄 (2026-12-24 R 님 "위의 메뉴가 지저분하다" → 15개 탭을 5그룹으로 정리)
+         🏠 오늘(오늘·뉴스) · 📊 채널·마케팅(SNS·블로그·SEO·글감·체험단·제작물) · 📣 영업·리드(메타·리드·김미경 코칭·비서팅) · 🧮 연금·은퇴(화면 안 자체 서브탭) · 💰 내 생활(내 보험·기프티콘·마일리지·포인트·독서·모니터링) -->
+    <nav class="viewswitch" id="viewSwitch" aria-label="화면 그룹 선택">
+      <button type="button" class="navgroup-btn is-active" data-group="today" aria-current="true">🏠 <span class="vl">오늘</span><span class="vs">오늘</span></button>
+      <button type="button" class="navgroup-btn" data-group="channel">📊 <span class="vl">채널·마케팅</span><span class="vs">채널</span></button>
+      <button type="button" class="navgroup-btn" data-group="sales">📣 <span class="vl">영업·리드</span><span class="vs">영업</span></button>
+      <button type="button" class="navgroup-btn" data-group="pension">🧮 <span class="vl">연금·은퇴</span><span class="vs">연금</span></button>
+      <button type="button" class="navgroup-btn" data-group="life">💰 <span class="vl">내 생활</span><span class="vs">생활</span></button>
+    </nav>
+
+    <!-- 활성 그룹의 하위 탭 (그룹에 탭이 하나뿐인 🧮 연금·은퇴는 숨김 · 화면 안 자체 서브탭 사용) -->
+    <nav class="subswitch" id="subSwitch" aria-label="하위 화면 선택" hidden>
+      <button type="button" class="subswitch-btn is-active" data-view="today" data-group="today" aria-selected="true"><span class="sv-ico" aria-hidden="true">📋</span><span class="vl">오늘</span><span class="vs">오늘</span></button>
+      <button type="button" class="subswitch-btn" data-view="news" data-group="today" aria-selected="false"><span class="sv-ico" aria-hidden="true">📰</span><span class="vl">뉴스 브리핑</span><span class="vs">뉴스</span></button>
+      <button type="button" class="subswitch-btn" data-view="sns" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📊</span><span class="vl">SNS·블로그</span><span class="vs">SNS</span></button>
+      <button type="button" class="subswitch-btn" data-view="seo" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✍️</span><span class="vl">SEO·글감</span><span class="vs">글감</span></button>
+      <button type="button" class="subswitch-btn" data-view="trials" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎯</span><span class="vl">체험단</span><span class="vs">체험단</span></button>
+      <button type="button" class="subswitch-btn" data-view="creations" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎨</span><span class="vl">제작물</span><span class="vs">제작물</span></button>
+      <button type="button" class="subswitch-btn" data-view="metaleads" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📣</span><span class="vl">메타·리드</span><span class="vs">메타·리드</span></button>
+      <button type="button" class="subswitch-btn" data-view="coaching" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📋</span><span class="vl">김미경 코칭</span><span class="vs">코칭</span></button>
+      <button type="button" class="subswitch-btn" data-view="biseoting" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">💬</span><span class="vl">비서팅</span><span class="vs">비서팅</span></button>
+      <button type="button" class="subswitch-btn" data-view="insurance" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">내 보험</span><span class="vs">보험</span></button>
+      <button type="button" class="subswitch-btn" data-view="gifti" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎁</span><span class="vl">기프티콘</span><span class="vs">기프티콘</span></button>
+      <button type="button" class="subswitch-btn" data-view="points" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✈️</span><span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
+      <button type="button" class="subswitch-btn" data-view="books" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📚</span><span class="vl">독서·책장</span><span class="vs">독서</span></button>
+      <button type="button" class="subswitch-btn" data-view="monitor" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✅</span><span class="vl">모니터링</span><span class="vs">모니터링</span></button>
     </nav>
 
     <!-- 공유 가능 탭에서만 보이는 공유 버튼 바 (로그인 상태) -->
@@ -1872,6 +1881,6 @@
 
 <script src="js/twogen.js?v=2"></script>
 <script src="js/compare.js?v=3"></script>
-<script src="js/app.js?v=47"></script>
+<script src="js/app.js?v=48"></script>
 </body>
 </html>
