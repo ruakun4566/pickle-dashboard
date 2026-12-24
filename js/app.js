@@ -2755,6 +2755,26 @@
     if (subEl) subEl.textContent = "일정 " + entries.length + "건 · 노션 AP·PC + 공유 캘린더";
   }
 
+  /* 📋 김미경 코칭 상단 바로가기 링크 5개 (2026-12-24 R 님: 코드·고객정보·캘린더·구글드라이브·온보딩자료) */
+  function renderCoachLinks(d) {
+    const box = $("#coachLinks");
+    if (!box) return;
+    const links = Array.isArray(d && d.links) ? d.links : [];
+    box.innerHTML = "";
+    links.forEach((lk) => {
+      if (!lk || !lk.url) return;
+      const a = el("a", "coach-link");
+      a.href = lk.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.setAttribute("aria-label", (lk.label || "링크") + " 열기 (새 창)");
+      a.appendChild(el("span", "coach-link-ico", lk.icon || "🔗"));
+      a.appendChild(el("span", "coach-link-label", lk.label || ""));
+      box.appendChild(a);
+    });
+    box.hidden = !links.length;
+  }
+
   function renderCoaching() {
     const d = sub.coaching && sub.coaching.data;
     const asOf = $("#coachingAsOf");
@@ -2763,6 +2783,7 @@
       return;
     }
     if (asOf) asOf.textContent = d.asOfLabel || d.updatedAtLabel || "";
+    renderCoachLinks(d);
     const customers = Array.isArray(d.customers) ? d.customers : [];
     const stages = Array.isArray(d.stages) ? d.stages : [];
 
@@ -2860,9 +2881,10 @@
   }
 
   /* ── 📞 치아·연금 리드 응대 ───────────────────────── */
-  /* data/leads.json — 메타 치아보험 리드 7명(전화번호는 가운데 4자리 마스킹).
-     응대 상태·메모·콜백·완료 체크는 이 브라우저(localStorage)에만 저장하고, 문자는 복사해서 휴대폰으로 보낸다. */
-  const leadState = { filter: "전체", open: new Set(), tplLead: "" };
+  /* data/leads.json — 메타 치아보험 리드 128명(신규 7 + 기존 DB 121) · 전화번호는 가운데 4자리 마스킹.
+     신규 7명의 응대 상태·메모·콜백·완료 체크는 이 브라우저(localStorage)에만 저장하고, 문자는 복사해서 휴대폰으로 보낸다.
+     기존 DB(기존DB_메타) 121명은 시트의 2·3차 문자 발송 상태·메모·제외·보류 사유를 그대로 보여 준다. */
+  const leadState = { src: "all", filter: "전체", sub: "all", q: "", open: new Set(), tplLead: "" };
   const LEAD_STATUS_FALLBACK = ["미착수", "문자/카톡", "통화중", "콜백예약", "상담완료", "보류"];
 
   /* 📣 메타·리드 통합 탭 내부 서브탭 (광고 현황 ↔ 리드 응대). 마지막으로 보던 서브탭을 기기에 기억한다. */
@@ -2927,7 +2949,7 @@
   /* 🔗 구글 시트 직링크 — 리드의 sheet(탭)와 row(행)에 맞춰 해당 셀로 바로 간다.
      공개 저장소에는 시트 주소(공개 식별자)만 두고 전체 전화번호·토큰은 넣지 않는다. */
   const LEAD_SHEET_BASE = "https://docs.google.com/spreadsheets/d/1NV2rQoiy1bEhUpXXh2-0Animt839KJSiXilHpnfrYOU/edit";
-  const LEAD_SHEET_GIDS = { "리드DB": "139966685", "리드DB_기존양식": "1814509999" };
+  const LEAD_SHEET_GIDS = { "리드DB": "139966685", "리드DB_기존양식": "1814509999", "기존DB_메타": "1706069385" };
   function leadSheetUrl(l) {
     const gid = LEAD_SHEET_GIDS[l && l.sheet];
     const row = parseInt(l && l.row, 10);
@@ -3067,6 +3089,111 @@
     return card;
   }
 
+  /* 기존 DB(기존DB_메타) 121명 카드 — 2·3차 문자 발송 상태·메모·제외·보류 사유를 시트 그대로 보여 준다. */
+  function leadMatchesQuery(l, q) {
+    if (!q) return true;
+    const s = [
+      l.name, l.phoneMasked, l.formLabel, l.progress, l.design, l.smsNote,
+      l.sms2Status, l.sms3Status, l.sms, l.createdLabel, l.alarm,
+      (l.memos || []).join(" "),
+    ].join(" ").toLowerCase();
+    return q.toLowerCase().split(/\s+/).every((tok) => s.indexOf(tok) >= 0);
+  }
+
+  function leadLegacyCard(l) {
+    const open = leadState.open.has(l.id);
+    const isExcl = l.rowState === "excluded";
+    const isHold = l.rowState === "hold";
+    const s2 = l.sms2Status || "";
+    const s3 = l.sms3Status || "";
+    const sent2 = s2.indexOf("발송완료") >= 0;
+    const card = el("article", "lead-card lead-card--legacy" + (isExcl ? " is-excluded" : isHold ? " is-hold" : "") + (open ? " is-open" : ""));
+
+    const head = el("button", "lead-head");
+    head.type = "button";
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+
+    const main = el("span", "lead-main");
+    const top = el("span", "lead-topline");
+    top.appendChild(el("strong", "lead-nm", l.name || ""));
+    top.appendChild(el("span", "lead-phone", l.phoneMasked || "연락처 없음"));
+    top.appendChild(el("span", "lead-form is-legacy", l.formLabel || "기존 DB"));
+    if (l.reply) top.appendChild(el("span", "lead-tag is-blue", "회신"));
+    if (isExcl || isHold) top.appendChild(el("span", "lead-tag is-red", s2 || l.smsNote || "제외"));
+    main.appendChild(top);
+
+    if (l.rowState === "target") {
+      const badges = el("span", "lead-badges");
+      badges.appendChild(el("span", "lead-tag " + (sent2 ? "is-green" : "is-amber"),
+        sent2 ? ("2차 " + s2) : ("2차 대기" + (l.sms2At ? " · " + l.sms2At.slice(5, 10) + " " + l.sms2At.slice(11, 16) : ""))));
+      let s3txt = "3차 —";
+      if (s3 === "대기(예정)") s3txt = "3차 예약" + (l.sms3At ? " · " + l.sms3At.slice(5, 10) + " " + l.sms3At.slice(11, 16) : "");
+      else if (s3) s3txt = "3차 " + s3;
+      badges.appendChild(el("span", "lead-tag " + (s3 === "대기(예정)" ? "is-muted" : "is-blue"), s3txt));
+      main.appendChild(badges);
+    }
+
+    const subBits = [];
+    if (l.createdLabel) subBits.push("일자 " + l.createdLabel);
+    if (l.progress) subBits.push(l.progress);
+    else if (l.memos && l.memos.length) subBits.push("메모 " + l.memos.length + "건");
+    main.appendChild(el("span", "lead-sub", subBits.join(" · ") || "기존 DB 리드"));
+
+    head.appendChild(main);
+    head.appendChild(el("span", "lead-chev", "▾"));
+    card.appendChild(head);
+
+    const sheetRow = el("div", "lead-sheet-row");
+    sheetRow.appendChild(el("span", "lead-sheet-info", (l.sheet || "기존DB_메타") + (l.row ? " " + l.row + "행" : "") + " · 전체 번호는 시트에서"));
+    const sheetLink = el("a", "lead-sheet-btn", "시트에서 보기 ↗");
+    sheetLink.href = leadSheetUrl(l);
+    sheetLink.target = "_blank";
+    sheetLink.rel = "noopener noreferrer";
+    sheetLink.setAttribute("aria-label", (l.name || "리드") + " 구글 시트에서 보기 (새 창)");
+    sheetRow.appendChild(sheetLink);
+    card.appendChild(sheetRow);
+
+    const detail = el("div", "lead-detail");
+    if (isExcl || isHold) {
+      detail.appendChild(el("p", "lead-excl-note" + (isHold ? " lead-hold-note" : ""),
+        (isHold ? "보류 · " : "제외 · ") + (s2 || l.smsNote || "")));
+    }
+    const kv = el("dl", "lead-kv");
+    const addKv = (k, v) => {
+      kv.appendChild(el("dt", null, k));
+      kv.appendChild(el("dd", null, v && String(v).trim() ? String(v) : "—"));
+    };
+    addKv("진행상태", l.progress);
+    addKv("일자", l.createdLabel);
+    addKv("설계여부", l.design);
+    addKv("회신여부", l.reply ? "회신 TRUE" : "미회신(FALSE)");
+    addKv("2차 예정", l.sms2At);
+    addKv("2차 발송", l.sms2Status);
+    addKv("3차 예정", l.sms3At);
+    addKv("3차 발송", l.sms3Status);
+    addKv("사전알람", l.alarm);
+    addKv("R열 메모", l.smsNote);
+    detail.appendChild(kv);
+
+    if (l.memos && l.memos.length) {
+      detail.appendChild(el("span", "coach-lbl", "시트 메모 (" + l.memos.length + "건)"));
+      const ul = el("ul", "lead-memo-list");
+      l.memos.forEach((m) => ul.appendChild(el("li", null, "· " + m)));
+      detail.appendChild(ul);
+    }
+
+    card.appendChild(detail);
+
+    head.addEventListener("click", () => {
+      if (leadState.open.has(l.id)) leadState.open.delete(l.id);
+      else leadState.open.add(l.id);
+      const on = leadState.open.has(l.id);
+      card.classList.toggle("is-open", on);
+      head.setAttribute("aria-expanded", on ? "true" : "false");
+    });
+    return card;
+  }
+
   function renderLeadTemplates(leads) {
     const d = sub.leads.data;
     const tpls = d.templates || [];
@@ -3076,11 +3203,22 @@
       const o0 = document.createElement("option");
       o0.value = ""; o0.textContent = "선택 안 함 ({이름} 그대로)";
       selBox.appendChild(o0);
-      leads.forEach((l) => {
-        const o = document.createElement("option");
-        o.value = l.id; o.textContent = l.name + " · " + (l.formLabel || "");
-        if (l.id === leadState.tplLead) o.selected = true;
-        selBox.appendChild(o);
+      const groups = [
+        ["신규 리드", leads.filter((l) => l.form !== "legacy")],
+        ["기존 DB", leads.filter((l) => l.form === "legacy")],
+      ];
+      groups.forEach((pair) => {
+        const arr = pair[1];
+        if (!arr.length) return;
+        const og = document.createElement("optgroup");
+        og.label = pair[0] + " (" + arr.length + ")";
+        arr.forEach((l) => {
+          const o = document.createElement("option");
+          o.value = l.id; o.textContent = l.name + " · " + (l.formLabel || "");
+          if (l.id === leadState.tplLead) o.selected = true;
+          og.appendChild(o);
+        });
+        selBox.appendChild(og);
       });
       selBox.onchange = () => { leadState.tplLead = selBox.value; renderLeads(); };
     }
@@ -3167,53 +3305,140 @@
     const leads = Array.isArray(d.leads) ? d.leads : [];
     const statuses = leadStatuses();
 
+    const newLeads = leads.filter((l) => l.form !== "legacy");
+    const legacy = leads.filter((l) => l.form === "legacy");
+    const legacyTarget = legacy.filter((l) => l.rowState === "target");
+    const legacyExcl = legacy.filter((l) => l.rowState === "excluded");
+    const legacyHold = legacy.filter((l) => l.rowState === "hold");
+    const legacySkip = legacy.filter((l) => l.rowState !== "target");
+    const legacySent = legacyTarget.filter((l) => (l.sms2Status || "").indexOf("발송완료") >= 0);
+    const legacyWait = legacyTarget.filter((l) => (l.sms2Status || "").indexOf("대기") >= 0);
+
     const by = {};
     let active = 0, doneCount = 0;
-    leads.forEach((l) => {
+    newLeads.forEach((l) => {
       const st = leadStatus(l.id);
       by[st] = (by[st] || 0) + 1;
       if (st === "통화중" || st === "콜백예약") active++;
       if (st === "상담완료") doneCount++;
     });
     const misu = by["미착수"] || 0;
-    const cbDoneCount = leads.filter((l) => leadCB(l.id) && leadCBDone(l.id)).length;
+    const cbDoneCount = newLeads.filter((l) => leadCB(l.id) && leadCBDone(l.id)).length;
 
     const stats = $("#leadStats");
     if (stats) {
       stats.innerHTML = "";
       [
-        { icon: "📞", name: "전체 리드", tag: "새 4 · 기존 3", value: leads.length + "명", meta: d.headline || "치아보험 메타 광고 리드", tone: "" },
-        { icon: "⏳", name: "미착수", tag: "응대 전", value: misu + "명", meta: "응대 상태 미변경", tone: misu ? "amber" : "green" },
-        { icon: "💬", name: "통화중·콜백", tag: "진행", value: active + "명", meta: "콜백 완료 " + cbDoneCount + "건", tone: active ? "blue" : "" },
-        { icon: "✅", name: "상담완료", tag: "완료", value: doneCount + "명", meta: "이 브라우저 기준", tone: doneCount ? "green" : "" },
+        { icon: "📞", name: "전체 리드", tag: "신규 " + newLeads.length + " · 기존 DB " + legacy.length, value: leads.length + "명", meta: d.headline || "치아보험 메타 광고 리드", tone: "" },
+        { icon: "⏳", name: "신규 리드 응대", tag: "새 " + newLeads.filter((l) => l.form === "new").length + " · 기존 " + newLeads.filter((l) => l.form === "old").length, value: newLeads.length + "명", meta: "미착수 " + misu + " · 진행 " + active + " · 상담완료 " + doneCount + " · 콜백완료 " + cbDoneCount, tone: misu ? "amber" : "green" },
+        { icon: "📨", name: "기존 DB 발송 대상", tag: "기존DB_메타", value: legacyTarget.length + "명", meta: "2차 발송완료 " + legacySent.length + " · 대기 " + legacyWait.length, tone: "blue" },
+        { icon: "🚫", name: "제외·보류", tag: "제외 " + legacyExcl.length + " · 보류 " + legacyHold.length, value: legacySkip.length + "명", meta: "문자 발송에서 제외", tone: legacySkip.length ? "amber" : "" },
       ].forEach((cfg) => stats.appendChild(statCard(cfg)));
     }
 
+    /* 구분 필터: 전체 / 신규 리드 / 기존 DB / 제외·보류 */
     const fbox = $("#leadFilters");
     if (fbox) {
       fbox.innerHTML = "";
-      ["전체"].concat(statuses).forEach((f) => {
-        const n = f === "전체" ? leads.length : (by[f] || 0);
-        const b = el("button", "filter-chip" + (leadState.filter === f ? " is-active" : ""));
+      [
+        ["all", "전체", leads.length],
+        ["new", "신규 리드", newLeads.length],
+        ["legacy", "기존 DB", legacy.length],
+        ["excl", "제외·보류", legacySkip.length],
+      ].forEach((pair) => {
+        const key = pair[0], label = pair[1], num = pair[2];
+        const b = el("button", "filter-chip" + (leadState.src === key ? " is-active" : ""));
         b.type = "button";
-        b.appendChild(el("span", null, f));
-        b.appendChild(el("b", null, String(n)));
-        b.addEventListener("click", () => { leadState.filter = f; renderLeads(); });
+        b.setAttribute("role", "tab");
+        b.setAttribute("aria-selected", leadState.src === key ? "true" : "false");
+        b.appendChild(el("span", null, label));
+        b.appendChild(el("b", null, String(num)));
+        b.addEventListener("click", () => {
+          leadState.src = key;
+          leadState.sub = "all";
+          leadState.filter = "전체";
+          renderLeads();
+        });
         fbox.appendChild(b);
       });
     }
 
-    const list = leadState.filter === "전체" ? leads : leads.filter((l) => leadStatus(l.id) === leadState.filter);
+    /* 두 번째 줄 상태 필터 — 고른 구분에 맞춰 바뀐다 (신규 리드: 응대 상태 / 기존 DB: 2·3차 발송 상태 / 제외·보류: 제외·보류) */
+    const sbox = $("#leadStatusFilters");
+    if (sbox) {
+      sbox.innerHTML = "";
+      const mkSub = (key, label, num) => {
+        const b = el("button", "filter-chip" + (leadState.sub === key ? " is-active" : ""));
+        b.type = "button";
+        b.appendChild(el("span", null, label));
+        b.appendChild(el("b", null, String(num)));
+        b.addEventListener("click", () => { leadState.sub = key; renderLeads(); });
+        sbox.appendChild(b);
+      };
+      if (leadState.src === "new") {
+        sbox.hidden = false;
+        ["전체"].concat(statuses).forEach((f) => {
+          const n = f === "전체" ? newLeads.length : (by[f] || 0);
+          const b = el("button", "filter-chip" + (leadState.filter === f ? " is-active" : ""));
+          b.type = "button";
+          b.appendChild(el("span", null, f));
+          b.appendChild(el("b", null, String(n)));
+          b.addEventListener("click", () => { leadState.filter = f; renderLeads(); });
+          sbox.appendChild(b);
+        });
+      } else if (leadState.src === "legacy") {
+        sbox.hidden = false;
+        mkSub("all", "전체", legacy.length);
+        mkSub("target", "발송 대상", legacyTarget.length);
+        mkSub("sent", "2차 발송완료", legacySent.length);
+        mkSub("wait", "2차 대기", legacyWait.length);
+        mkSub("excl", "제외·보류", legacySkip.length);
+      } else if (leadState.src === "excl") {
+        sbox.hidden = false;
+        mkSub("all", "전체", legacySkip.length);
+        mkSub("excluded", "제외", legacyExcl.length);
+        mkSub("hold", "보류", legacyHold.length);
+      } else {
+        sbox.hidden = true;
+      }
+    }
+
+    const searchEl = $("#leadSearch");
+    if (searchEl) {
+      if (searchEl.value !== leadState.q) searchEl.value = leadState.q;
+      searchEl.oninput = () => { leadState.q = searchEl.value.trim(); renderLeads(); };
+    }
+
+    let list;
+    if (leadState.src === "new") list = newLeads.slice();
+    else if (leadState.src === "legacy") list = legacy.slice();
+    else if (leadState.src === "excl") list = legacySkip.slice();
+    else list = newLeads.concat(legacy);
+
+    if (leadState.src === "new" && leadState.filter !== "전체") list = list.filter((l) => leadStatus(l.id) === leadState.filter);
+    if (leadState.src === "legacy") {
+      if (leadState.sub === "target") list = list.filter((l) => l.rowState === "target");
+      else if (leadState.sub === "sent") list = list.filter((l) => (l.sms2Status || "").indexOf("발송완료") >= 0);
+      else if (leadState.sub === "wait") list = list.filter((l) => l.rowState === "target" && (l.sms2Status || "").indexOf("대기") >= 0);
+      else if (leadState.sub === "excl") list = list.filter((l) => l.rowState !== "target");
+    }
+    if (leadState.src === "excl") {
+      if (leadState.sub === "excluded") list = list.filter((l) => l.rowState === "excluded");
+      else if (leadState.sub === "hold") list = list.filter((l) => l.rowState === "hold");
+    }
+    if (leadState.q) list = list.filter((l) => leadMatchesQuery(l, leadState.q));
+
     const box = $("#leadList");
     if (box) {
       box.innerHTML = "";
-      if (!list.length) box.appendChild(el("p", "coach-empty", leads.length ? "'" + leadState.filter + "' 상태의 리드가 없어요." : "아직 리드가 없어요."));
-      else list.forEach((l) => box.appendChild(leadCard(l)));
+      if (!list.length) box.appendChild(el("p", "coach-empty", leads.length ? "조건에 맞는 리드가 없어요." : "아직 리드가 없어요."));
+      else list.forEach((l) => box.appendChild(l.form === "legacy" ? leadLegacyCard(l) : leadCard(l)));
     }
     const lsub = $("#leadListSub");
     if (lsub) {
-      const gCount = (g) => leads.filter((l) => (l.gender || "미기재") === g).length;
-      lsub.textContent = "표시 " + list.length + "명 · 전체 " + leads.length + "명 · 새 양식 " + leads.filter((l) => l.form === "new").length + " · 기존 양식 " + leads.filter((l) => l.form === "old").length + " · 성별 남 " + gCount("남") + " · 여 " + gCount("여") + " · 미기재 " + gCount("미기재");
+      lsub.textContent = "표시 " + list.length + "명 · 전체 " + leads.length + "명 (신규 " + newLeads.length + " · 기존 DB " + legacy.length + ")"
+        + " · 기존 DB 발송 대상 " + legacyTarget.length + "(2차 발송완료 " + legacySent.length + " · 대기 " + legacyWait.length + ")"
+        + " · 제외 " + legacyExcl.length + " · 보류 " + legacyHold.length;
     }
     const tabLabel = $("#mlTabLeadsLabel");
     if (tabLabel) tabLabel.textContent = "리드 응대 (" + leads.length + "명)";
@@ -6109,17 +6334,18 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", creations: "#viewCreations" };
-  /* ── 상단 메뉴 그룹 (2026-12-24 R 님 "위의 메뉴가 지저분하다" → 15개 탭을 5그룹으로) ──
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", creations: "#viewCreations", webapps: "#viewWebApps" };
+  /* ── 상단 메뉴 그룹 (2026-12-24 R 님 "위의 메뉴가 지저분하다" → 15개 탭을 그룹으로, "웹앱도 제일위에 탭 안으로" → 🧩 웹앱 그룹 추가) ──
      그룹 버튼·하위 탭 버튼은 index.html(#viewSwitch · #subSwitch)에 있고, 여기서는 그룹↔화면 연결만 한다.
      · 그룹을 누르면 그 그룹에서 마지막으로 보던 하위 탭(없으면 첫 탭)으로 간다.
-     · 탭이 하나뿐인 그룹(🧮 연금·은퇴)은 하위 줄을 숨기고 화면 안의 자체 계산기 서브탭을 그대로 쓴다. */
+     · 탭이 하나뿐인 그룹(🧮 연금·은퇴 · 🧩 웹앱)은 하위 줄을 숨기고 화면 안의 자체 서브탭을 그대로 쓴다. */
   const NAV_GROUPS = {
     today: ["today", "news"],
     channel: ["sns", "seo", "trials", "creations"],
-    sales: ["metaleads", "coaching", "biseoting"],
+    sales: ["metaleads", "coaching", "monitor"],
     pension: ["calc"],
-    life: ["insurance", "gifti", "points", "books", "monitor"],
+    life: ["insurance", "gifti", "points", "books", "biseoting"],
+    webapps: ["webapps"],
   };
   const VIEW_GROUP = {};
   Object.keys(NAV_GROUPS).forEach((g) => NAV_GROUPS[g].forEach((v) => { VIEW_GROUP[v] = g; }));

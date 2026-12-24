@@ -3,6 +3,14 @@
   "updatedAtLabel": "2026-12-22(화) 23:15 KST 노션 조회",
   "asOfLabel": "2026-12-22(화) 23:15 KST 노션 고객 DB 기준 · 공유 캘린더(읽기 전용) 포함",
   "source": "노션 「고객 보장분석 · 비교설계 코칭 DB」 실제 고객 10명 + 공유 캘린더 「김미경 퍼포머」 고객 일정 7건",
+  "linksUpdatedAt": "2026-12-24",
+  "links": [
+    { "key": "code", "label": "코드", "icon": "💻", "url": "https://bit.ly/4ALoNMO" },
+    { "key": "customer", "label": "고객정보", "icon": "👤", "url": "https://bit.ly/4k51iaV" },
+    { "key": "calendar", "label": "캘린더", "icon": "📅", "url": "https://bit.ly/3W9FvqC" },
+    { "key": "drive", "label": "구글드라이브", "icon": "📁", "url": "https://bit.ly/4luaKY0" },
+    { "key": "onboarding", "label": "온보딩자료", "icon": "📘", "url": "https://bit.ly/4kvq18T" }
+  ],
   "stages": [
     "TA",
     "AP",

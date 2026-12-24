@@ -943,12 +943,13 @@ p { margin: 0; }
   text-align: center;
 }
 
-/* ───────────── 화면 전환 · 그룹 내비 (v39 · 5그룹 + 하위 탭) ─────────────
-   2026-12-24 R 님 "데일리 대시보드 위의 메뉴가 지저분한것 같아" →
-   ㉠ 그룹 5개가 한 줄(항상 한 줄, 줄바꿈 없음) ㉡ 활성 그룹의 하위 탭만 아래 한 줄(좁으면 가로 스크롤) */
+/* ───────────── 화면 전환 · 그룹 내비 (v40 · 6그룹 + 하위 탭) ─────────────
+   2026-12-24 R 님 "데일리 대시보드 위의 메뉴가 지저분한것 같아" → 15개 탭을 그룹으로 정리,
+   같은 날 "웹앱도 제일위에 탭 안으로" → 🧩 웹앱 그룹 추가
+   ㉠ 그룹 6개가 한 줄(항상 한 줄, 줄바꿈 없음) ㉡ 활성 그룹의 하위 탭만 아래 한 줄(좁으면 가로 스크롤) */
 .viewswitch {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
   background: var(--bg-veil);
   border: 1px solid var(--line);
@@ -1026,7 +1027,7 @@ p { margin: 0; }
 }
 @media (max-width: 520px) {
   .viewswitch { gap: 3px; padding: 4px; }
-  .navgroup-btn { min-height: 42px; padding: 7px 2px; font-size: 12px; gap: 3px; }
+  .navgroup-btn { min-height: 42px; padding: 7px 1px; font-size: 11.5px; gap: 2px; }
   .navgroup-btn .vl { display: none; }
   .navgroup-btn .vs { display: inline; }
   .subswitch { gap: 5px; margin-bottom: 12px; }
@@ -3689,6 +3690,53 @@ body.is-share-mode .deleted-box { display: none !important; }
 .filter-chip:hover { border-color: var(--line-strong); }
 .filter-chip.is-active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
 .filter-chip.is-active b { background: var(--card); color: var(--accent-ink); }
+
+/* 📋 김미경 코칭 바로가기 링크 5개 (2026-12-24) */
+.coach-links {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.coach-link {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 54px; padding: 8px 4px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--card); box-shadow: var(--shadow);
+  text-decoration: none; color: var(--ink);
+  font-size: 12px; font-weight: 800; text-align: center; word-break: keep-all;
+  transition: border-color .15s ease, transform .1s ease, background .15s ease;
+}
+.coach-link:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.coach-link:active { transform: scale(.98); }
+.coach-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.coach-link-ico { font-size: 16px; line-height: 1; }
+.coach-link-arrow { font-size: 10px; font-weight: 700; color: var(--muted); }
+@media (max-width: 520px) {
+  .coach-links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .coach-link { min-height: 48px; font-size: 11.5px; }
+}
+
+/* 📞 리드 검색 · 필터 */
+.lead-searchrow { margin-bottom: 2px; }
+.lead-search { margin-bottom: 8px; }
+
+/* 📞 기존 DB(기존DB_메타) 리드 카드 */
+.lead-form.is-legacy { background: var(--bg-veil); color: var(--ink-2); border: 1px solid var(--line); }
+.lead-tag.is-red { background: var(--red-soft); color: var(--red); }
+.lead-tag.is-blue { background: var(--blue-soft); color: var(--blue); }
+.lead-tag.is-muted { background: var(--bg-veil); color: var(--muted); }
+.lead-card.is-excluded { border-left: 4px solid var(--line-strong); }
+.lead-card.is-hold { border-left: 4px solid var(--blue); }
+.lead-card.is-excluded .lead-nm, .lead-card.is-hold .lead-nm { color: var(--ink-2); }
+.lead-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 1px; }
+.lead-kv { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 8px; margin: 0 0 9px; font-size: 11.5px; line-height: 1.5; }
+.lead-kv dt { font-weight: 700; color: var(--muted); word-break: keep-all; }
+.lead-kv dd { margin: 0; font-weight: 600; color: var(--ink-2); word-break: keep-all; overflow-wrap: anywhere; }
+.lead-memo-list { margin: 0 0 9px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.lead-memo-list li { font-size: 11.5px; font-weight: 600; color: var(--accent-ink); line-height: 1.5; word-break: keep-all; }
+.lead-excl-note { margin: 0 0 8px; padding: 7px 9px; border-radius: 9px; background: var(--red-soft); color: var(--red); font-size: 11.5px; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+.lead-hold-note { background: var(--blue-soft); color: var(--blue); }
 
 .coach-empty { font-size: 12.5px; color: var(--muted); padding: 8px 2px; }
 .coach-list { display: flex; flex-direction: column; gap: 8px; }
