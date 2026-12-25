@@ -983,6 +983,7 @@
   const BISO_URL = "data/biseoting.json";
   const COACH_URL = "data/coaching.json";
   const LEADS_URL = "data/leads.json";
+  const STOCKS_URL = "data/stock-signals.json";
 
   const sub = {
     news: { loaded: false, data: null, dayIndex: 0 },
@@ -998,6 +999,7 @@
     biseoting: { loaded: false, data: null },
     coaching: { loaded: false, data: null },
     leads: { loaded: false, data: null },
+    stocks: { loaded: false, data: null },
   };
 
   function fmtNum(n) {
@@ -6334,7 +6336,7 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", creations: "#viewCreations", webapps: "#viewWebApps" };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", stocks: "#viewStocks", creations: "#viewCreations", webapps: "#viewWebApps" };
   /* ── 상단 메뉴 그룹 (2026-12-24 R 님 "위의 메뉴가 지저분하다" → 15개 탭을 그룹으로, "웹앱도 제일위에 탭 안으로" → 🧩 웹앱 그룹 추가) ──
      그룹 버튼·하위 탭 버튼은 index.html(#viewSwitch · #subSwitch)에 있고, 여기서는 그룹↔화면 연결만 한다.
      · 그룹을 누르면 그 그룹에서 마지막으로 보던 하위 탭(없으면 첫 탭)으로 간다.
@@ -6344,13 +6346,13 @@
     channel: ["sns", "seo", "trials", "creations"],
     sales: ["metaleads", "coaching", "monitor"],
     pension: ["calc"],
-    life: ["insurance", "gifti", "points", "books", "biseoting"],
+    life: ["insurance", "gifti", "points", "books", "biseoting", "stocks"],
     webapps: ["webapps"],
   };
   const VIEW_GROUP = {};
   Object.keys(NAV_GROUPS).forEach((g) => NAV_GROUPS[g].forEach((v) => { VIEW_GROUP[v] = g; }));
   const groupLastView = {};
-  const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, biseoting: BISO_URL, coaching: COACH_URL, leads: LEADS_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL };
+  const SUB_URL = { news: NEWS_URL, sns: SNS_URL, gifti: GIFT_URL, points: POINTS_URL, seo: SEO_URL, trials: TRIALS_URL, metaads: META_URL, biseoting: BISO_URL, coaching: COACH_URL, leads: LEADS_URL, creations: CREATIONS_URL, insurance: INS_URL, books: BOOKS_URL, stocks: STOCKS_URL };
 
   async function loadSub(name, url) {
     if (sub[name].loaded && sub[name].data) return sub[name].data;
@@ -6386,6 +6388,7 @@
     else if (name === "creations") renderCreations();
     else if (name === "insurance") renderInsurance();
     else if (name === "books") renderBooks();
+    else if (name === "stocks") { if (window.PickleStocks && window.PickleStocks.render) window.PickleStocks.render(sub.stocks.data); }
     else if (name === "calc") calcRender();
   }
 

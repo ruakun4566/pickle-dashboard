@@ -10,6 +10,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css?v=40">
+<link rel="stylesheet" href="css/stocks.css?v=1">
 </head>
 <body>
 
@@ -138,6 +139,7 @@
       <button type="button" class="subswitch-btn" data-view="points" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✈️</span><span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
       <button type="button" class="subswitch-btn" data-view="books" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📚</span><span class="vl">독서·책장</span><span class="vs">독서</span></button>
       <button type="button" class="subswitch-btn" data-view="biseoting" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">💬</span><span class="vl">비서팅</span><span class="vs">비서팅</span></button>
+      <button type="button" class="subswitch-btn" data-view="stocks" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📈</span><span class="vl">종목 타점</span><span class="vs">타점</span></button>
     </nav>
 
     <!-- 공유 가능 탭에서만 보이는 공유 버튼 바 (로그인 상태) -->
@@ -879,6 +881,23 @@
           <span class="booksub-ico" aria-hidden="true">🎯</span><span class="booksub-label">독파 챌린지</span>
         </button>
       </nav>
+    </section>
+
+    <!-- ── 📈 종목 타점 (2026-12-25 R 님 지시 · 종목 타점 대시보드 실전 핵심판) ─────────── -->
+    <section class="view stk-view" id="viewStocks" hidden aria-labelledby="stocksTitle">
+
+      <p class="stk-disclaimer" role="note">지표 정리·리스크 관리 참고용이며 매매 권유가 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</p>
+
+      <div class="hero-card stk-hero">
+        <p class="hero-eyebrow">3초 판단 · 거시 방어 프레임 · 매수·매도 조건</p>
+        <h2 id="stocksTitle">📈 종목 타점</h2>
+        <p class="hero-sub" id="stocksAsOf">불러오는 중…</p>
+      </div>
+
+      <div id="stocksBody"><p class="stk-loading">불러오는 중…</p></div>
+
+      <p class="footnote" id="stocksNote"></p>
+
     </section>
 
     <!-- ── 🎨 제작물 ─────────────────────────────────────── -->
@@ -1902,6 +1921,7 @@
 
 <script src="js/twogen.js?v=2"></script>
 <script src="js/compare.js?v=3"></script>
-<script src="js/app.js?v=49"></script>
+<script src="js/stocks.js?v=1"></script>
+<script src="js/app.js?v=50"></script>
 </body>
 </html>

@@ -27,6 +27,9 @@
 | `data/creations.json` | 🎨 제작물 **이미지·영상·문서·웹앱 누적 목록** — 별도 파일 |
 | `data/insurance.json` | 🛡️ 내 보험 **가입 계약 · 월별 인출 이력 · 실효 D-day** — 별도 파일 |
 | `data/books.json` | 📚 독서 · **소장 도서·독서록·독파 챌린지** 초기/예시 데이터 — 별도 파일 (수정분은 기기 localStorage) |
+| `data/stock-signals.json` | 📈 종목 타점 **일봉 지표·가격 5칸·거시 4지표·탈출/회복 단계** (`scripts/update_stock_signals.py` 가 생성) — 별도 파일 (2026-12-25 추가) |
+| `css/stocks.css` · `js/stocks.js` | 📈 종목 타점 전용 스타일·렌더 (`.stk-` 접두사, 외부 CDN 없음) |
+| `scripts/update_stock_signals.py` | Yahoo Finance chart API 로 `stock-signals.json` 을 한 번에 갱신 |
 | `scripts/update_dashboard.py` | 아침 브리핑에서 `dashboard.json` 을 갱신하고 커밋·푸시 |
 | `scripts/add_creation.py` | 새로 만든 이미지·영상·문서를 `creations.json` 에 누적 (원본은 `assets/` 로 복사) |
 | `scripts/sns_snapshot.py` | 날짜별 SNS 스냅샷을 `sns-history.json` 에 누적(같은 날짜는 갱신) |
@@ -149,6 +152,19 @@ R 님 지시(2026-12-17 22:33) — *"데일리 대시보드에 독서 책장정�
 - **구조**: `books[]`(`id`·`title`·`author`·`form`(paper/ebook/webtoon)·`status`(unread/reading/done)·`unit`·`current`·`total`·`note`·`startedAt`·`finishedAt`·`sample`) · `logs[]`(`bookId`·`title`·`rating`·`quote`·`review`·`date`·`sample`) · `challenge`(`year`·`goals{연도:권수}`·`monthGoals{'YYYY-MM':권수}`)
 - `sample: true` 인 항목은 화면에 **'예시'** 배지가 붙고, ✏️로 고치거나 저장하면 사라집니다.
 - `dashboard.json` 과 별도 파일이라 매일 아침 `update_dashboard.py` 가 건드리지 않습니다(`KEEP_APART`).
+
+## 📈 종목 타점 (`data/stock-signals.json` · `js/stocks.js`)
+
+R 님 지시(2026-12-25 23:54) — 네이버 블로그 「종목 타점 대시보드 PRO (8개 모듈)」를 기존 대시보드 테마 그대로 **💰 내 생활 › 📈 종목 타점** 서브탭으로 옮긴 **실전 핵심판**. 화면 맨 위에 면책 배너가 붙고(스크롤해도 따라옴) 모든 수치에 기준일·출처를 붙입니다. 없는 값은 지어내지 않고 **미확인**으로 표시합니다.
+
+- **기본 5슬롯**: `IVV` · `ISSP.AS` · `IBIT` · `ETHA` · `QQQ`. **✏️ 슬롯 편집**으로 5칸을 바꿀 수 있고(예비 10종목 포함 15개 목록, 중복 금지) 이 기기 `localStorage` **`pickle-daily-stocks-v1`** 에 저장 · **기본값 복원** 가능.
+- **ISSP.AS**: Yahoo 에 종목 정보만 있고 시세가 없어, 같은 ISIN(IE0031442068)의 Euronext Amsterdam 티커 **IUSA.AS** 로 대체 조회합니다(2026-12-24 종가 €68.85 일치 확인). 카드에 안내 문구와 `데이터 심볼 IUSA.AS` 표시.
+- **3초 판단 히어로 카드**: 종합 점수(0~100, 산정 내역 `추세 + 과매도 + 리스크 + 거시회복`), 상태 배지(분할 매수 / 분할 관찰 / 관망·현금 사수 / 회피), `탈출 n/4 경고` · `회복 n/3` 배지, 4칸 요약(1차 진입가 · 손절가 · 1차 목표가 · ATR 권장 비중), 100일선 아래이거나 탈출 2단계 이상이면 **물타기 금지 경고 박스**.
+- **거시 방어 프레임(2×2)**: VIX(18/22/28/40 구간) · 달러인덱스 DXY(≥106 경고) · 미 10년물(≥5.0% 압박) · 비트코인(USD·KRW, 20/50/200주선, 주봉 추세 n/4). 탈출 n/4(VIX≥22·DXY≥106·10Y≥5.0%·S&P500 200일선 하회) · 회복 n/3(20일선 위 3일 연속·VIX 18 미만 5일·거래량 20봉 평균 1.2배 반등) 진행 바와 현금 비중 가이드.
+- **차트**: 일봉 종가 + MA20/60/100 + 볼린저(20,2) 상·하단 + RSI 14 미니 차트. 60/120/260일 전환, 누르거나 끌면 그날 값 읽기(종가·MA·%B·RSI). 순수 SVG(외부 라이브러리 없음).
+- **매수·매도 조건 체크리스트**: %B · 스토캐스틱 %K(14) · CCI(20) · RSI 14 — 100일선 위면 완화 기준(12/22/−100/36), 아래면 엄격 기준(2/15/−130/28). 매도 4조건(%B≥96·%K≥88·CCI≥140·RSI≥75) 중 3개 이상이면 매도 신호. **주봉 20주선 필터**(하회 시 추세매수 금지 배지) · 최근 20봉 하위 15% 구간 · 가격 5칸(1차/2차 매수 · 1차/2차 목표 · 손절) · 손익비(R:R) · ATR(14) 기반 권장 비중(≤15%).
+- **값 직접 수정**: 시세 카드의 `값 직접 수정`을 열어 현재가·1차 진입가·손절가·1차 목표가를 이 기기에만 덮어쓰기(비우거나 `수정 되돌리기` → 자동 계산값).
+- **갱신**: `python3 scripts/update_stock_signals.py` (한 번에 `data/stock-signals.json` 생성·커밋 전 단계까지). Yahoo 요청이 몰리면 429 를 주므로 요청 간 1.6초 간격 · 실패 시 재시도 · `Mozilla/5.0` UA 를 씁니다. 거래량 0(장중 스테일 호가) 일봉은 지표 계산에서 제외하고 `meta.warnings` 에 남깁니다.
 
 ## 🧮 연금·은퇴 (👨‍👧 2대연금 · ⚖️ 2대연금 vs 글로벌유배당 · 세액공제 환급 · 연금 갭 · 핵심 기준)
 
