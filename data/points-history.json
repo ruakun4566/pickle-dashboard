@@ -1,27 +1,25 @@
 {
   "meta": {
-    "updated_at": "2026-12-16T08:30:00+09:00",
+    "updated_at": "2026-12-25T10:35:00+09:00",
     "note": "확인된 잔액만 기록한다. 확인되지 않은 날짜·항목은 null (추정 금지). 옥션 스마일캐시는 12-07 실측 530원 이후 매일 +20원 누적 추정치다.",
     "programs": {
-      "koreanair": { "label": "대한항공 스카이패스", "unit": "마일", "icon": "✈️", "estimated": false, "note": "11-04 총 잔액 메일 100,957 → 12-09 메일 101,069" },
-      "asiana": { "label": "아시아나클럽", "unit": "마일", "icon": "🛫", "estimated": false, "note": "10-31 기준 사용가능 20,607마일 · 2026-12-17 대한항공 통합" },
-      "smilecash": { "label": "옥션 스마일캐시", "unit": "원", "icon": "🛍️", "estimated": true, "note": "옥션 매일플러스 퀴즈 +20원 누적 추정. 12-07 실측 530원(소멸예정 70원)" },
+      "koreanair": { "label": "대한항공 스카이패스", "unit": "마일", "icon": "✈️", "estimated": false, "note": "12-06 기준 101,069마일 · 2027-12-31 만료 8,951마일 (1년 전 카운트다운 시작)" },
+      "asiana": { "label": "아시아나클럽", "unit": "마일", "icon": "🛫", "estimated": false, "note": "11-30 기준 20,607마일 · 12-22 계정 통합 완료 (합산은 홈페이지에서 전환 신청 필요: 탑승 1:1·제휴 1:0.82)" },
+      "smilecash": { "label": "옥션 스마일캐시", "unit": "원", "icon": "🛍️", "estimated": true, "note": "옥션 매일플러스 퀴즈 +20원 누적 추정 (12-25 약 910원). 12-07 실측 530원(소멸예정 70원)" },
       "naverpay": { "label": "네이버페이 포인트", "unit": "원", "icon": "🟢", "estimated": false, "note": "12-08부터 로그아웃 상태 — 이후 잔액 미확인 (마지막 확인 12-07 7,597원)" },
       "lifecare": { "label": "LG라이프케어몰 U포인트", "unit": "P", "icon": "💠", "estimated": false, "note": "11-16 SSO 첫 가입 후 조회 — U포인트·마이포인트·적립금 모두 0P" },
       "gallup": { "label": "한국갤럽 패널", "unit": "P", "icon": "📋", "estimated": false, "note": "12-10 가입 · 프로필 500P·설문 300P는 신청 마감이 지나 잔액 미확인" }
     },
     "expirations": [
-      { "program": "asiana", "date": "2026-12-16", "time": "18:00", "amount": null, "note": "아시아나 마일리지 사후적립·가족 마일리지 합산 신청 마감 (12-17부터 대한항공 규정으로 재등록)" },
-      { "program": "asiana", "date": "2026-12-17", "amount": null, "note": "아시아나클럽 서비스센터 종료 → 대한항공 통합 · 제휴카드 스카이패스 1:0.82 전환" },
-      { "program": "asiana", "date": "2027-01-01", "amount": 0, "note": "소멸 예정 마일리지 0마일" },
+      { "program": "daiso", "date": "2026-12-31", "amount": 5, "note": "다이소 멤버십 포인트 총 211P 중 5P 소멸 예정 (12-03 메일)" },
       { "program": "koreanair", "date": "2026-12-31", "amount": 0, "note": "2026년 말 소멸 0마일" },
-      { "program": "koreanair", "date": "2027-12-31", "amount": 8951, "note": "소멸 예정 마일리지" },
+      { "program": "asiana", "date": "2027-01-01", "amount": 0, "note": "소멸 예정 마일리지 0마일 (전환 신청 대기)" },
+      { "program": "koreanair", "date": "2027-12-31", "amount": 8951, "note": "소멸 예정 마일리지 (약 12개월 남음 · 카운트다운 시작)" },
       { "program": "koreanair", "date": "2028-12-31", "amount": 11174, "note": "소멸 예정 마일리지" }
     ],
     "todo": [
-      { "date": "2026-12-16", "label": "아시아나 사후적립·가족합산 18:00 마감 · U+유모바일 Npay 5,000원권 등록 마감" },
-      { "date": "2026-12-17", "label": "대한항공 통합 — 스카이패스 계정 사전 연결·제3자 제공 동의" },
-      { "date": "2026-12-31", "label": "연말 소멸 — 건강보험 스케일링, LG U+ VIP 콕·데이터 2GB, 연금저축·IRP 세액공제 900만" }
+      { "date": "2026-12-31", "label": "다이소 5P 소멸 · 건강보험 스케일링 · LG U+ VIP 콕·데이터 2GB · 연금저축·IRP 900만" },
+      { "date": "2027-01-01", "label": "대한항공 홈페이지에서 아시아나 마일리지 스카이패스 전환 신청 검토 (탑승 1:1 · 제휴 1:0.82)" }
     ]
   },
   "history": [
@@ -102,6 +100,12 @@
       "balances": { "koreanair": null, "asiana": null, "smilecash": 710, "naverpay": null, "lifecare": null, "gallup": null },
       "note": "옥션 퀴즈 +20원 → 약 710원 추정",
       "source": "memory/episodes/2026-12-15-1009~2026-12-15-1802"
+    },
+    {
+      "date": "2026-12-25",
+      "balances": { "koreanair": 101069, "asiana": 20607, "smilecash": 910, "naverpay": null, "lifecare": null, "gallup": null },
+      "note": "대한항공 101,069(12-06 기준)·아시아나 20,607(11-30 기준)·옥션 스마일캐시 약 910원 추정. 다이소 211P 중 5P 12-31 소멸 예정.",
+      "source": "scheduled-actions/🎁-포인트·마일리지-소멸-및-만료-점검 (12-25 정기 점검)"
     }
   ]
 }
