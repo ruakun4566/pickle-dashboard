@@ -1,22 +1,38 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T03:10:22+09:00",
-    "generated_date": "2026-12-26",
+    "generated_at": "2026-12-27T03:10:31+09:00",
+    "generated_date": "2026-12-27",
     "owner": "R",
-    "briefing": "12/26(토) 치아 문자 49건(09:00 2차 6·09:10 회신 3·10:00 3차 40) · 미착수 37건·콜백 0건 · 19:30 유니클로 방문 · 12/29 어니스트펀드·보험개발원·신세계 마감",
-    "version": 43
+    "briefing": "12/27(일): 치아 3차 자동문자 47건 예정(전일 49건 정상 완료), 미착수 37건·콜백 0건. 연말 마감(12/29 어니스트펀드·신세계·보험개발원, 12/31 메리츠·연금계좌) D-2~4.",
+    "version": 44
   },
   "schedule": [
     {
-      "date": "2026-12-26",
-      "time": "02:30",
-      "title": "보장체크 프로 (https://bojangcheck.kr/start)",
+      "date": "2026-12-27",
+      "time": "01:00",
+      "title": "백수진님 체크 (해외정기체류보험)",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-27",
+      "time": "01:30",
+      "title": "기존 보험 체크 -> 피드백",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-27",
+      "time": "08:00",
+      "title": "매주 - 빨래",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-26",
+      "date": "2026-12-27",
       "time": "09:00",
       "title": "원수사 수납 (토스)",
       "category": "finance",
@@ -24,17 +40,25 @@
       "note": ""
     },
     {
-      "date": "2026-12-26",
+      "date": "2026-12-27",
       "time": "09:00",
-      "title": "YAT1 - 9.7 (5)",
+      "title": "YAT1 - 9.7 (6)",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-26",
-      "time": "19:30",
-      "title": "유니클로 방문 - 심리스다운파카 https://www.uniqlo.com/kr/ko/products/E486176-000/00?colorDisplayCode=69&sizeDisplayCode=008",
+      "date": "2026-12-27",
+      "time": "09:30",
+      "title": "해야 할 일",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-27",
+      "time": "22:00",
+      "title": "매주 - 환수",
       "category": "life",
       "place": "",
       "note": ""
