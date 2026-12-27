@@ -1,38 +1,46 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T03:08:41+09:00",
+    "generated_at": "2026-12-28T03:08:50+09:00",
     "generated_date": "2026-12-28",
     "owner": "R",
     "briefing": "12/28(월) 치아 3차 마지막 15건(10:00) · 조홍진 AP(15:00 합정) · 흥Good/운전자상해 자동이체 · 유니클로 재주문·토스뱅크 보안메일 도착",
-    "version": 45
+    "version": 46
   },
   "schedule": [
     {
-      "date": "2026-12-27",
+      "date": "2026-12-28",
       "time": "01:00",
-      "title": "백수진님 체크 (해외정기체류보험)",
+      "title": "조경아님 태아보험",
       "category": "finance",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-27",
-      "time": "01:30",
-      "title": "기존 보험 체크 -> 피드백",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-27",
-      "time": "08:00",
-      "title": "매주 - 빨래",
+      "date": "2026-12-28",
+      "time": "04:00",
+      "title": "매월 25일까지 자동이체 연체관리",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-27",
+      "date": "2026-12-28",
+      "time": "06:30",
+      "title": "쇼핑리스트",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-28",
+      "time": "07:00",
+      "title": "개인 업무 (해야 되는 일)",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-28",
       "time": "09:00",
       "title": "원수사 수납 (토스)",
       "category": "finance",
@@ -40,25 +48,9 @@
       "note": ""
     },
     {
-      "date": "2026-12-27",
-      "time": "09:00",
-      "title": "YAT1 - 9.7 (6)",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-27",
-      "time": "09:30",
-      "title": "해야 할 일",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-27",
-      "time": "22:00",
-      "title": "매주 - 환수",
+      "date": "2026-12-28",
+      "time": "10:00",
+      "title": "3차 치아db 리드 메시지 예약 발송",
       "category": "life",
       "place": "",
       "note": ""
