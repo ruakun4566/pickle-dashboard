@@ -212,6 +212,13 @@
   // 초기화(loadStore)는 아래 도우미·기본구조 정의가 모두 끝난 뒤에 실행한다.
   let store = null;
 
+  function emptyOcr() {
+    return {
+      busy: false, phase: "idle", pct: 0, status: "", error: "",
+      text: "", parsed: null, applied: false, files: [], current: "",
+    };
+  }
+
   const st = {
     tab: "report",
     reportPreview: false,
@@ -219,12 +226,15 @@
     itemFormOpen: false,
     armedDeleteCust: null,
     openStages: {},
+    // 접힘 패널 열림 상태 (renderAll 이 innerHTML 을 다시 그려도 유지)
+    panels: { raw: false, summary: false, compare: false, edit: false, check: false, import: false, quick: false },
     upload: null,
     pasteText: "",
     paste: null,
     drag: false,
     bound: false,
     msg: "",
+    ocr: emptyOcr(),
   };
 
   /* ── 도우미 ─────────────────────────────────────────── */
@@ -1015,6 +1025,630 @@
     st.msg = (AGE_BANDS[band] || AGE_BANDS["40"]).label + " 권장 기준 프리셋을 적용했어요.";
   }
 
+  /* =========================================================
+     v2 · 증권 캡처·PDF 자동 읽기 (브라우저 내부 전용)
+     - parsePolicyText(text): 한국 보험증권·가입내역서 텍스트에서 보험사·보험료·
+       납입기간·만기·실손 세대·핵심 담보 금액·인적사항을 추출한다.
+     - PDF.js(텍스트 레이어 → 스캔 페이지는 canvas → OCR)·Tesseract.js(kor+eng)
+       라이브러리는 필요할 때만 CDN 에서 동적으로 불러오고, 파일 내용은 어디로도 보내지 않는다.
+     ========================================================= */
+
+  /* ── 한국어 금액 표기 파서 ──────────────────────────── */
+  function parseWonText(s) {
+    const t = String(s || "").replace(/[\s,]/g, "");
+    let total = 0, matched = false, m;
+    const re = /(\d+(?:\.\d+)?)(억|천만|만|천)/g;
+    while ((m = re.exec(t))) {
+      const n = Number(m[1]);
+      const u = m[2];
+      if (u === "억") total += n * 100000000;
+      else if (u === "천만") total += n * 10000000;
+      else if (u === "만") total += n * 10000;
+      else if (u === "천") total += n * 1000;
+      matched = true;
+    }
+    if (matched) return Math.round(total);
+    const p = t.match(/(\d+(?:\.\d+)?)/);
+    if (p) return Math.round(Number(p[1]));
+    return 0;
+  }
+  const MONEY_UNIT_RE = /(\d[\d,]*(?:\.\d+)?\s*(?:억|천\s*만|만|천)(?:\s*\d[\d,]*(?:\.\d+)?\s*(?:천\s*만|만|천))?\s*원?)/;
+  const MONEY_WON_RE = /(\d[\d,]{2,})\s*원/;
+  const MONEY_NUM_RE = /(\d[\d,]{3,})/;
+  function findMoney(s) {
+    const t = String(s || "");
+    let m = t.match(MONEY_UNIT_RE);
+    if (m) {
+      const w = parseWonText(m[1]);
+      if (w > 0) return { won: w, token: m[1].trim(), index: m.index };
+    }
+    m = t.match(MONEY_WON_RE);
+    if (m) {
+      const w = parseWonText(m[1]);
+      if (w > 0) return { won: w, token: m[0].trim(), index: m.index };
+    }
+    m = t.match(MONEY_NUM_RE);
+    if (m) {
+      const w = Number(m[1].replace(/,/g, ""));
+      if (isFinite(w) && w > 0) return { won: w, token: m[1], index: m.index };
+    }
+    return null;
+  }
+  function toManwon(won) {
+    return Math.round((Number(won) / 10000) * 10) / 10;
+  }
+
+  /* ── 보험사 인식 (약칭·OCR 띄어쓰기 허용) ────────────── */
+  const OCR_INSURERS = [
+    { name: "삼성생명", keys: ["삼성생명"] },
+    { name: "삼성화재", keys: ["삼성화재", "삼성손해보험", "삼성손보"] },
+    { name: "한화생명", keys: ["한화생명"] },
+    { name: "한화손해보험", keys: ["한화손해보험", "한화손보", "한화화재"] },
+    { name: "교보생명", keys: ["교보생명"] },
+    { name: "현대해상", keys: ["현대해상"] },
+    { name: "DB손해보험", keys: ["db손해보험", "db손보"] },
+    { name: "DB생명", keys: ["db생명"] },
+    { name: "KB손해보험", keys: ["kb손해보험", "kb손보"] },
+    { name: "KB라이프", keys: ["kb라이프", "kb생명"] },
+    { name: "메리츠화재", keys: ["메리츠화재", "메리츠손해보험", "메리츠"] },
+    { name: "흥국생명", keys: ["흥국생명"] },
+    { name: "흥국화재", keys: ["흥국화재", "흥국손해보험"] },
+    { name: "동양생명", keys: ["동양생명"] },
+    { name: "신한라이프", keys: ["신한라이프", "신한생명"] },
+    { name: "NH농협생명", keys: ["nh농협생명", "농협생명"] },
+    { name: "NH농협손해보험", keys: ["nh농협손해보험", "농협손해보험", "nh농협손보", "농협손보"] },
+    { name: "IBK연금보험", keys: ["ibk연금보험", "ibk연금"] },
+    { name: "KDB생명", keys: ["kdb생명"] },
+    { name: "ABL생명", keys: ["abl생명"] },
+    { name: "라이나생명", keys: ["라이나생명"] },
+    { name: "라이나손해보험", keys: ["라이나손해보험", "라이나손보"] },
+    { name: "롯데손해보험", keys: ["롯데손해보험", "롯데손보"] },
+    { name: "하나생명", keys: ["하나생명"] },
+    { name: "하나손해보험", keys: ["하나손해보험", "하나손보"] },
+    { name: "푸본현대생명", keys: ["푸본현대생명", "푸르덴셜생명"] },
+    { name: "미래에셋생명", keys: ["미래에셋생명"] },
+    { name: "AIA생명", keys: ["aia생명"] },
+    { name: "처브라이프", keys: ["처브라이프", "처브생명"] },
+    { name: "에이스손해보험", keys: ["에이스손해보험", "에이스손보", "ace손해보험", "ace손보"] },
+  ];
+  const LOOSE_RE_CACHE = {};
+  function looseRe(word) {
+    const key = "l:" + word;
+    if (!LOOSE_RE_CACHE[key]) {
+      const src = String(word).split("").map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*");
+      LOOSE_RE_CACHE[key] = new RegExp(src, "gi");
+    }
+    const re = LOOSE_RE_CACHE[key];
+    re.lastIndex = 0;
+    return re;
+  }
+  function findInsurerHits(text) {
+    const hits = [];
+    OCR_INSURERS.forEach((ins) => {
+      ins.keys.forEach((k) => {
+        const re = looseRe(k);
+        let m;
+        while ((m = re.exec(text))) {
+          hits.push({ name: ins.name, index: m.index, end: m.index + m[0].length });
+          if (m.index === re.lastIndex) re.lastIndex++;
+        }
+      });
+    });
+    hits.sort((a, b) => a.index - b.index || (b.end - b.index) - (a.end - a.index));
+    const out = [];
+    hits.forEach((h) => {
+      if (out.some((o) => h.index < o.end && h.end > o.index)) return;
+      out.push(h);
+    });
+    return out;
+  }
+
+  /* ── 핵심 담보 추출 ─────────────────────────────────── */
+  const OCR_COVERS = [
+    { key: "cancer", re: /(일반\s*암|암\s*진단\s*비?|암\s*진단|암\s*보장)/g },
+    { key: "minorcancer", re: /(유사\s*암|소액\s*암|갑상선\s*암|기타\s*피부\s*암|제자리\s*암)/g },
+    { key: "brain", re: /(뇌\s*혈관|뇌\s*졸중|뇌\s*출혈|뇌\s*진단)/g },
+    { key: "heart", re: /(허혈성\s*심장|급성\s*심근\s*경색|심\s*근\s*경색|심\s*혈관|심장\s*진단|심장\s*질환)/g },
+    { key: "surgery", re: /(수술\s*비|질병\s*수술|상해\s*수술|종\s*수술)/g },
+    { key: "hospital", re: /(입원\s*일\s*당|입원\s*일당|입원\s*급여|1\s*일\s*입원)/g },
+    { key: "death", re: /(일반\s*사망|상해\s*사망|사망\s*보험금|사망\s*보장)/g },
+    { key: "disability", re: /(후유\s*장해)/g },
+    { key: "liability", re: /(일상\s*생활\s*배상|가족\s*일상\s*생활|배상\s*책임)/g },
+    { key: "driver", re: /(운전자\s*보장|운전자\s*보험|교통사고\s*처리\s*지원금|운전자\s*벌금|변호사\s*선임\s*비용)/g },
+    { key: "dental", re: /(치아\s*보장|치아\s*보험|보철|보존|크라운|임플란트)/g },
+    { key: "dementia", re: /(치매\s*진단|치매\s*보장|중증\s*치매|경증\s*치매|치\s*매)/g },
+    { key: "caregiving", re: /(간\s*병\s*인?\s*지원|간병\s*일당|간\s*병\s*비|간\s*병\s*인)/g },
+  ];
+  function lineHasCoverHit(line) {
+    for (let i = 0; i < OCR_COVERS.length; i++) {
+      const re = OCR_COVERS[i].re;
+      re.lastIndex = 0;
+      const hit = re.test(line);
+      re.lastIndex = 0;
+      if (hit) return true;
+    }
+    return false;
+  }
+  function extractCovers(text) {
+    const found = {};
+    const lines = String(text || "").split(/\n/).map((l) => l.replace(/[ \t]+/g, " ").trim());
+    for (let li = 0; li < lines.length; li++) {
+      const line = lines[li];
+      if (!line) continue;
+      const isPremLine = /보\s*험\s*료|월\s*납|납\s*입\s*금/.test(line);
+      const looksCover = /진단|수술|입원|사망|후유|장해|배상|치아|간병|치매|보장\s*금액|가입\s*금액|담보/.test(line);
+      if (isPremLine && !looksCover) continue;
+      const hits = [];
+      OCR_COVERS.forEach((def) => {
+        def.re.lastIndex = 0;
+        let m;
+        while ((m = def.re.exec(line))) {
+          hits.push({ key: def.key, index: m.index, len: Math.max(1, m[0].length) });
+          if (m.index === def.re.lastIndex) def.re.lastIndex++;
+        }
+        def.re.lastIndex = 0;
+      });
+      if (!hits.length) continue;
+      hits.sort((a, b) => a.index - b.index || b.len - a.len);
+      const picked = [];
+      let end = -1;
+      hits.forEach((h) => {
+        if (h.index >= end) { picked.push(h); end = h.index + h.len; }
+      });
+      for (let i = 0; i < picked.length; i++) {
+        const h = picked[i];
+        const from = h.index + h.len;
+        const to = i + 1 < picked.length ? picked[i + 1].index : line.length;
+        let fm = findMoney(line.slice(from, to));
+        let ev = line;
+        if (!fm) {
+          const nx = lines[li + 1] || "";
+          if (nx && !/보\s*험\s*료|환\s*급\s*금/.test(nx) && !lineHasCoverHit(nx)) {
+            fm = findMoney(nx.slice(0, 40));
+            if (fm) ev = line + " / " + nx;
+          }
+        }
+        if (!fm || fm.won < 10000) continue;
+        const mw = toManwon(fm.won);
+        if (!(mw > 0)) continue;
+        if (!found[h.key]) found[h.key] = { amount: mw, count: 0, evidence: ev, token: fm.token };
+        found[h.key].count++;
+        if (mw > found[h.key].amount) { found[h.key].amount = mw; found[h.key].evidence = ev; found[h.key].token = fm.token; }
+      }
+    }
+    return found;
+  }
+
+  /* ── 월 보험료·납입기간·만기·갱신·실손 세대·인적사항 ── */
+  function extractPremium(text) {
+    const lines = String(text || "").split(/\n/);
+    const out = [];
+    let pos = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].replace(/[ \t]+/g, " ").trim();
+      const linePos = pos;
+      pos += lines[i].length + 1;
+      if (!/보\s*험\s*료|납\s*입\s*액|불\s*입|월\s*납|월\s*부담/.test(line)) continue;
+      if (/환\s*급\s*금|해\s*지\s*환\s*급|만기\s*환급|적립\s*보험료|보장\s*보험료/.test(line) && !/월\s*보험료|합\s*계\s*보험료|납\s*입\s*보험료|총\s*보험료/.test(line)) continue;
+      const labelM = line.match(/보\s*험\s*료|납\s*입\s*액|불\s*입|월\s*납|월\s*부담/);
+      const from = labelM ? labelM.index : 0;
+      let fm = findMoney(line.slice(from));
+      if (!fm && lines[i + 1] && !lineHasCoverHit(lines[i + 1])) fm = findMoney(lines[i + 1].slice(0, 40));
+      if (fm && fm.won >= 1000) out.push({ won: fm.won, pos: linePos, line: line, token: fm.token });
+    }
+    return out;
+  }
+  function extractPayYears(text) {
+    let m = String(text || "").match(/(\d{1,2})\s*년\s*납/);
+    if (m) return Number(m[1]);
+    m = String(text || "").match(/납\s*입\s*기\s*간\s*[:：]?\s*(\d{1,2})\s*년/);
+    if (m) return Number(m[1]);
+    m = String(text || "").match(/(\d{1,3})\s*회\s*납/);
+    if (m) return Math.max(1, Math.round(Number(m[1]) / 12));
+    if (/일시\s*납|전기\s*납/.test(String(text || ""))) return 0;
+    return 0;
+  }
+  function extractMaturity(text) {
+    const t = String(text || "");
+    let m = t.match(/(\d{2,3})\s*세\s*만\s*기/);
+    if (m) return Number(m[1]) + "세";
+    m = t.match(/만\s*기\s*(?:나이|연령)?\s*[:：]?\s*(\d{2,3})\s*세/);
+    if (m) return Number(m[1]) + "세";
+    m = t.match(/(\d{1,2})\s*년\s*만\s*기/);
+    if (m) return Number(m[1]) + "년";
+    m = t.match(/만\s*기\s*[:：]?\s*(\d{1,2})\s*년/);
+    if (m) return Number(m[1]) + "년";
+    if (/종\s*신/.test(t)) return "종신";
+    return "";
+  }
+  function extractRenew(text) {
+    const t = String(text || "");
+    if (/비\s*갱\s*신/.test(t)) return "비갱신";
+    if (/갱\s*신/.test(t)) return "갱신";
+    return "비갱신";
+  }
+  function extractSilson(text) {
+    const t = String(text || "");
+    const m = t.match(/([1-5])\s*세\s*대/);
+    if (m) return { detected: true, silson: m[1] };
+    const flat = t.replace(/\s+/g, "");
+    if (/비급여.{0,8}50\s*%/.test(flat)) return { detected: true, silson: "5" };
+    if (/비급여.{0,8}30\s*%/.test(flat)) return { detected: true, silson: "4" };
+    if (/실\s*손/.test(t)) return { detected: true, silson: "" };
+    return { detected: false, silson: "" };
+  }
+  function extractProfile(text) {
+    const t = String(text || "");
+    const out = { name: "", birthYear: 0, gender: "" };
+    let m = t.match(/(19\d{2}|20\d{2})\s*년\s*생/);
+    if (m) out.birthYear = Number(m[1]);
+    if (!out.birthYear) {
+      m = t.match(/(?:출\s*생\s*(?:연\s*도|년\s*월\s*일|일)|생\s*년\s*월\s*일)\s*[:：]?\s*((?:19|20)\d{2})\s*[.\-/년]/);
+      if (m) out.birthYear = Number(m[1]);
+    }
+    if (!out.birthYear) {
+      m = t.match(/(?:출\s*생\s*(?:연\s*도|년\s*월\s*일|일)|생\s*년\s*월\s*일)\s*[:：]?\s*(\d{2})\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}/);
+      if (m) { const yy = Number(m[1]); out.birthYear = (yy <= 20 ? 2000 : 1900) + yy; }
+    }
+    let gm = t.match(/성\s*별\s*[:：]?\s*(남\s*성|여\s*성|남|여|m|f)/i);
+    if (gm) { const g = gm[1].replace(/\s/g, ""); out.gender = /여|f/i.test(g) ? "F" : "M"; }
+    if (!out.birthYear) {
+      m = t.match(/(?:주민|외국인)\s*등록\s*번호\s*[:：]?\s*((?:19|20)?\d{2})(\d{2})(\d{2})\s*[-–]?\s*([1-4])/);
+      if (m) {
+        const yy = Number(m[1]);
+        out.birthYear = yy < 100 ? ((yy <= 20 ? 2000 : 1900) + yy) : yy;
+        if (!out.gender) out.gender = (m[4] === "2" || m[4] === "4") ? "F" : "M";
+      }
+    }
+    if (!out.gender) {
+      const jm = t.match(/(?:주민|외국인)\s*등록\s*번호\s*[:：]?\s*\d{6}\s*[-–]\s*([1-4])/);
+      if (jm) out.gender = (jm[1] === "2" || jm[1] === "4") ? "F" : "M";
+    }
+    const nm = t.match(/(?:성\s*명|고\s*객\s*명|계\s*약\s*자|피\s*보\s*험\s*자)\s*[:：]?\s*([가-힣]{2,4})(?=\s|$|[^가-힣])/);
+    if (nm) {
+      const cand = nm[1];
+      if (!/(보험|증권|계약|가입|회사|성명|본인)/.test(cand)) out.name = cand;
+    }
+    return out;
+  }
+  function cleanProduct(s) {
+    let t = String(s || "").replace(/\s+/g, " ").trim();
+    t = t.replace(/^[:\-·•\s]+/, "");
+    t = t.replace(/(보험증권|가입내역서|증권\s*번호|계약\s*번호|증권\s*no).*$/i, "").trim();
+    return t.slice(0, 60);
+  }
+  function guessProduct(windowText, insurerName) {
+    const labeled = String(windowText || "").match(/(?:상품명|상품|계약명|보험종목)\s*[:：]?\s*([^\n]{2,60})/);
+    if (labeled) {
+      const p = cleanProduct(labeled[1]);
+      if (p) return p;
+    }
+    const lines = String(windowText || "").split(/\n/).map((l) => l.replace(/[ \t]+/g, " ").trim());
+    if (lines.length) {
+      let rest = lines[0];
+      if (insurerName) rest = rest.replace(looseRe(insurerName), " ");
+      rest = rest.replace(/^[:\-·•\s]+/, "").replace(/\s+/g, " ").trim();
+      if (rest.length >= 3 && !/(주식회사|고객센터|대표|증권|내역서|가입\s*설계|상담|전화|주소)/.test(rest)) return cleanProduct(rest);
+    }
+    for (let i = 1; i < Math.min(lines.length, 8); i++) {
+      const l = lines[i];
+      if (l.length < 4 || l.length > 60) continue;
+      if (/(진단|수술|입원|사망|장해|배상|보철|보존|크라운|간병|치매|보험금|지원금|벌금|담보|가입\s*금액|납입|만기|보험료|계약자|피보험자|생년|전화|주소|증권|안내|고객)/.test(l)) continue;
+      if (/\d[\d,]*\s*(?:만|억|천|원)/.test(l)) continue;
+      if (/(무배당|보험상품|보험|플랜|다이렉트|실손|종합|간편|특약)/.test(l)) return l.slice(0, 60);
+    }
+    return "";
+  }
+
+  /* ── 증권 텍스트 → 구조화 결과 ──────────────────────── */
+  function parsePolicyText(text) {
+    const rawText = String(text === null || text === undefined ? "" : text);
+    const clean = rawText.replace(/\r/g, "").replace(/\u00A0/g, " ")
+      .split(/\n/).map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n");
+    const insurerHits = findInsurerHits(clean);
+    const uniq = [];
+    insurerHits.forEach((h) => { if (!uniq.some((u) => u.name === h.name)) uniq.push(h); });
+
+    const docPay = extractPayYears(clean);
+    const docMat = extractMaturity(clean);
+    const docRenew = extractRenew(clean);
+    const premCands = extractPremium(clean);
+    const totalCand = premCands.filter((c) => /합\s*계|총\s*보험료|보험료\s*합\s*계|월\s*합\s*계|전체\s*보험료|합계\s*보험료/.test(c.line))[0] || null;
+
+    const contracts = [];
+    uniq.forEach((u, idx) => {
+      const nextIdx = idx + 1 < uniq.length ? uniq[idx + 1].index : clean.length;
+      const win = clean.slice(u.index, Math.min(nextIdx, u.index + 900));
+      const pc = extractPremium(win);
+      contracts.push({
+        insurer: u.name,
+        product: guessProduct(win, u.name),
+        monthlyPremium: pc.length ? pc[0].won : 0,
+        payYears: extractPayYears(win) || docPay || 0,
+        maturity: extractMaturity(win) || docMat || "",
+        renew: extractRenew(win) || docRenew || "비갱신",
+      });
+    });
+
+    let docMonthly = totalCand ? totalCand.won : 0;
+    const sumContract = contracts.reduce((s, k) => s + num(k.monthlyPremium), 0);
+    if (contracts.length === 1 && !contracts[0].monthlyPremium) {
+      contracts[0].monthlyPremium = docMonthly || (premCands[0] ? premCands[0].won : 0);
+    }
+    if (contracts.length > 1 && !sumContract && docMonthly) {
+      const withProduct = contracts.filter((k) => k.product)[0];
+      const one = {
+        insurer: uniq.map((u) => u.name).join(" / "),
+        product: withProduct ? withProduct.product : "",
+        monthlyPremium: docMonthly,
+        payYears: docPay || contracts[0].payYears || 0,
+        maturity: docMat || contracts[0].maturity || "",
+        renew: docRenew || "비갱신",
+      };
+      contracts.length = 0;
+      contracts.push(one);
+    }
+    if (!contracts.length && (docMonthly || premCands.length)) {
+      contracts.push({
+        insurer: "보험사 미인식",
+        product: guessProduct(clean, ""),
+        monthlyPremium: docMonthly || premCands[0].won,
+        payYears: docPay || 0,
+        maturity: docMat || "",
+        renew: docRenew || "비갱신",
+      });
+    }
+    if (!docMonthly) {
+      const sumNow = contracts.reduce((s, k) => s + num(k.monthlyPremium), 0);
+      docMonthly = sumNow || (premCands[0] ? premCands[0].won : 0);
+    }
+
+    const covers = extractCovers(clean);
+    const items = [];
+    PRESET_KEYS.forEach((key) => {
+      const f = covers[key];
+      if (!f) return;
+      const base = PRESET_BASE[key];
+      items.push({ key: key, name: base.name, group: base.group, unit: base.unit, amount: f.amount });
+    });
+
+    const sil = extractSilson(clean);
+    const profile = extractProfile(clean);
+
+    const notes = [];
+    Object.keys(covers).forEach((k) => {
+      if (covers[k].count > 1) {
+        const nm = (PRESET_BASE[k] && PRESET_BASE[k].name) || k;
+        notes.push(nm + ": 금액이 " + covers[k].count + "곳에 보여 가장 큰 금액을 넣었어요 — 합계라면 미리보기에서 고쳐 주세요.");
+      }
+    });
+    if (sil.detected && !sil.silson) notes.push("실손의료비가 감지됐지만 세대(1~5세대)를 찾지 못했어요 — 미리보기에서 골라 주세요.");
+    if (!uniq.length) notes.push("보험사 이름을 찾지 못했어요 — 미리보기에서 확인해 주세요.");
+
+    const parts = [];
+    if (uniq.length) parts.push(uniq.map((u) => u.name).join(" / "));
+    if (docMonthly) parts.push("월 " + won(docMonthly));
+    if (docPay) parts.push(docPay + "년납");
+    if (docMat) parts.push(docMat + "만기");
+    if (sil.silson) parts.push(sil.silson + "세대 실손");
+    if (items.length) parts.push("담보 " + items.length + "건");
+    const summary = parts.length ? parts.join(" · ") : "읽은 내용이 적어요 — 원문을 확인하거나 직접 붙여넣어 주세요.";
+
+    const ok = !!(uniq.length || docMonthly || items.length || sil.silson || profile.birthYear);
+    return {
+      ok: ok,
+      insurer: uniq.length ? uniq[0].name : "",
+      insurers: uniq.map((u) => u.name),
+      product: contracts.length ? contracts[0].product : "",
+      monthlyPremium: docMonthly,
+      payYears: docPay || 0,
+      maturity: docMat || "",
+      renew: docRenew || "비갱신",
+      silsonDetected: !!sil.detected,
+      silson: sil.silson || "",
+      items: items,
+      profile: profile,
+      contracts: contracts,
+      summary: summary,
+      notes: notes,
+    };
+  }
+
+  /* ── 브라우저 내부 OCR·PDF 파이프라인 (전송 없음) ────── */
+  let ocrWorker = null;
+  let ocrJob = 0;
+  const TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  const PDFJS_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+  const PDFJS_WORKER_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  function loadExternalScript(url) {
+    return new Promise((resolve, reject) => {
+      const found = $$('script[data-cov-lib="' + url + '"]')[0];
+      if (found) {
+        if (found.dataset.loaded === "1") return resolve();
+        found.addEventListener("load", () => resolve(), { once: true });
+        found.addEventListener("error", () => reject(new Error("외부 라이브러리를 불러오지 못했어요")), { once: true });
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = url;
+      s.async = true;
+      s.dataset.covLib = url;
+      s.onload = () => { s.dataset.loaded = "1"; resolve(); };
+      s.onerror = () => { try { s.remove(); } catch (e) {} reject(new Error("외부 라이브러리를 불러오지 못했어요 — 인터넷 연결을 확인해 주세요.")); };
+      document.head.appendChild(s);
+    });
+  }
+  async function getTesseractLib() {
+    if (window.Tesseract) return window.Tesseract;
+    await loadExternalScript(TESS_URL);
+    if (!window.Tesseract) throw new Error("OCR 엔진(Tesseract.js)을 불러오지 못했어요.");
+    return window.Tesseract;
+  }
+  async function getPdfJsLib() {
+    if (!window.pdfjsLib) await loadExternalScript(PDFJS_URL);
+    const lib = window.pdfjsLib;
+    if (!lib) throw new Error("PDF 엔진(PDF.js)을 불러오지 못했어요.");
+    try { if (lib.GlobalWorkerOptions) lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL; } catch (e) { /* ignore */ }
+    return lib;
+  }
+  function ocrSetStatus(status, pct) {
+    const o = st.ocr;
+    if (status) o.status = status;
+    if (typeof pct === "number") o.pct = Math.max(0, Math.min(100, pct));
+    const t = document.getElementById("covOcrStatus");
+    if (t) t.textContent = o.status;
+    const b = document.getElementById("covOcrBar");
+    if (b) b.style.width = o.pct + "%";
+  }
+  function handleTessLog(m) {
+    if (!m || !st.ocr.busy) return;
+    const s = String(m.status || "");
+    const p = typeof m.progress === "number" ? m.progress : 0;
+    if (s.indexOf("recognizing") >= 0) {
+      ocrSetStatus((st.ocr.current ? st.ocr.current + " — " : "") + "이미지 읽는 중 " + Math.round(p * 100) + "%", 30 + p * 65);
+    } else if (s.indexOf("language") >= 0 || s.indexOf("traineddata") >= 0) {
+      ocrSetStatus("한국어 언어팩 불러오는 중… " + Math.round(p * 100) + "% (첫 실행만 몇 초 걸려요)", 8 + p * 18);
+    } else if (s.indexOf("core") >= 0 || s.indexOf("tesseract") >= 0 || s.indexOf("initializing") >= 0) {
+      ocrSetStatus("인식 엔진 준비 중…", Math.max(st.ocr.pct, 4 + p * 10));
+    }
+  }
+  async function getOcrWorker() {
+    if (ocrWorker) return ocrWorker;
+    ocrSetStatus("인식 엔진 불러오는 중…", 4);
+    const T = await getTesseractLib();
+    ocrSetStatus("한국어 언어팩 준비 중… (첫 실행은 몇 초 걸려요)", 10);
+    const worker = await T.createWorker("kor+eng", 1, { logger: handleTessLog });
+    ocrWorker = worker;
+    return worker;
+  }
+  async function ocrSource(source, label) {
+    const worker = await getOcrWorker();
+    st.ocr.current = label || "";
+    ocrSetStatus((label ? label + " — " : "") + "이미지 읽는 중…", 35);
+    const res = await worker.recognize(source);
+    return (res && res.data && typeof res.data.text === "string") ? res.data.text : "";
+  }
+  async function pdfToText(file, idxLabel) {
+    const lib = await getPdfJsLib();
+    const buf = await file.arrayBuffer();
+    const pdf = await lib.getDocument({ data: buf }).promise;
+    const maxPages = Math.min(pdf.numPages, 5);
+    let out = "";
+    let ocrPages = 0;
+    for (let i = 1; i <= maxPages; i++) {
+      ocrSetStatus((idxLabel ? idxLabel + " · " : "") + i + "/" + maxPages + "페이지 확인 중…", 15 + Math.round((i / maxPages) * 15));
+      const page = await pdf.getPage(i);
+      let pageText = "";
+      try {
+        const tc = await page.getTextContent();
+        const items = (tc && tc.items) || [];
+        let lastY = null;
+        items.forEach((it) => {
+          if (!it || typeof it.str !== "string") return;
+          if (lastY !== null && it.transform && Math.abs(it.transform[5] - lastY) > 2.5) pageText += "\n";
+          pageText += it.str;
+          pageText += it.hasEOL ? "\n" : " ";
+          if (it.transform) lastY = it.transform[5];
+        });
+      } catch (e) { pageText = ""; }
+      pageText = pageText.replace(/[ \t]+/g, " ").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      const compactLen = pageText.replace(/\s/g, "").length;
+      if (compactLen >= 30) {
+        out += pageText + "\n\n";
+      } else {
+        ocrPages++;
+        ocrSetStatus((idxLabel ? idxLabel + " · " : "") + "스캔 " + i + "페이지 이미지로 변환 중…", 30);
+        const viewport = page.getViewport({ scale: 2 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const ctx = canvas.getContext("2d");
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+        const t = await ocrSource(canvas, (idxLabel ? idxLabel + " " : "") + "PDF " + i + "페이지");
+        out += t + "\n\n";
+        try { canvas.width = 0; canvas.height = 0; } catch (e) { /* ignore */ }
+      }
+    }
+    if (pdf.numPages > maxPages) out += "\n※ 전체 " + pdf.numPages + "페이지 중 앞 " + maxPages + "페이지만 읽었어요.\n";
+    return { text: out, pages: pdf.numPages, ocrPages: ocrPages };
+  }
+  function isJsonFile(f) {
+    const l = String((f && f.name) || "").toLowerCase();
+    const ty = String((f && f.type) || "").toLowerCase();
+    return l.slice(-5) === ".json" || ty === "application/json";
+  }
+  function isCsvFile(f) {
+    const l = String((f && f.name) || "").toLowerCase();
+    const ty = String((f && f.type) || "").toLowerCase();
+    return l.slice(-4) === ".csv" || l.slice(-4) === ".tsv" || ty === "text/csv" || ty === "text/tab-separated-values";
+  }
+  function isPdfFile(f) {
+    const l = String((f && f.name) || "").toLowerCase();
+    const ty = String((f && f.type) || "").toLowerCase();
+    return l.slice(-4) === ".pdf" || ty === "application/pdf";
+  }
+  function isImageFile(f) {
+    const ty = String((f && f.type) || "").toLowerCase();
+    return ty.indexOf("image/") === 0;
+  }
+  async function handleAutoFiles(files) {
+    const list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+    const job = ++ocrJob;
+    st.msg = "";
+    st.ocr = {
+      busy: true, phase: "start", pct: 2, status: "파일 준비 중…", error: "", text: "",
+      parsed: null, applied: false, current: "",
+      files: list.map((f) => ({ name: (f && f.name) || "파일", kind: isPdfFile(f) ? "pdf" : "image", chars: 0, note: "" })),
+    };
+    st.panels.raw = false;
+    renderAll();
+    const top = $("#covAutoRead");
+    if (top && top.scrollIntoView) { try { top.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { /* ignore */ } }
+    let combined = "";
+    try {
+      for (let i = 0; i < list.length; i++) {
+        if (job !== ocrJob) return;
+        const f = list[i];
+        const entry = st.ocr.files[i];
+        if (isPdfFile(f)) {
+          ocrSetStatus(entry.name + " PDF 여는 중…", 8);
+          const r = await pdfToText(f, entry.name);
+          entry.chars = r.text.replace(/\s/g, "").length;
+          if (r.ocrPages) entry.note = "스캔 " + r.ocrPages + "p OCR";
+          if (r.pages > 5) entry.note = (entry.note ? entry.note + " · " : "") + "앞 5/" + r.pages + "p";
+          combined += r.text + "\n\n";
+        } else {
+          const t = await ocrSource(f, entry.name);
+          entry.chars = t.replace(/\s/g, "").length;
+          combined += t + "\n\n";
+        }
+        if (job !== ocrJob) return;
+      }
+      st.ocr.busy = false;
+      st.ocr.current = "";
+      st.ocr.text = combined.replace(/\n{4,}/g, "\n\n\n").trim();
+      st.ocr.status = "자동 읽기 완료";
+      st.ocr.pct = 100;
+      st.ocr.parsed = parsePolicyText(st.ocr.text);
+      st.ocr.applied = false;
+      st.panels.raw = false;
+      if (!st.ocr.parsed.ok) {
+        st.panels.raw = true;
+        st.ocr.status = "읽은 글자가 적어요 — 원문을 확인하거나 직접 고쳐 주세요";
+      }
+      renderAll();
+    } catch (err) {
+      if (job !== ocrJob) return;
+      st.ocr.busy = false;
+      st.ocr.text = combined.trim();
+      st.ocr.error = "자동 읽기에 실패했어요: " + (err && err.message ? err.message : "알 수 없는 오류") + " — 아래 [읽힌 원문 텍스트]에 직접 붙여넣고 [다시 분석]을 눌러도 돼요.";
+      st.ocr.status = "자동 읽기 실패";
+      st.panels.raw = true;
+      renderAll();
+    }
+  }
+
   /* ── 렌더: 고객 바 ──────────────────────────────────── */
   function emptyCustomerHtml(msg) {
     return '<div class="cov-empty"><p>' + (msg || "아직 고객이 없어요.") + '</p><p style="margin-top:6px"><b>[＋ 고객 추가]</b>로 첫 고객을 만들거나, 📥 불러오기에서 JSON 백업을 복원하세요.</p></div>';
@@ -1188,16 +1822,301 @@
       "</div></div>";
   }
 
-  function renderReport() {
-    const box = $("#covPanelReport");
-    if (!box) return;
-    const c = activeCustomer();
-    if (!c) { box.innerHTML = emptyCustomerHtml(); return; }
+  /* ── 렌더: v2 자동 읽기·요약·접힘 패널 ─────────────── */
+  function autoReadHtml(c) {
+    const o = st.ocr;
+    const hasText = !!(o.text && o.text.trim());
+    let prog = "";
+    if (o.busy) {
+      prog = '<div class="cov-ocr-progress" role="status" aria-live="polite">' +
+        '<div class="cov-ocr-progress-top"><span class="cov-ocr-spin" aria-hidden="true">⏳</span><span id="covOcrStatus">' + esc(o.status || "읽는 중…") + "</span></div>" +
+        '<div class="cov-ocr-bar"><i id="covOcrBar" style="width:' + Math.max(2, Math.min(100, num(o.pct))) + '%"></i></div>' +
+        "</div>";
+    }
+    const filesHtml = (o.files && o.files.length)
+      ? '<div class="cov-ocr-files">' + o.files.map((f) => '<span class="cov-filechip">' + (f.kind === "pdf" ? "📄" : "🖼️") + " " + esc(f.name) + (f.chars ? " · " + f.chars + "자" : "") + (f.note ? " · " + esc(f.note) : "") + "</span>").join("") + "</div>"
+      : "";
+    const errHtml = o.error ? '<p class="cov-warn" role="alert">' + esc(o.error) + "</p>" : "";
+    const rawDetails =
+      '<details class="cov-details cov-rawtext" data-panel="raw"' + (st.panels.raw ? " open" : "") + ">" +
+        "<summary><span class=\"cov-chk-title\">📄 읽힌 원문 텍스트 확인·수정</span><span class=\"cov-chk-count\">" + (hasText ? o.text.length + "자" : "직접 붙여넣기도 가능") + "</span></summary>" +
+        '<div class="cov-chk-body">' +
+          '<textarea class="cov-paste" id="covRawText" rows="8" placeholder="증권에서 읽은 원문이 여기에 나와요. 직접 붙여넣거나 고친 뒤 [다시 분석]을 누르세요." spellcheck="false">' + esc(o.text || "") + "</textarea>" +
+          '<div class="cov-btnrow" style="margin-top:8px">' +
+            '<button type="button" class="cov-btn is-accent cov-btn--sm" data-act="ocr-reanalyze">🔄 다시 분석</button>' +
+            '<button type="button" class="cov-btn cov-btn--sm" data-act="ocr-copy-raw">📋 원문 복사</button>' +
+            (hasText || o.parsed ? '<button type="button" class="cov-btn cov-btn--sm" data-act="ocr-clear">지우기</button>' : "") +
+          "</div>" +
+        "</div>" +
+      "</details>";
+    const preview = o.parsed ? ocrPreviewHtml(c, o.parsed) : "";
+    return '<div class="cov-sec cov-autoread" id="covAutoRead">' +
+      '<div class="cov-sec-head"><h2>📸 증권 캡처·PDF 자동 읽기</h2><span class="cov-sec-sub">사진·PDF만 올리면 보험사·보험료·담보 칸을 자동으로 채워요</span></div>' +
+      '<label class="cov-drop cov-drop--big' + (st.drag ? " is-drag" : "") + '" id="covDrop" for="covFile">' +
+        '<input type="file" id="covFile" accept="image/*,.pdf,.csv,.json" multiple hidden>' +
+        '<span class="cov-drop-ico" aria-hidden="true">📸</span>' +
+        "<strong>증권 사진·PDF를 여기에 올리세요</strong>" +
+        "<small>여러 장 한 번에 OK · 클릭해서 카메라·앨범 선택 · 타이핑 없이 자동으로 읽어요</small>" +
+      "</label>" +
+      '<p class="cov-ocr-note">🔒 이미지·PDF는 <b>외부 서버로 전송되지 않고 이 기기(브라우저) 안에서만</b> 읽어요. 첫 실행 때 한국어 인식 언어팩을 내려받느라 몇 초 걸릴 수 있어요.</p>' +
+      prog + errHtml + filesHtml +
+      (st.msg ? '<p class="cov-okmsg" role="status">' + esc(st.msg) + "</p>" : "") +
+      rawDetails + preview +
+      "</div>";
+  }
+
+  function ocrPreviewHtml(c, p) {
+    const o = st.ocr;
+    const pick = (name, label, checked) =>
+      '<label class="cov-ocr-pick"><input type="checkbox" data-ocr-pick="' + name + '"' + (checked ? " checked" : "") + "><span>" + esc(label) + "</span></label>";
+    let html = '<div class="cov-prev-card' + (o.applied ? " is-applied" : "") + '">';
+    html += '<div class="cov-prev-head"><b>🔎 자동으로 읽은 내용</b>' +
+      (o.applied ? '<span class="cov-badge is-ok">반영됨 ✓</span>' : '<span class="cov-sec-sub">확인·수정 후 [✓ 선택 항목 반영]을 누르세요</span>') + "</div>";
+    html += '<div class="cov-prev-sum">' + esc(p.summary || "읽은 내용이 적어요") + "</div>";
+    if (p.notes && p.notes.length) {
+      html += '<ul class="cov-ocr-notes">' + p.notes.map((n) => "<li>" + esc(n) + "</li>").join("") + "</ul>";
+    }
+    const pr = p.profile || {};
+    const hasProfile = !!(pr.name || pr.birthYear || pr.gender);
+    html += '<div class="cov-ocr-block">' +
+      pick("profile", "인적사항", hasProfile) +
+      '<div class="cov-ocr-fields">' +
+        '<label class="cov-field"><span>고객명</span><input data-ocr-f="name" value="' + esc(pr.name || "") + '" placeholder="후보" autocomplete="off"></label>' +
+        '<label class="cov-field"><span>출생연도</span><input type="number" inputmode="numeric" data-ocr-f="birthYear" value="' + esc(pr.birthYear || "") + '" placeholder="예: 1985"></label>' +
+        '<label class="cov-field"><span>성별</span><select data-ocr-f="gender">' +
+          '<option value=""' + (!pr.gender ? " selected" : "") + ">선택 안 함</option>" +
+          '<option value="M"' + (pr.gender === "M" ? " selected" : "") + ">남</option>" +
+          '<option value="F"' + (pr.gender === "F" ? " selected" : "") + ">여</option>" +
+        "</select></label>" +
+      "</div></div>";
+    (p.contracts || []).forEach((k, i) => {
+      const nm = "c" + i;
+      html += '<div class="cov-ocr-block">' +
+        pick(nm, "계약 " + (i + 1) + (k.insurer ? " · " + k.insurer : ""), true) +
+        '<div class="cov-ocr-fields">' +
+          '<label class="cov-field"><span>보험사</span><input data-ocr-f="' + nm + '.insurer" value="' + esc(k.insurer || "") + '" autocomplete="off"></label>' +
+          '<label class="cov-field cov-of-wide"><span>상품명</span><input data-ocr-f="' + nm + '.product" value="' + esc(k.product || "") + '" placeholder="비어 있어도 OK" autocomplete="off"></label>' +
+          '<label class="cov-field"><span>월 보험료(원)</span><input type="number" inputmode="numeric" min="0" step="1000" data-ocr-f="' + nm + '.monthlyPremium" value="' + esc(k.monthlyPremium || "") + '"></label>' +
+          '<label class="cov-field"><span>납입(년)</span><input type="number" inputmode="numeric" min="0" data-ocr-f="' + nm + '.payYears" value="' + esc(k.payYears || "") + '"></label>' +
+          '<label class="cov-field"><span>만기</span><input data-ocr-f="' + nm + '.maturity" value="' + esc(k.maturity || "") + '" placeholder="예: 100세"></label>' +
+          '<label class="cov-field"><span>갱신</span><select data-ocr-f="' + nm + '.renew">' + opts(["비갱신", "갱신"], k.renew || "비갱신") + "</select></label>" +
+        "</div></div>";
+    });
+    const silOpts = '<option value=""' + (!p.silson ? " selected" : "") + ">선택 안 함</option>" +
+      [["none", "미가입"], ["1", "1세대"], ["2", "2세대"], ["3", "3세대"], ["4", "4세대"], ["5", "5세대"]]
+        .map((x) => '<option value="' + x[0] + '"' + (p.silson === x[0] ? " selected" : "") + ">" + x[1] + "</option>").join("");
+    html += '<div class="cov-ocr-block">' +
+      pick("silson", "실손 세대" + (p.silsonDetected && !p.silson ? " (세대 미확인 — 골라 주세요)" : ""), !!p.silson) +
+      '<div class="cov-ocr-fields"><label class="cov-field"><span>가입 세대</span><select data-ocr-f="silson">' + silOpts + "</select></label></div></div>";
+    if (p.items && p.items.length) {
+      html += '<div class="cov-ocr-items"><div class="cov-prev-sub">담보 ' + p.items.length + '건</div>' +
+        '<div class="cov-ocr-tblwrap"><table class="cov-ocr-tbl"><thead><tr><th>반영</th><th>담보</th><th>가입금액</th><th>단위</th></tr></thead><tbody>' +
+        p.items.map((it, i) => {
+          const nm = "i" + i;
+          return "<tr>" +
+            '<td><input type="checkbox" data-ocr-pick="' + nm + '" checked aria-label="' + esc(it.name) + ' 반영"></td>' +
+            "<td>" + esc(it.name) + "</td>" +
+            '<td><input type="number" inputmode="numeric" min="0" step="any" class="cov-ocr-amt" data-ocr-f="' + nm + '.amount" value="' + esc(it.amount) + '" aria-label="' + esc(it.name) + ' 가입금액"></td>' +
+            '<td><select class="cov-ocr-unit" data-ocr-f="' + nm + '.unit">' + opts(["만원", "만원/일"], it.unit || "만원") + "</select></td>" +
+            "</tr>";
+        }).join("") +
+        "</tbody></table></div></div>";
+    }
+    html += '<div class="cov-btnrow" style="margin-top:10px">' +
+      '<button type="button" class="cov-btn is-primary" data-act="ocr-apply">✓ 선택 항목 반영</button>' +
+      '<button type="button" class="cov-btn cov-btn--sm" data-act="ocr-clear">지우기</button>' +
+      '<span class="cov-sec-sub">체크한 항목만 현재 고객(' + esc(c.name) + ")에 들어가요</span>" +
+      "</div>";
+    html += "</div>";
+    return html;
+  }
+
+  const QUICK_COVERS = [
+    { key: "cancer", label: "🎯 암 진단비", presets: [1000, 2000, 3000, 5000] },
+    { key: "brain", label: "🧠 뇌혈관", presets: [1000, 2000, 3000] },
+    { key: "heart", label: "❤️ 심장", presets: [1000, 2000, 3000] },
+    { key: "dental", label: "🦷 치아", presets: [0, 100, 300, 500] },
+  ];
+  function quickChipsHtml(c) {
+    const items = c.items || [];
+    const silCur = SILSON_KEYS.indexOf(str(c.silson)) >= 0 ? str(c.silson) : "none";
+    const silMeta = SILSON[silCur] || SILSON.none;
+    const silBtns = [["none", "미가입"], ["1", "1세대"], ["2", "2세대"], ["3", "3세대"], ["4", "4세대"], ["5", "5세대"]]
+      .map((p) => '<button type="button" class="cov-qbtn' + (p[0] === silCur ? " is-on" : "") + '" data-act="quick-silson" data-val="' + p[0] + '" aria-pressed="' + (p[0] === silCur ? "true" : "false") + '">' + p[1] + "</button>").join("");
+    let html = '<div class="cov-quick">';
+    html += '<div class="cov-qrow">' +
+      '<div class="cov-qrow-head"><span class="cov-qname">🏥 실손의료비</span>' +
+      '<span class="cov-badge ' + (silCur === "none" ? "is-under" : "is-ok") + '">' + (silCur === "none" ? "미가입 · 부족" : esc(silMeta.label) + " · 적정") + "</span></div>" +
+      '<div class="cov-qbtns">' + silBtns + "</div></div>";
+    QUICK_COVERS.forEach((q) => {
+      const it = items.filter((x) => x.key === q.key)[0];
+      if (!it) return;
+      const a = Math.max(0, num(it.amount));
+      const r = Math.max(0, num(it.rec));
+      const stt = statusOf(it);
+      const unit = it.unit || "만원";
+      const denom = Math.max(a, r, 1);
+      const fill = Math.min(100, Math.round((a / denom) * 100));
+      const mark = Math.min(100, Math.round((r / denom) * 100));
+      const btns = q.presets.map((v) => '<button type="button" class="cov-qbtn' + (a === v ? " is-on" : "") + '" data-act="quick-amount" data-key="' + q.key + '" data-val="' + v + '" aria-pressed="' + (a === v ? "true" : "false") + '">' + (v === 0 ? "0" : v.toLocaleString("ko-KR")) + "</button>").join("");
+      html += '<div class="cov-qrow">' +
+        '<div class="cov-qrow-head"><span class="cov-qname">' + q.label + "</span>" +
+        '<span class="cov-qcur">가입 <b>' + esc(amtText(a, unit)) + "</b> / 권장 " + esc(amtText(r, unit)) + "</span>" +
+        '<span class="cov-badge ' + stt.cls + '">' + esc(stt.label) + "</span></div>" +
+        '<div class="cov-qbtns">' + btns + '<span class="cov-qunit">' + esc(unit) + "</span></div>" +
+        '<div class="cov-bar is-' + stt.key + '" role="img" aria-label="가입 ' + esc(amtText(a, unit)) + ', 권장 ' + esc(amtText(r, unit)) + '">' +
+        '<div class="cov-bar-fill" style="width:' + fill + '%"></div><i class="cov-bar-mark" style="left:' + mark + '%"></i></div>' +
+        "</div>";
+    });
+    html += "</div>";
+    return html;
+  }
+
+  function summarySectionHtml(c) {
+    const an = analyze(c);
+    const prem = calcPremiums(c);
+    const summaryVal = c.summaryEdited && c.summaryText ? c.summaryText : buildSummary(c, an, prem);
+    const topUnder = an.under.slice().sort((a, b) => (num(b.it.rec) - num(b.it.amount)) - (num(a.it.rec) - num(a.it.amount))).slice(0, 3)
+      .map((r) => r.it.name).join(", ");
+    return '<div class="cov-sec cov-sec--summary" id="covSummarySec">' +
+      '<div class="cov-sec-head"><h2>📊 보장분석 요약</h2><span class="cov-sec-sub">점수·핵심 담보를 한눈에 · 자세한 편집은 맨 아래 접힘 패널에서</span></div>' +
+      '<div class="cov-score-card">' +
+        '<div class="cov-score-left"><span class="cov-score-num">' + an.score + '<small>점</small></span><span class="cov-score-grade ' + an.gradeTone + '">' + esc(an.grade) + "</span></div>" +
+        '<div class="cov-score-right">' +
+          '<p class="cov-score-dx3">3대 진단비 합계 <b>' + esc(amtText(an.dx3Cur, "만원")) + "</b> / 권장 <b>" + esc(amtText(an.dx3Rec, "만원")) + "</b> · 실손 <b>" + esc(an.silMeta.label) + "</b></p>" +
+          '<div class="cov-score-bar"><i style="width:' + an.score + '%"></i></div>' +
+        "</div>" +
+        '<div class="cov-score-counts">' +
+          '<span class="cov-badge is-under">부족 ' + an.under.length + "</span>" +
+          '<span class="cov-badge is-ok">적정 ' + an.ok.length + "</span>" +
+          '<span class="cov-badge is-over">과잉 ' + an.over.length + "</span>" +
+        "</div>" +
+      "</div>" +
+      (topUnder ? '<p class="cov-sum-under">먼저 챙길 부족 담보 · <b>' + esc(topUnder) + "</b></p>" : "") +
+      '<div class="cov-btnrow" style="margin-top:10px">' +
+        '<button type="button" class="cov-btn is-primary" data-act="print-report">🖨️ A4 인쇄 / PDF 저장</button>' +
+        '<button type="button" class="cov-btn" data-act="preview-toggle">👀 A4 미리보기</button>' +
+        '<button type="button" class="cov-btn is-accent" data-act="summary-copy">📋 요약 멘트 복사</button>' +
+        '<span class="cov-copy-state" id="covCopyState" role="status" aria-live="polite"></span>' +
+      "</div>" +
+      '<details class="cov-details cov-summary-det" data-panel="summary"' + (st.panels.summary ? " open" : "") + ">" +
+        "<summary><span class=\"cov-chk-title\">📝 요약 멘트 전체 보기 · 편집</span><span class=\"cov-chk-count\">복사해 상담·문자에 사용</span></summary>" +
+        '<div class="cov-chk-body">' +
+          '<textarea class="cov-summary-box" id="covSummaryBox" rows="8" aria-label="보장분석 요약 멘트" spellcheck="false">' + esc(summaryVal) + "</textarea>" +
+          '<div class="cov-btnrow" style="margin-top:8px">' +
+            '<button type="button" class="cov-btn is-accent" data-act="summary-copy">📋 요약 멘트 복사</button>' +
+            '<button type="button" class="cov-btn" data-act="summary-regen">🔄 다시 생성</button>' +
+          "</div>" +
+          '<p class="cov-note-text">※ 문구를 직접 고치면 그 문구가 저장되고, [🔄 다시 생성]을 누르면 지금 입력값으로 다시 만들어요.</p>' +
+        "</div>" +
+      "</details>" +
+      '<p class="cov-quick-title">핵심 5담보 퀵 보정 <span>버튼만 눌러 바로 수정</span></p>' +
+      quickChipsHtml(c) +
+      "</div>";
+  }
+
+  function renderPanel(key, title, sub, inner) {
+    return '<details class="cov-details cov-v2panel" data-panel="' + key + '" id="covPanel' + key.charAt(0).toUpperCase() + key.slice(1) + '"' + (st.panels[key] ? " open" : "") + ">" +
+      '<summary><span class="cov-chk-title">' + esc(title) + '</span><span class="cov-chk-count">' + esc(sub) + "</span></summary>" +
+      '<div class="cov-v2panel-body">' + inner + "</div></details>";
+  }
+
+  function applyOcrToCustomer(c) {
+    const root = $("#covPanelReport");
+    if (!root || !c || !st.ocr.parsed) return 0;
+    const p = st.ocr.parsed;
+    const checked = (name) => { const n = root.querySelector('[data-ocr-pick="' + name + '"]'); return !!(n && n.checked); };
+    const fval = (name) => { const n = root.querySelector('[data-ocr-f="' + name + '"]'); return n ? String(n.value || "").trim() : ""; };
+    let applied = 0;
+    const notes = [];
+
+    if (checked("profile")) {
+      const nm = fval("name");
+      const by = num(fval("birthYear"));
+      const gd = fval("gender");
+      if (p.profile) { p.profile.name = nm; p.profile.birthYear = by; p.profile.gender = gd; }
+      if (nm && nm !== c.name) { c.name = nm; applied++; }
+      if (by >= 1920 && by <= 2020 && by !== num(c.birthYear)) { c.birthYear = by; applied++; }
+      if ((gd === "M" || gd === "F") && c.gender !== gd) { c.gender = gd; applied++; }
+    }
+    if (checked("silson")) {
+      const sv = fval("silson");
+      if (sv && SILSON_KEYS.indexOf(sv) >= 0) {
+        p.silson = sv;
+        const old = c.silson;
+        c.silson = sv;
+        if (c.silsonProposed === old || !c.silsonProposed) c.silsonProposed = sv;
+        applied++;
+      }
+    }
+    (p.contracts || []).forEach((k0, i) => {
+      const nm = "c" + i;
+      if (!checked(nm)) return;
+      const insurer = fval(nm + ".insurer") || "보험사 미입력";
+      const product = fval(nm + ".product") || "상품명 미입력";
+      const mp = num(fval(nm + ".monthlyPremium"));
+      const payYears = num(fval(nm + ".payYears"));
+      const maturity = fval(nm + ".maturity");
+      const renew = normRenew(fval(nm + ".renew"));
+      k0.insurer = insurer; k0.product = product; k0.monthlyPremium = mp; k0.payYears = payYears; k0.maturity = maturity; k0.renew = renew;
+      const dup = c.contracts.some((k) => k.insurer === insurer && k.product === product && num(k.monthlyPremium) === mp);
+      if (dup) { notes.push(insurer + " 계약은 이미 있어서 건너뛰었어요."); return; }
+      c.contracts.push(normalizeContract({
+        insurer: insurer,
+        product: product,
+        monthlyPremium: mp,
+        payYears: payYears || 20,
+        maturity: maturity,
+        renew: renew,
+        status: "납입중",
+        plan: "유지",
+        planPremium: null,
+        memo: "자동 읽기로 추가",
+      }));
+      applied++;
+    });
+    const bandRecs = (AGE_BANDS[bandOf(c.birthYear)] || AGE_BANDS["40"]).rec;
+    (p.items || []).forEach((it0, i) => {
+      const nm = "i" + i;
+      if (!checked(nm)) return;
+      const amount = Math.max(0, num(fval(nm + ".amount")));
+      const unit = fval(nm + ".unit") || it0.unit || "만원";
+      it0.amount = amount; it0.unit = unit;
+      const base = PRESET_BASE[it0.key];
+      const name = (base && base.name) || it0.name;
+      const group = (base && base.group) || normGroup(it0.group);
+      let it = c.items.filter((x) => x.key === it0.key)[0];
+      if (!it) it = c.items.filter((x) => normName(x.name) === normName(name))[0];
+      if (it) {
+        const old = num(it.amount);
+        it.amount = amount;
+        if (num(it.proposed) === old) it.proposed = amount;
+        if (unit) it.unit = unit;
+      } else {
+        c.items.push(normalizeItem({
+          id: uid("i"), key: it0.key || ("x_" + uid("i")), group: group, name: name, unit: unit,
+          amount: amount,
+          rec: (base && bandRecs && bandRecs[it0.key] != null) ? bandRecs[it0.key] : (base ? base.rec : 0),
+          proposed: amount, note: "",
+        }));
+      }
+      applied++;
+    });
+    touch(c); save();
+    st.ocr.applied = applied > 0;
+    if (applied) {
+      st.msg = "자동 읽기에서 " + applied + "개 항목을 반영했어요." + (notes.length ? " (" + notes.join(" ") + ")" : "");
+    } else {
+      st.msg = "반영할 항목이 없어요 — 체크한 항목을 확인해 주세요.";
+    }
+    return applied;
+  }
+
+  function buildEditInnerHtml(c) {
     const an = analyze(c);
     const prem = calcPremiums(c);
     const age = ageOf(c.birthYear);
     const band = bandOf(c.birthYear);
-    const genderTxt = c.gender === "F" ? "여" : "남";
     const items = c.items || [];
 
     /* 기본정보 */
@@ -1233,8 +2152,8 @@
       contractCards +
       "</div>";
 
-    /* 점수 카드 */
-    const scoreHtml =
+    /* 권장 기준 프리셋 · 담보 추가 */
+    const presetHtml =
       '<div class="cov-sec">' +
       '<div class="cov-sec-head"><h2>핵심 담보 보장분석</h2><span class="cov-sec-sub">가입금액 vs 권장금액 · 부족/적정/과잉</span></div>' +
       '<div class="cov-btnrow" style="margin-bottom:9px">' +
@@ -1244,19 +2163,7 @@
       '<button type="button" class="cov-btn cov-btn--sm" data-act="preset" data-band="50">50대</button>' +
       '<button type="button" class="cov-btn cov-btn--sm" data-act="preset" data-band="60">60대+</button>' +
       '<span class="cov-sec-sub">누르면 권장값이 바뀌어요(각 행에서 직접 수정 가능)</span>' +
-      "</div>" +
-      '<div class="cov-score-card">' +
-      '<div class="cov-score-left"><span class="cov-score-num">' + an.score + '<small>점</small></span><span class="cov-score-grade ' + an.gradeTone + '">' + esc(an.grade) + "</span></div>" +
-      '<div class="cov-score-right">' +
-      '<p class="cov-score-dx3">3대 진단비 합계 <b>' + esc(amtText(an.dx3Cur, "만원")) + "</b> / 권장 <b>" + esc(amtText(an.dx3Rec, "만원")) + "</b> · 실손 <b>" + esc(an.silMeta.label) + "</b></p>" +
-      '<div class="cov-score-bar"><i style="width:' + an.score + '%"></i></div>' +
-      "</div>" +
-      '<div class="cov-score-counts">' +
-      '<span class="cov-badge is-under">부족 ' + an.under.length + "</span>" +
-      '<span class="cov-badge is-ok">적정 ' + an.ok.length + "</span>" +
-      '<span class="cov-badge is-over">과잉 ' + an.over.length + "</span>" +
-      "</div>" +
-      "</div>" +
+      '</div>' +
       '<div class="cov-btnrow" style="margin-top:9px">' +
       '<button type="button" class="cov-btn cov-btn--sm" data-act="item-add-open">＋ 담보 추가</button>' +
       "</div>" +
@@ -1285,32 +2192,27 @@
       groupsHtml +
       "</div>";
 
-    /* 요약 멘트 */
-    const summaryVal = c.summaryEdited && c.summaryText ? c.summaryText : buildSummary(c, an, prem);
-    const summaryHtml =
-      '<div class="cov-sec">' +
-      '<div class="cov-sec-head"><h2>요약 멘트</h2><span class="cov-sec-sub">자동 생성 · 상담·문자에 복사해 사용</span></div>' +
-      '<textarea class="cov-summary-box" id="covSummaryBox" rows="9" aria-label="보장분석 요약 멘트" spellcheck="false">' + esc(summaryVal) + "</textarea>" +
-      '<div class="cov-btnrow" style="margin-top:8px">' +
-      '<button type="button" class="cov-btn is-accent" data-act="summary-copy">📋 요약 멘트 복사</button>' +
-      '<button type="button" class="cov-btn" data-act="summary-regen">🔄 다시 생성</button>' +
-      '<span class="cov-copy-state" id="covCopyState" role="status" aria-live="polite"></span>' +
-      "</div>" +
-      '<p class="cov-note-text">※ 문구를 직접 고치면 그 문구가 저장되고, [🔄 다시 생성]을 누르면 지금 입력값으로 다시 만들어요.</p>' +
-      "</div>";
+    return basicHtml + contractsHtml + presetHtml + analysisHtml;
+  }
 
-    /* 인쇄 */
-    const printHtml =
-      '<div class="cov-sec">' +
-      '<div class="cov-sec-head"><h2>A4 인쇄 / PDF 리포트</h2><span class="cov-sec-sub">이 고객 리포트만 A4로 출력해요</span></div>' +
-      '<div class="cov-btnrow">' +
-      '<button type="button" class="cov-btn is-primary" data-act="print-report">🖨️ A4 리포트 인쇄 / PDF 저장</button>' +
-      '<button type="button" class="cov-btn" data-act="preview-toggle">👀 A4 미리보기</button>' +
-      "</div>" +
-      '<p class="cov-note-text">※ 인쇄 창에서 「PDF로 저장」을 고르면 PDF 파일로 받을 수 있어요. 리포트에는 이 브라우저에 저장된 이 고객 데이터만 담기고 서버로 전송되지 않아요.</p>' +
+  function renderMain() {
+    const box = $("#covPanelReport");
+    if (!box) return;
+    const c = activeCustomer();
+    if (!c) { box.innerHTML = emptyCustomerHtml(); return; }
+    const prem = calcPremiums(c);
+    const chk = checklistTotals(c);
+    const items = c.items || [];
+    const compareSummary = "월 변동 " + (prem.diff === 0 ? "없음" : signedShort(prem.diff)) + " · 계약 " + c.contracts.length + "건";
+    box.innerHTML =
+      autoReadHtml(c) +
+      summarySectionHtml(c) +
+      '<div class="cov-v2panels">' +
+        renderPanel("compare", "⚖️ 담보 비교표 (현재 vs 제안)", compareSummary, buildCompareInnerHtml(c)) +
+        renderPanel("edit", "✏️ 상세 계약·담보 직접 편집", "계약 " + c.contracts.length + "건 · 담보 " + items.length + "개", buildEditInnerHtml(c)) +
+        renderPanel("check", "✅ 상담 체크리스트 (금소법·단계별)", "완료 " + chk.done + "/" + chk.total + " (" + chk.pct + "%)", buildCheckInnerHtml(c)) +
+        renderPanel("import", "📋 시트·노션·백업 가져오기/내보내기", "CSV·TSV·JSON · 양식·백업", buildImportInnerHtml(c)) +
       "</div>";
-
-    box.innerHTML = basicHtml + contractsHtml + scoreHtml + analysisHtml + summaryHtml + printHtml;
   }
 
   /* ── 렌더: 상담 체크리스트 ──────────────────────────── */
@@ -1336,11 +2238,7 @@
       qHtml +
       "</div></details>";
   }
-  function renderCheck() {
-    const box = $("#covPanelCheck");
-    if (!box) return;
-    const c = activeCustomer();
-    if (!c) { box.innerHTML = emptyCustomerHtml(); return; }
+  function buildCheckInnerHtml(c) {
     const done = c.checklist || {};
     const t = checklistTotals(c);
     const isOpen = (id) => st.openStages[id] !== false;
@@ -1364,7 +2262,7 @@
       '<div class="cov-sec-head"><h2>📋 단계별 체크리스트</h2><span class="cov-sec-sub">초회 상담 → 증권 수집 → 보장분석 → 리모델링 → 청약·심사 → 사후관리</span></div>' +
       CHECK_STAGES.map((s) => chkStageHtml(s, done, isOpen(s.id))).join("") +
       "</div>";
-    box.innerHTML = overall + complianceHtml + stagesHtml;
+    return overall + complianceHtml + stagesHtml;
   }
   function refreshCheckUI(c) {
     const t = checklistTotals(c);
@@ -1379,11 +2277,7 @@
   }
 
   /* ── 렌더: 담보 비교표 ──────────────────────────────── */
-  function renderCompare() {
-    const box = $("#covPanelCompare");
-    if (!box) return;
-    const c = activeCustomer();
-    if (!c) { box.innerHTML = emptyCustomerHtml(); return; }
+  function buildCompareInnerHtml(c) {
     const prem = calcPremiums(c);
     const items = c.items || [];
     const silCur = SILSON_KEYS.indexOf(str(c.silson)) >= 0 ? str(c.silson) : "none";
@@ -1491,7 +2385,7 @@
       "</ul>" +
       "</div></div>";
 
-    box.innerHTML = kpis + contractsPlanHtml + matrixHtml + notesHtml;
+    return kpis + contractsPlanHtml + matrixHtml + notesHtml;
   }
 
   /* ── 렌더: 불러오기·백업 ────────────────────────────── */
@@ -1573,18 +2467,12 @@
     } else {
       left = title + '<p class="cov-warn">CSV·JSON·이미지·PDF 파일만 지원해요.</p>';
     }
-    return '<div class="cov-upload-grid">' +
-      '<div class="cov-preview-pane">' + left + "</div>" +
-      '<div class="cov-quick-pane">' + quickFormHtml() + "</div>" +
-      "</div>";
+    return '<div class="cov-upload-preview">' + left + "</div>";
   }
 
   const uploadParsed = () => (st.upload && st.upload.parsed) || null;
 
-  function renderImport() {
-    const box = $("#covPanelImport");
-    if (!box) return;
-    const c = activeCustomer();
+  function buildImportInnerHtml(c) {
     const custName = c ? c.name : "없음";
     const totalContracts = store.customers.reduce((s, x) => s + x.contracts.length, 0);
     const totalItems = store.customers.reduce((s, x) => s + x.items.length, 0);
@@ -1593,17 +2481,16 @@
       '<div class="cov-sec-head"><h2>📥 불러오기 · 백업</h2><span class="cov-sec-sub">외부 전송 없는 로컬 우선 구조</span></div>' +
       '<div class="cov-kv"><span>저장된 고객 <b>' + store.customers.length + "명</b></span><span>계약 <b>" + totalContracts + "건</b></span><span>담보 <b>" + totalItems + "건</b></span><span>활성 고객 <b>" + esc(custName) + "</b></span></div>" +
       '<p class="cov-note-text">※ 업로드한 파일과 입력한 고객 정보는 이 브라우저(localStorage)에만 저장되고 서버·외부 API로 보내지 않아요. 다른 기기로 옮기려면 아래 [JSON 백업 내려받기]로 파일을 받아 옮기세요.</p>' +
-      (st.msg ? '<p class="cov-okmsg" role="status">' + esc(st.msg) + "</p>" : "") +
       "</div>";
 
     const uploadSec =
       '<div class="cov-sec">' +
-      '<div class="cov-sec-head"><h2>📎 증권 PDF · 캡처 · 파일 올리기</h2><span class="cov-sec-sub">CSV·JSON은 바로 파싱 · 이미지·PDF는 미리보기</span></div>' +
-      '<label class="cov-drop' + (st.drag ? " is-drag" : "") + '" id="covDrop" for="covFile">' +
-      '<input type="file" id="covFile" accept="image/*,.pdf,.csv,.json" multiple hidden>' +
+      '<div class="cov-sec-head"><h2>📎 CSV · JSON 파일 올리기</h2><span class="cov-sec-sub">시트·백업 파일을 바로 파싱해 미리보기 · 사진·PDF는 맨 위 자동 읽기로</span></div>' +
+      '<label class="cov-drop' + (st.drag ? " is-drag" : "") + '" id="covDrop2" for="covFile2">' +
+      '<input type="file" id="covFile2" accept=".csv,.tsv,.json" multiple hidden>' +
       '<span class="cov-drop-ico" aria-hidden="true">📥</span>' +
-      "<strong>여기를 누르거나 파일을 끌어다 놓으세요</strong>" +
-      "<small>CSV·JSON → 바로 파싱해 미리보기 · 이미지/PDF → 이 브라우저에서 미리보기 + 빠른 입력</small>" +
+      "<strong>CSV·JSON 파일을 여기에 올리세요</strong>" +
+      "<small>계약 표·담보 표 CSV, JSON 백업 파일을 바로 읽어 미리보기로 보여줘요</small>" +
       "</label>" +
       uploadPreviewHtml() +
       "</div>";
@@ -1642,7 +2529,14 @@
       '<p class="cov-note-text">불러오면 지금 이 기기의 고객 목록이 백업 내용으로 바뀌어요.</p>' +
       "</div></div>";
 
-    box.innerHTML = summary + uploadSec + pasteSec + backupSec;
+    const quickSec =
+      '<div class="cov-sec">' +
+      '<details class="cov-details" data-panel="quick"' + (st.panels.quick ? " open" : "") + ">" +
+      '<summary><span class="cov-chk-title">⌨️ 빠른 입력 (직접 입력하고 싶을 때)</span><span class="cov-chk-count">계약·담보 한 줄씩 추가</span></summary>' +
+      '<div class="cov-chk-body">' + quickFormHtml() + "</div></details>" +
+      "</div>";
+
+    return summary + uploadSec + quickSec + pasteSec + backupSec;
   }
 
   /* ── A4 리포트 시트 ─────────────────────────────────── */
@@ -1798,27 +2692,16 @@
   function renderAll() {
     ensureActive();
     renderCustBar();
-    const tabs = { report: "#covPanelReport", check: "#covPanelCheck", compare: "#covPanelCompare", import: "#covPanelImport" };
-    $$("#covSubNav .cov-sub-btn").forEach((b) => {
-      const on = b.dataset.covtab === st.tab;
-      b.classList.toggle("is-active", on);
-      b.setAttribute("aria-selected", on ? "true" : "false");
-    });
     const c = activeCustomer();
-    const preview = st.reportPreview && st.tab === "report" && !!c;
-    Object.keys(tabs).forEach((k) => {
-      const n = $(tabs[k]);
-      if (n) n.hidden = (k !== st.tab) || preview;
-    });
+    const preview = st.reportPreview && !!c;
+    const main = $("#covPanelReport");
+    if (main) main.hidden = preview;
     const art = $("#covReport");
     if (art) {
       if (preview) { art.innerHTML = buildReportSheet(c); art.hidden = false; }
       else { art.hidden = true; art.innerHTML = ""; }
     }
-    if (st.tab === "report" && !preview) renderReport();
-    else if (st.tab === "check" && !preview) renderCheck();
-    else if (st.tab === "compare" && !preview) renderCompare();
-    else if (st.tab === "import") renderImport();
+    if (!preview) renderMain();
   }
 
   /* ── 인쇄 ───────────────────────────────────────────── */
@@ -1850,46 +2733,46 @@
   function onFilePicked(fileList) {
     const files = Array.prototype.slice.call(fileList || []);
     if (!files.length) return;
-    const f = files[0];
-    const name = f.name || "파일";
-    const lower = name.toLowerCase();
-    const type = (f.type || "").toLowerCase();
-    const isJson = lower.slice(-5) === ".json" || type === "application/json";
-    const isCsv = lower.slice(-4) === ".csv" || lower.slice(-4) === ".tsv" || type === "text/csv" || type === "text/tab-separated-values";
-    const isImage = type.indexOf("image/") === 0;
-    const isPdf = lower.slice(-4) === ".pdf" || type === "application/pdf";
-    clearUpload();
-    st.msg = "";
-    if (isJson || isCsv) {
-      st.upload = { kind: "loading", name: name };
-      renderAll();
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = String(reader.result || "");
-        if (isJson) {
-          let parsed = null, err = "";
-          try { parsed = JSON.parse(text); } catch (e) { err = e.message; }
-          if (err) st.upload = { kind: "json", name: name, parsed: { kind: null, rows: [], message: "JSON 형식이 아니에요: " + err } };
-          else st.upload = { kind: "json", name: name, parsed: parseJsonImport(parsed) };
-        } else {
-          st.upload = { kind: "csv", name: name, parsed: parseTable(text) };
-        }
-        renderAll();
-      };
-      reader.onerror = () => {
-        st.upload = { kind: "other", name: name };
-        renderAll();
-      };
-      try { reader.readAsText(f, "utf-8"); } catch (e) { st.upload = { kind: "other", name: name }; renderAll(); }
-    } else if (isImage || isPdf) {
-      let url = "";
-      try { url = URL.createObjectURL(f); } catch (e) { url = ""; }
-      st.upload = { kind: isImage ? "image" : "pdf", name: name, url: url, size: f.size };
-      renderAll();
-    } else {
-      st.upload = { kind: "other", name: name };
+    const dataFiles = files.filter((f) => isJsonFile(f) || isCsvFile(f));
+    const scanFiles = files.filter((f) => isPdfFile(f) || isImageFile(f));
+    if (dataFiles.length) pickDataFile(dataFiles[0]);
+    if (scanFiles.length) handleAutoFiles(scanFiles);
+    if (!dataFiles.length && !scanFiles.length) {
+      clearUpload();
+      st.upload = { kind: "other", name: (files[0] && files[0].name) || "파일" };
+      st.msg = "CSV·JSON·이미지·PDF 파일만 지원해요.";
       renderAll();
     }
+  }
+  function pickDataFile(f) {
+    const name = (f && f.name) || "파일";
+    const isJson = isJsonFile(f);
+    clearUpload();
+    st.msg = "";
+    st.upload = { kind: "loading", name: name };
+    st.panels.import = true;
+    renderAll();
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "");
+      if (isJson) {
+        let parsed = null, err = "";
+        try { parsed = JSON.parse(text); } catch (e) { err = e.message; }
+        if (err) st.upload = { kind: "json", name: name, parsed: { kind: null, rows: [], message: "JSON 형식이 아니에요: " + err } };
+        else st.upload = { kind: "json", name: name, parsed: parseJsonImport(parsed) };
+      } else {
+        st.upload = { kind: "csv", name: name, parsed: parseTable(text) };
+      }
+      renderAll();
+      const p = $("#covPanelImport");
+      if (p && p.scrollIntoView) { try { p.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { /* ignore */ } }
+    };
+    reader.onerror = () => {
+      st.upload = { kind: "other", name: name };
+      st.msg = "파일을 읽지 못했어요.";
+      renderAll();
+    };
+    try { reader.readAsText(f, "utf-8"); } catch (e) { st.upload = { kind: "other", name: name }; renderAll(); }
   }
 
   /* ── 이벤트 ─────────────────────────────────────────── */
@@ -1966,15 +2849,80 @@
 
     /* 공통 */
     if (act === "go-report") {
-      st.tab = "report"; st.reportPreview = false; renderAll();
-      const node = $("#covPanelReport");
+      st.reportPreview = false; st.panels.edit = true; renderAll();
+      const node = $("#covPanelEdit");
       if (node) node.scrollIntoView({ block: "start", behavior: "smooth" });
       return;
     }
 
+    /* v2 퀵 보정 (핵심 5담보) */
+    if (act === "quick-amount") {
+      if (!c) return;
+      const it = c.items.filter((x) => x.key === btn.dataset.key)[0];
+      if (!it) return;
+      const v = Math.max(0, num(btn.dataset.val));
+      const old = num(it.amount);
+      it.amount = v;
+      if (num(it.proposed) === old) it.proposed = v;
+      touch(c); save();
+      st.msg = it.name + "을 " + amtText(v, it.unit) + "(으)로 바꿨어요.";
+      renderAll();
+      return;
+    }
+    if (act === "quick-silson") {
+      if (!c) return;
+      const sv = SILSON_KEYS.indexOf(String(btn.dataset.val)) >= 0 ? String(btn.dataset.val) : "none";
+      const old = c.silson;
+      c.silson = sv;
+      if (c.silsonProposed === old || !c.silsonProposed) c.silsonProposed = sv;
+      touch(c); save();
+      st.msg = "실손의료비를 " + (SILSON[sv] || SILSON.none).label + "(으)로 바꿨어요.";
+      renderAll();
+      return;
+    }
+
+    /* v2 자동 읽기 */
+    if (act === "ocr-apply") {
+      if (!c) return;
+      const n = applyOcrToCustomer(c);
+      renderAll();
+      if (n) {
+        const s = $("#covSummarySec");
+        if (s && s.scrollIntoView) { try { s.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { /* ignore */ } }
+      }
+      return;
+    }
+    if (act === "ocr-reanalyze") {
+      const ta = $("#covRawText");
+      const text = ta ? String(ta.value || "") : st.ocr.text;
+      st.ocr.text = text;
+      st.ocr.error = "";
+      st.ocr.parsed = parsePolicyText(text);
+      st.ocr.applied = false;
+      st.msg = st.ocr.parsed.ok ? "원문 텍스트를 다시 분석했어요 — 미리보기를 확인하세요." : "분석할 내용을 찾지 못했어요 — 원문을 확인해 주세요.";
+      renderAll();
+      return;
+    }
+    if (act === "ocr-copy-raw") {
+      const ta = $("#covRawText");
+      copyText(ta ? ta.value : st.ocr.text, (ok) => {
+        st.msg = ok ? "원문 텍스트를 복사했어요." : "복사가 안 됐어요 — 원문을 길게 눌러 복사하세요.";
+        renderAll();
+      });
+      return;
+    }
+    if (act === "ocr-clear") {
+      ocrJob++;
+      st.ocr = emptyOcr();
+      st.panels.raw = false;
+      st.msg = "";
+      renderAll();
+      return;
+    }
+
     /* 계약 */
-    if (act === "contract-add") { st.editContract = "new"; renderAll(); const f = $("#covContractForm"); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
-    if (act === "contract-edit") { st.editContract = btn.dataset.id; renderAll(); const f = $("#covContractForm"); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    if (act === "contract-add") { st.editContract = "new"; st.panels.edit = true; renderAll(); const f = $("#covContractForm"); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    if (act === "contract-edit") { st.editContract = btn.dataset.id; st.panels.edit = true; renderAll(); const f = $("#covContractForm"); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     if (act === "contract-cancel") { st.editContract = null; renderAll(); return; }
     if (act === "contract-del") {
       if (!c) return;
@@ -2019,7 +2967,7 @@
 
     /* 프리셋·담보 */
     if (act === "preset") { if (c) { applyPreset(c, btn.dataset.band || "40"); renderAll(); } return; }
-    if (act === "item-add-open") { st.itemFormOpen = true; renderAll(); const f = $("#covItemAddForm"); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    if (act === "item-add-open") { st.itemFormOpen = true; st.panels.edit = true; renderAll(); const f = $("#covItemAddForm"); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     if (act === "item-add-cancel") { st.itemFormOpen = false; renderAll(); return; }
     if (act === "item-add-save") {
       if (!c) return;
@@ -2092,7 +3040,6 @@
       if (u.parsed.kind === "backup") { restoreBackup(u.parsed.backup); clearUpload(); renderAll(); return; }
       applyParsed(c, u.parsed);
       clearUpload();
-      st.tab = "report";
       renderAll();
       return;
     }
@@ -2163,7 +3110,6 @@
       if (st.paste && st.paste.kind && st.paste.kind !== "backup" && st.paste.rows.length) {
         applyParsed(c, st.paste);
         st.paste = null; st.pasteText = "";
-        st.tab = "report";
         renderAll();
       }
       return;
@@ -2197,7 +3143,7 @@
       const p = parseJsonImport(parsed);
       if (p.kind === "backup") { restoreBackup(p.backup); renderAll(); }
       else if (p.kind === "contracts" || p.kind === "items") {
-        if (c) { applyParsed(c, p); st.tab = "report"; renderAll(); }
+        if (c) { applyParsed(c, p); renderAll(); }
       } else { st.msg = p.message || "JSON에서 계약·담보를 찾지 못했어요."; renderAll(); }
       return;
     }
@@ -2208,9 +3154,12 @@
     if (!t) return;
     const c = activeCustomer();
 
-    /* 파일 선택 */
-    if (t.id === "covFile") {
-      onFilePicked(t.files);
+    /* 파일 선택 (맨 위 자동 읽기 · 불러오기 패널) */
+    if (t.id === "covFile" || t.id === "covFile2") {
+      const picked = t.files;
+      const list = Array.prototype.slice.call(picked || []);
+      onFilePicked(list);
+      try { t.value = ""; } catch (e) { /* ignore */ }
       return;
     }
     /* 체크리스트 */
@@ -2291,6 +3240,7 @@
     const t = e.target;
     if (!t) return;
     if (t.id === "covPasteInput") { st.pasteText = String(t.value || ""); return; }
+    if (t.id === "covRawText") { st.ocr.text = String(t.value || ""); return; }
     if (t.id === "covSummaryBox") {
       const c = activeCustomer();
       if (!c) return;
@@ -2328,7 +3278,12 @@
   }
   function onToggle(e) {
     const d = e.target;
-    if (d && d.classList && d.classList.contains("cov-details") && d.dataset && d.dataset.stage) {
+    if (!d || !d.classList) return;
+    if (d.dataset && d.dataset.panel) {
+      st.panels[d.dataset.panel] = !!d.open;
+      return;
+    }
+    if (d.classList.contains("cov-details") && d.dataset && d.dataset.stage) {
       st.openStages[d.dataset.stage] = d.open;
     }
   }
@@ -2355,5 +3310,5 @@
     renderAll();
   }
 
-  window.PickleCoverage = { render: render, storeKey: LS_KEY };
+  window.PickleCoverage = { render: render, storeKey: LS_KEY, parsePolicyText: parsePolicyText };
 })();
