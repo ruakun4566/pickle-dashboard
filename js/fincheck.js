@@ -772,7 +772,7 @@
         '<span class="fc-check-box" aria-hidden="true">' + (on ? "✓" : "") + "</span><span>" + esc(t) + "</span></button>";
     }).join("");
     const next = res.next
-      ? '<p class="fc-next">다음 순위: ' + res.next.icon + " <b>" + esc(res.next.title) + "</b> · " + esc(res.next.sevLabel) + " — " + esc(res.next.action) + "</p>"
+      ? '<p class="fc-next">다음 순위: ' + res.next.icon + " <b>" + esc(res.next.title) + "</b> · " + esc(sevLabel(res.next.sev)) + " — " + esc(res.next.action) + "</p>"
       : "";
     const prevHidden = state.previewOpen ? "" : " hidden";
     return '<div class="fc-result">' +
