@@ -11,6 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css?v=40">
 <link rel="stylesheet" href="css/stocks.css?v=1">
+<link rel="stylesheet" href="css/coverage.css?v=1">
 </head>
 <body>
 
@@ -132,6 +133,7 @@
       <button type="button" class="subswitch-btn" data-view="trials" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎯</span><span class="vl">체험단</span><span class="vs">체험단</span></button>
       <button type="button" class="subswitch-btn" data-view="creations" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎨</span><span class="vl">제작물</span><span class="vs">제작물</span></button>
       <button type="button" class="subswitch-btn" data-view="metaleads" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📣</span><span class="vl">메타·리드</span><span class="vs">메타·리드</span></button>
+      <button type="button" class="subswitch-btn" data-view="coverage" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">보장분석</span><span class="vs">보장분석</span></button>
       <button type="button" class="subswitch-btn" data-view="coaching" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📋</span><span class="vl">김미경 코칭</span><span class="vs">코칭</span></button>
       <button type="button" class="subswitch-btn" data-view="monitor" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✅</span><span class="vl">모니터링</span><span class="vs">모니터링</span></button>
       <button type="button" class="subswitch-btn" data-view="insurance" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">내 보험</span><span class="vs">보험</span></button>
@@ -688,6 +690,41 @@
 
         <p class="footnote" id="leadsNote"></p>
       </div>
+
+    </section>
+
+    <!-- ── 🛡️ 보장분석 (고객 보장분석 리포트 · 상담 체크리스트 · 담보 비교표 · 2026-12-28 신규) ──
+         🔒 고객 데이터는 브라우저 localStorage 전용 (서버 전송 없음 · 공유 링크 화이트리스트에 넣지 않음) -->
+    <section class="view cov-view" id="viewCoverage" hidden aria-labelledby="coverageTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">고객 보장분석 리포트 · 상담 체크리스트 · 현재 vs 제안 비교</p>
+        <h2 id="coverageTitle">🛡️ 보장분석</h2>
+        <p class="hero-sub">고객 기본정보와 담보를 정리해 권장금액과 비교하고, 상담 단계별 체크리스트와 리모델링 전·후 보험료를 한 화면에서 확인해요.</p>
+        <p class="cov-privacy" role="note">🔒 <b>이 기기에만 저장</b> · 고객 정보는 서버로 보내지 않고 이 브라우저(localStorage)에만 보관해요. 파일 업로드도 브라우저 안에서만 미리보기·파싱하며, 백업은 JSON 내려받기로 직접 해요.</p>
+      </div>
+
+      <!-- 고객 선택 · 추가 · 복제 · 삭제 -->
+      <div class="cov-custbar" id="covCustBar"></div>
+
+      <!-- 내부 서브탭 4개 -->
+      <nav class="cov-subnav" id="covSubNav" role="tablist" aria-label="보장분석 화면 선택">
+        <button type="button" class="cov-sub-btn is-active" data-act="tab" data-covtab="report" role="tab" aria-selected="true">📋 보장분석 리포트</button>
+        <button type="button" class="cov-sub-btn" data-act="tab" data-covtab="check" role="tab" aria-selected="false">✅ 상담 체크리스트</button>
+        <button type="button" class="cov-sub-btn" data-act="tab" data-covtab="compare" role="tab" aria-selected="false">⚖️ 담보 비교표</button>
+        <button type="button" class="cov-sub-btn" data-act="tab" data-covtab="import" role="tab" aria-selected="false">📥 불러오기·백업</button>
+      </nav>
+
+      <!-- A4 리포트 시트 (미리보기 · 인쇄 전용) -->
+      <article class="cov-report" id="covReport" aria-label="보장분석 A4 리포트" hidden></article>
+
+      <!-- 4개 패널 (JS 렌더) -->
+      <div class="cov-panel" id="covPanelReport" role="tabpanel" aria-label="보장분석 리포트"></div>
+      <div class="cov-panel" id="covPanelCheck" role="tabpanel" aria-label="상담 체크리스트" hidden></div>
+      <div class="cov-panel" id="covPanelCompare" role="tabpanel" aria-label="담보 비교표" hidden></div>
+      <div class="cov-panel" id="covPanelImport" role="tabpanel" aria-label="불러오기·백업" hidden></div>
+
+      <p class="footnote" id="coverageNote">권장금액은 일반적인 참고 기준이며 고객의 상황·소득·가족 구성에 따라 설계사가 조정해야 합니다. 이 도구는 상담 정리용 참고 자료이며 보험 가입 권유가 아닙니다. 입력한 고객 정보는 이 브라우저에만 저장됩니다.</p>
 
     </section>
 
@@ -1922,6 +1959,7 @@
 <script src="js/twogen.js?v=2"></script>
 <script src="js/compare.js?v=3"></script>
 <script src="js/stocks.js?v=1"></script>
-<script src="js/app.js?v=50"></script>
+<script src="js/coverage.js?v=1"></script>
+<script src="js/app.js?v=51"></script>
 </body>
 </html>
