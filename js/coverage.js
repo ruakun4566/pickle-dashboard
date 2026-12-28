@@ -474,6 +474,9 @@
       memo: str(c.memo),
     };
   }
+  function migrateWords(s) {
+    return str(s).replace(/\uB2F4\uBCF4/g, "특약");
+  }
   function normalizeItem(raw) {
     const c = raw && typeof raw === "object" ? raw : {};
     const a = num(c.amount);
@@ -483,7 +486,7 @@
       id: c.id || uid("i"),
       key: str(c.key) || "x_" + (c.id || uid("i")),
       group: GROUP_BY_KEY[str(c.group)] ? str(c.group) : normGroup(c.group),
-      name: str(c.name) || "특약",
+      name: migrateWords(str(c.name) || "특약"),
       unit: str(c.unit) || "만원",
       amount: a,
       rec: num(c.rec),
@@ -507,9 +510,9 @@
       contracts: Array.isArray(c.contracts) ? c.contracts.map(normalizeContract) : [],
       items: items,
       checklist: c.checklist && typeof c.checklist === "object" && !Array.isArray(c.checklist) ? c.checklist : {},
-      compareNotes: typeof c.compareNotes === "string" ? c.compareNotes : DEFAULT_NOTES,
-      silsonNote: str(c.silsonNote),
-      summaryText: typeof c.summaryText === "string" ? c.summaryText : "",
+      compareNotes: typeof c.compareNotes === "string" ? migrateWords(c.compareNotes) : DEFAULT_NOTES,
+      silsonNote: migrateWords(str(c.silsonNote)),
+      summaryText: typeof c.summaryText === "string" ? migrateWords(c.summaryText) : "",
       summaryEdited: !!c.summaryEdited,
       extraSummary: typeof c.extraSummary === "string" ? c.extraSummary : "",
       createdAt: str(c.createdAt) || todayISO(),
