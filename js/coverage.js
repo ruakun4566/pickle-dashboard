@@ -3303,6 +3303,31 @@
     section.addEventListener("toggle", onToggle, true);
   }
 
+  /* ── 🧭 1분 재무진단 → 보장분석 연동 (2026-12-28) ────────
+     fincheck 탭에서 넘긴 별칭·출생연도·실손 세대·메모를 새 고객(또는 같은 이름·출생연도 고객)으로 반영한다.
+     같은 이름·출생연도 고객이 있으면 중복 생성 없이 실손·메모만 업데이트한다. */
+  function handoff(info) {
+    const p = info && typeof info === "object" ? info : {};
+    const name = str(p.name) || "상담 고객";
+    const by = num(p.birthYear) || 1985;
+    const sil = p.silson && SILSON_KEYS.indexOf(String(p.silson)) >= 0 ? String(p.silson) : null;
+    const memo = str(p.memo);
+    let c = store.customers.filter((x) => normName(x.name) === normName(name) && num(x.birthYear) === by)[0];
+    if (c) {
+      if (sil) { c.silson = sil; if (!c.silsonProposed) c.silsonProposed = sil; }
+      if (memo) c.memo = memo;
+    } else {
+      c = newCustomer({ name: name, birthYear: by, silson: sil || "none", silsonProposed: sil || "none", memo: memo });
+      store.customers.push(c);
+    }
+    store.activeId = c.id;
+    touch(c);
+    st.tab = "report";
+    st.reportPreview = false;
+    save();
+    renderAll();
+    return true;
+  }
   /* ── 공개 API ───────────────────────────────────────── */
   store = loadStore();
 
@@ -3311,5 +3336,5 @@
     renderAll();
   }
 
-  window.PickleCoverage = { render: render, storeKey: LS_KEY, parsePolicyText: parsePolicyText };
+  window.PickleCoverage = { render: render, storeKey: LS_KEY, parsePolicyText: parsePolicyText, handoff: handoff };
 })();

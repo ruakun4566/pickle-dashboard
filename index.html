@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/style.css?v=40">
 <link rel="stylesheet" href="css/stocks.css?v=1">
 <link rel="stylesheet" href="css/coverage.css?v=5">
+<link rel="stylesheet" href="css/fincheck.css?v=1">
 </head>
 <body>
 
@@ -134,6 +135,7 @@
       <button type="button" class="subswitch-btn" data-view="creations" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎨</span><span class="vl">제작물</span><span class="vs">제작물</span></button>
       <button type="button" class="subswitch-btn" data-view="metaleads" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📣</span><span class="vl">메타·리드</span><span class="vs">메타·리드</span></button>
       <button type="button" class="subswitch-btn" data-view="coverage" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">보장분석</span><span class="vs">보장분석</span></button>
+      <button type="button" class="subswitch-btn" data-view="fincheck" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🧭</span><span class="vl">1분 재무진단</span><span class="vs">재무진단</span></button>
       <button type="button" class="subswitch-btn" data-view="coaching" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📋</span><span class="vl">김미경 코칭</span><span class="vs">코칭</span></button>
       <button type="button" class="subswitch-btn" data-view="monitor" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✅</span><span class="vl">모니터링</span><span class="vs">모니터링</span></button>
       <button type="button" class="subswitch-btn" data-view="insurance" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">내 보험</span><span class="vs">보험</span></button>
@@ -714,6 +716,27 @@
       <div class="cov-panel" id="covPanelReport" aria-label="보장분석"></div>
 
       <p class="footnote" id="coverageNote">권장금액은 일반적인 참고 기준이며 고객의 상황·소득·가족 구성에 따라 설계사가 조정해야 합니다. 이 도구는 상담 정리용 참고 자료이며 보험 가입 권유가 아닙니다. 입력한 고객 정보는 이 브라우저에만 저장됩니다.</p>
+
+    </section>
+
+    <!-- ── 🧭 1분 재무진단 (6스텝 대화형 재무·보장 진단 · 한 장 상담카드 · 2026-12-28 신규) ──
+         🔒 입력·결과는 브라우저 localStorage 전용 (서버 전송 없음 · 공유 링크 화이트리스트에 넣지 않음) -->
+    <section class="view fc-view" id="viewFincheck" hidden aria-labelledby="fincheckTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">6스텝 버튼 진단 · 한 장 상담카드 · 카톡·PDF 공유</p>
+        <h2 id="fincheckTitle">🧭 1분 재무진단</h2>
+        <p class="hero-sub">버튼·슬라이더만 눌러 6가지만 답하면 비상금·부채, 보장, 은퇴 부족자금, 간이 상속세를 한 장 상담카드로 진단해요.</p>
+        <p class="fc-privacy" role="note">🔒 <b>이 기기에만 저장 · 외부 전송 없음</b> · 입력값과 진단 결과는 이 브라우저(localStorage)에만 보관하고 서버·외부 API로 보내지 않아요.</p>
+      </div>
+
+      <!-- 마법사 / 결과 상담카드 (js/fincheck.js 가 렌더) -->
+      <div class="fc-root" id="fcRoot"></div>
+
+      <!-- A4 한 장 리포트 시트 (인쇄/PDF 전용) -->
+      <article class="fc-report" id="fcReport" aria-label="1분 재무진단 A4 리포트" hidden></article>
+
+      <p class="footnote" id="fincheckNote">권장 보장금액·은퇴 부족자금·간이 상속세는 일반적 기준을 참고한 어림값으로 실제와 다를 수 있고, 상담 정리용 참고 자료이며 보험 가입 권유·세무 자문이 아닙니다. 입력한 고객 정보는 이 브라우저에만 저장됩니다.</p>
 
     </section>
 
@@ -1949,6 +1972,7 @@
 <script src="js/compare.js?v=3"></script>
 <script src="js/stocks.js?v=1"></script>
 <script src="js/coverage.js?v=5"></script>
-<script src="js/app.js?v=51"></script>
+<script src="js/fincheck.js?v=1"></script>
+<script src="js/app.js?v=52"></script>
 </body>
 </html>

@@ -6336,7 +6336,7 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", coverage: "#viewCoverage", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", stocks: "#viewStocks", creations: "#viewCreations", webapps: "#viewWebApps" };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", coverage: "#viewCoverage", fincheck: "#viewFincheck", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", stocks: "#viewStocks", creations: "#viewCreations", webapps: "#viewWebApps" };
   /* ── 상단 메뉴 그룹 (2026-12-24 R 님 "위의 메뉴가 지저분하다" → 15개 탭을 그룹으로, "웹앱도 제일위에 탭 안으로" → 🧩 웹앱 그룹 추가) ──
      그룹 버튼·하위 탭 버튼은 index.html(#viewSwitch · #subSwitch)에 있고, 여기서는 그룹↔화면 연결만 한다.
      · 그룹을 누르면 그 그룹에서 마지막으로 보던 하위 탭(없으면 첫 탭)으로 간다.
@@ -6344,7 +6344,7 @@
   const NAV_GROUPS = {
     today: ["today", "news"],
     channel: ["sns", "seo", "trials", "creations"],
-    sales: ["metaleads", "coverage", "coaching", "monitor"],
+    sales: ["metaleads", "coverage", "fincheck", "coaching", "monitor"],
     pension: ["calc"],
     life: ["insurance", "gifti", "points", "books", "biseoting", "stocks"],
     webapps: ["webapps"],
@@ -6435,6 +6435,9 @@
     } else if (v === "coverage") {
       // 🛡️ 보장분석 (2026-12-28) — 고객 데이터는 localStorage 전용, JS 모듈이 자체 렌더
       if (window.PickleCoverage && window.PickleCoverage.render) window.PickleCoverage.render();
+    } else if (v === "fincheck") {
+      // 🧭 1분 재무진단 (2026-12-28) — 입력·결과는 localStorage 전용, JS 모듈이 자체 렌더
+      if (window.PickleFincheck && window.PickleFincheck.render) window.PickleFincheck.render();
     } else if (v !== "today") {
       ensureSub(v);
     }
