@@ -128,8 +128,7 @@
 .fc-bp-title-wrap { min-width: 0; flex: 1 1 220px; }
 .fc-bp-kicker { display: block; font-size: 10px; font-weight: 800; color: var(--accent); letter-spacing: .02em; }
 .fc-bp-title { margin: 3px 0 0; font-size: 21px; letter-spacing: -.03em; line-height: 1.25; word-break: keep-all; }
-.fc-bp-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; flex: 1 1 300px; max-width: 520px; }
-@media (min-width: 620px) { .fc-bp-info { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.fc-bp-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; flex: 1 1 280px; max-width: 330px; }
 .fc-bp-box { border: 1px solid var(--line); border-radius: 11px; background: var(--card-soft); padding: 8px 10px; min-width: 0; }
 .fc-bp-box > b { display: block; font-size: 10px; font-weight: 900; color: var(--accent-ink); margin-bottom: 4px; }
 .fc-bp-box dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; }
@@ -232,7 +231,6 @@
 .fc-bp--live .fc-bp-card > b { font-size: 12.5px; }
 .fc-bp--live .fc-bp-card > em { font-size: 8.2px; }
 .fc-bp--live .fc-ret-rows { display: none; }
-@media (min-width: 900px) { .fc-bp--live .fc-ret-rows { display: flex; } }
 .fc-bp--live .fc-bp-pillars { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px 4px; }
 .fc-bp--live .fc-pl-bar { height: 30px; max-width: 26px; border-radius: 6px; }
 .fc-bp--live .fc-pl-name { font-size: 8.4px; }
@@ -588,7 +586,10 @@
 .fcr-sheet .fc-bp-head { padding-bottom: 2mm; border-bottom: 1.5pt solid #8a5416; gap: 2mm 4mm; }
 .fcr-sheet .fc-bp-kicker { font-size: 7.4pt; }
 .fcr-sheet .fc-bp-title { font-size: 15.5pt; }
-.fcr-sheet .fc-bp-info { gap: 1.6mm; max-width: 118mm; }
+.fcr-sheet .fc-bp-info { gap: 1.6mm; flex: 1 1 112mm; max-width: 122mm; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.fcr-sheet .fc-bp-title-wrap { flex: 1 1 40mm; }
+.fcr-sheet .fc-bp-box dd { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+.fcr-sheet .fc-bp-box dl { gap: 0 1.8mm; }
 .fcr-sheet .fc-bp-box { padding: 1.4mm 2mm; border-radius: 2mm; border-color: #e3dbcf; background: #fcfaf5; }
 .fcr-sheet .fc-bp-box > b { font-size: 6.8pt; margin-bottom: 0.6mm; color: #8a5416; }
 .fcr-sheet .fc-bp-box dl { gap: 0 2.4mm; }

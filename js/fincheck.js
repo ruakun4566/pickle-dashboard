@@ -993,7 +993,7 @@
   function kpiSpec(m) {
     if (m.key === "cash") return { ring: m.score, center: String(m.score), num: String(m.score), unit: "점", cap: "건전성 100점 만점" };
     if (m.key === "coverage") return { ring: m.score, center: String(m.score), num: String(m.score), unit: "점", cap: "보장 점수 100점 만점" };
-    if (m.key === "retirement") return { ring: m.readiness, center: m.readiness + "%", num: String(m.readiness), unit: "%", cap: "은퇴 준비율 " + m.readiness + "%" };
+    if (m.key === "retirement") return { ring: m.readiness, center: m.readiness + "%", num: String(m.readiness), unit: "%", cap: "90세까지 필요자금 대비" };
     return { ring: m.gauge, center: m.effectivePct + "%", num: m.tax > 0 ? fmtMan(m.tax) : "0원", unit: "", cap: "실효 세부담률 " + m.effectivePct + "%" };
   }
   function metricRowsHtml(m) {
