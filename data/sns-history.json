@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "SNS·블로그 누적 추이",
-    "updated_at": "2026-12-28T08:11:32+09:00",
+    "updated_at": "2026-12-29T08:11:06+09:00",
     "schema_version": 1,
     "note": "매일 아침 SNS·블로그 성과 수집 결과를 날짜별 스냅샷으로 누적한다. 값이 확인되지 않은 항목은 null (추정 금지). dashboard.json 과 별도 파일이라 update_dashboard.py 가 dashboard.json 을 덮어써도 이 기록은 유지된다.",
     "channels": {
@@ -1024,6 +1024,70 @@
       ],
       "recommended_note": "보조: 연말정산 연금저축·IRP 세액공제 12-31 마감 D-3 — 유튜브 최신 쇼츠 「148만 원 버는 연금 꿀팁」(8회) 연계 / 한화생명 @your_ddpartners 519→520(+1)·@buja.lab 12→15(+3) / 췌장암 신약 1,086→1,090(+4) / 18세 국민연금 1,410→1,412(+2)·@buja.lab 23→24(+1) / 유튜브 보험광고 545→546(+1) / 챗GPT 소송 @buja.lab 49→50(+1)·@your_ddpartners 514(0) / 2027 실손보험료 @your_ddpartners 275(0)·@buja.lab 17(0, 답글 1) — 4세대 두 자릿수 인상 유력 / 보험설명서 339(0)·신혼부부 229(0)·강남 매물 219(0, 리포스트 1)·저축성보험 169(0)·해킹 1,822(0) 유지 / bujalabs 보험·연금 글 12-17 이후 10일째 공백(신규 0건·댓글 변동 0) / tax0story 신규 0건 3일째·보험·연금 글 12-18 이후 10일째 공백, 오늘 방문 25·누적 +59로 유입 증가 / 유튜브 신규 0건 10일째·총 조회 4,078(+1)·쇼츠 「실패 없는 파이어족 은퇴 자금의 비밀」 40→41 / 인스타 로그인 벽 14일째·스레드 인사이트 세션 만료 7일째 미확인",
       "source": "work/2026-12-28-sns/summary.md"
+    },
+    {
+      "date": "2026-12-29",
+      "as_of": "2026-12-29 08:10",
+      "bujalabs": {
+        "visitors_total": 110768,
+        "visitors_today": 6,
+        "neighbors": 4337,
+        "new_posts": 0,
+        "note": "12-28 확정 22명 (12-27 30명 대비 -8)"
+      },
+      "tax0story": {
+        "visitors_total": 24113,
+        "visitors_today": 4,
+        "neighbors": 4700,
+        "new_posts": 0,
+        "note": "12-28 확정 55명 (12-27 35명 대비 +20)"
+      },
+      "threads_ddpartners": {
+        "followers": null,
+        "recent_views_text": null,
+        "top_post_likes": null,
+        "top_post_note": null,
+        "note": "공개 HTTP 조회에서 수치 미노출(세션 만료) — 미확인"
+      },
+      "threads_bujalab": {
+        "followers": null,
+        "recent_views": null,
+        "net_followers_30d": null,
+        "note": "공개 HTTP 조회에서 수치 미노출(세션 만료) — 미확인"
+      },
+      "instagram": {
+        "bujalab_followers": null,
+        "ddpartners_followers": null,
+        "note": "로그인 벽 15일째 — 미확인 (마지막 확인 12-15: 1,915 / 221)"
+      },
+      "youtube": {
+        "total_views": 4078,
+        "video_count": 30,
+        "new_uploads": 0
+      },
+      "highlights": "tax0story 12-28 확정 55명(+20)·이웃 4,700명(+1) / bujalabs 12-28 확정 22명(-8)·이웃 4,337명 / 유튜브 4,078회·30개(변동 없음) / 스레드·인스타 로그인 벽 미확인",
+      "recommended_topics": [
+        {
+          "title": "2027년 실손24 '미청구 보험금 찾기' 도입 예고 — 3년 소멸시효 체크리스트",
+          "channel": "bujalabs · 인스타",
+          "why": "전일 금융당국 보도 화제성 높음, 기존 고객 사후관리 유입 소재",
+          "format": "블로그 칼럼 + 5장 카드뉴스"
+        },
+        {
+          "title": "2027 청년 IRP 15% 시행 vs 연금저축·달러연금 비교",
+          "channel": "tax0story · 스레드",
+          "why": "tax0story 12-28 방문자 55명 반등 흐름과 연말 세제 관심 결합",
+          "format": "비교 칼럼 + 스레드 3줄 요약"
+        },
+        {
+          "title": "연금저축·IRP 12/31 입금 마감 D-2 — 매수 안 해도 공제되는 이유",
+          "channel": "유튜브 쇼츠 · 스레드",
+          "why": "마감 직전 실수 방지 숏폼으로 저장·공유 유도",
+          "format": "30초 쇼츠 + 한 줄 체크리스트"
+        }
+      ],
+      "recommended_note": "스레드·인스타는 로그인 세션 복구 시 상세 수치 재개",
+      "source": "work/2026-12-29-sns/summary.md"
     }
   ]
 }
