@@ -1,6 +1,6 @@
 /* =========================================================
    🛡️ 보장분석 (독자적 보장분석·점검 웹앱 탭) · 2026-12-28
-   - 고객 보장분석 리포트 · 상담 체크리스트 · 담보 비교표(현재 vs 제안)
+   - 고객 보장분석 리포트 · 상담 체크리스트 · 특약 비교표(현재 vs 제안)
    - 입력: 직접 입력/편집 · 증권 PDF/캡처 미리보기 · CSV/JSON 파싱 · TSV/CSV 붙여넣기 · JSON 백업
    - 🔒 모든 고객 데이터는 브라우저 localStorage 메모리 전용 (서버 전송 없음, 외부 API 없음)
    - 공개 저장소(pickle-dashboard)에는 가명 샘플(홍길동 (샘플)) 기본값만 들어간다.
@@ -12,7 +12,7 @@
   const LS_KEY = "pickle-daily-coverage-v1";
   const VIEW_ID = "viewCoverage";
 
-  /* ── 담보군 ─────────────────────────────────────────── */
+  /* ── 특약군 ─────────────────────────────────────────── */
   const GROUPS = [
     { key: "silson", icon: "🏥", label: "실손의료비", sub: "세대별 1~5세대 · 가입 여부·세대 확인" },
     { key: "dx3", icon: "🎯", label: "3대 진단비 (암·뇌·심)", sub: "일반암·유사암 · 뇌혈관 · 심혈관" },
@@ -20,12 +20,12 @@
     { key: "life", icon: "🛡️", label: "사망·장해", sub: "일반사망 · 후유장해(3~100%)" },
     { key: "liability", icon: "🚗", label: "배상책임·운전자", sub: "가족일상생활배상책임 · 운전자 보장" },
     { key: "care", icon: "🦷", label: "치아·간병·치매", sub: "치아 보장 · 치매 진단비 · 간병인 지원금" },
-    { key: "custom", icon: "➕", label: "기타 담보", sub: "직접 추가한 담보" },
+    { key: "custom", icon: "➕", label: "기타 특약", sub: "직접 추가한 특약" },
   ];
   const GROUP_BY_KEY = {};
   GROUPS.forEach((g) => { GROUP_BY_KEY[g.key] = g; });
 
-  /* ── 기본 담보 항목 (프리셋) ────────────────────────── */
+  /* ── 기본 특약 항목 (프리셋) ────────────────────────── */
   const PRESET_BASE = {
     cancer: { group: "dx3", name: "암 진단비(일반암)", unit: "만원", rec: 3000 },
     minorcancer: { group: "dx3", name: "유사암(소액암) 진단비", unit: "만원", rec: 1000 },
@@ -66,7 +66,7 @@
   /* ── 실손의료비 세대 ────────────────────────────────── */
   const SILSON_KEYS = ["none", "1", "2", "3", "4", "5"];
   const SILSON = {
-    none: { label: "미가입", desc: "실손의료비는 가장 기본 담보예요. 세대별 자기부담·갱신 조건을 비교해 안내하세요." },
+    none: { label: "미가입", desc: "실손의료비는 가장 기본 특약예요. 세대별 자기부담·갱신 조건을 비교해 안내하세요." },
     "1": { label: "1세대", desc: "자기부담금이 적고 보장 폭이 넓은 구형 실손이에요. 유지 가치가 큰 경우가 많아요." },
     "2": { label: "2세대", desc: "보장 폭이 비교적 넓은 구형 실손이에요. 갱신 보험료와 보장 한도를 확인하세요." },
     "3": { label: "3세대", desc: "급여·비급여 구조가 나뉜 실손이에요. 비급여 자기부담률과 갱신 조건을 확인하세요." },
@@ -120,8 +120,8 @@
         { id: "s2_1", text: "가입 보험 전체 목록(보험사·상품명) 확인" },
         { id: "s2_2", text: "증권 또는 가입내역서(보험사 앱·고객센터) 확보" },
         { id: "s2_3", text: "실손의료비 가입 세대·갱신 여부 확인" },
-        { id: "s2_4", text: "담보별 가입금액·납입기간·만기 정리" },
-        { id: "s2_5", text: "대출·담보대출·감액·실효 여부 확인" },
+        { id: "s2_4", text: "특약별 가입금액·납입기간·만기 정리" },
+        { id: "s2_5", text: "대출·특약대출·감액·실효 여부 확인" },
         { id: "s2_6", text: "증권 PDF·캡처를 이 화면 [불러오기]로 정리" },
       ],
       questions: [
@@ -133,9 +133,9 @@
     {
       id: "s3", icon: "🔎", title: "3단계 · 보장분석",
       items: [
-        { id: "s3_1", text: "핵심 담보 6군(실손·3대·수술·사망·배상·간병) 정리" },
+        { id: "s3_1", text: "핵심 특약 6군(실손·3대·수술·사망·배상·간병) 정리" },
         { id: "s3_2", text: "권장금액 프리셋 적용 후 고객 상황에 맞게 조정" },
-        { id: "s3_3", text: "중복 가입·부족 담보·과잉 담보 표시" },
+        { id: "s3_3", text: "중복 가입·부족 특약·과잉 특약 표시" },
         { id: "s3_4", text: "3대 진단비 합계와 가족 생계비 대비 점검" },
         { id: "s3_5", text: "보험료 대비 보장 효율(납입 대비 보장) 확인" },
         { id: "s3_6", text: "해지환급금·감액 가능 여부 등 리모델링 재료 확인" },
@@ -149,7 +149,7 @@
     {
       id: "s4", icon: "⚖️", title: "4단계 · 리모델링 제안",
       items: [
-        { id: "s4_1", text: "유지·감액·해지·신규 조합 설계(담보 비교표 작성)" },
+        { id: "s4_1", text: "유지·감액·해지·신규 조합 설계(특약 비교표 작성)" },
         { id: "s4_2", text: "월 보험료 Before/After·연 환산·총납입료 차이 확인" },
         { id: "s4_3", text: "해지 불이익(환급금 손실·재가입 불가) 충분히 안내" },
         { id: "s4_4", text: "새 계약 면책기간·감액기간·유사암 한도 안내" },
@@ -188,6 +188,16 @@
         "납입일이나 금액이 바뀌면 바로 알려 주세요.",
       ],
     },
+    {
+      id: "s8", icon: "🎁", title: "8. 사후 관리 · 부가 혜택 안내",
+      items: [
+        { id: "s8_1", text: "전국 전문건강검진센터 할인권 제공 (한국건강관리협회)" },
+        { id: "s8_2", text: "1개월 내외 증권전달, 보장 리뷰" },
+        { id: "s8_3", text: "3개월 내외 대형병원 우선예약 (시그니처카드) 서비스 제공" },
+        { id: "s8_4", text: "자동차보험 다이렉트 가입 지원" },
+      ],
+      questions: [],
+    },
   ];
   const ALL_CHK = [CHECK_COMPLIANCE].concat(CHECK_STAGES);
 
@@ -198,14 +208,14 @@
     "· 감액기간: 가입 후 1~2년간 보장을 50%로 감액하는 상품 여부 확인\n" +
     "· 고지의무: 최근 5년 내 진단·입원·수술·투약 이력 청약서에 정확히 고지\n" +
     "· 유사암 한도: 일반암과 유사암(소액암) 지급 한도·횟수 구분 확인\n" +
-    "· 갱신형 담보: 갱신 시 보험료 인상 가능성 안내";
+    "· 갱신형 특약: 갱신 시 보험료 인상 가능성 안내";
 
   const PASTE_PLACEHOLDER =
     "예) 구글 시트에서 머리글 포함 복사해 붙여넣기\n" +
     "보험사\t상품명\t월보험료\t납입기간\t만기\t갱신유형\t상태\t리모델링안\n" +
     "샘플생명\t샘플 암보험\t55000\t20\t100세\t비갱신\t납입중\t유지\n\n" +
-    "또는 담보 표:\n" +
-    "담보군\t담보명\t가입금액\t단위\t권장금액\t제안금액\n" +
+    "또는 특약 표:\n" +
+    "특약군\t특약명\t가입금액\t단위\t권장금액\t제안금액\n" +
     "3대 진단비\t암 진단비(일반암)\t2000\t만원\t3000\t3000";
 
   /* ── 저장소 ─────────────────────────────────────────── */
@@ -234,6 +244,7 @@
     drag: false,
     bound: false,
     msg: "",
+    profileNotice: null,
     ocr: emptyOcr(),
   };
 
@@ -325,7 +336,7 @@
     return "60";
   }
   function groupLabel(key) {
-    return (GROUP_BY_KEY[key] && GROUP_BY_KEY[key].label) || "기타 담보";
+    return (GROUP_BY_KEY[key] && GROUP_BY_KEY[key].label) || "기타 특약";
   }
   function normGroup(v) {
     const s = str(v).replace(/\s/g, "");
@@ -369,7 +380,45 @@
     return list.map((v) => '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + ">" + esc(v) + "</option>").join("");
   }
 
-  /* ── 고객·계약·담보 기본 구조 ───────────────────────── */
+  /* ── 상품명 정제 (v3) ───────────────────────────────── */
+  const PRODUCT_STRIP_INSURERS = [
+    "DB손해보험", "DB생명", "KB손해보험", "KB라이프", "KB생명",
+    "삼성화재", "삼성생명", "삼성손해보험", "현대해상", "메리츠화재", "메리츠손해보험",
+    "라이나생명", "라이나손해보험", "한화손해보험", "한화생명", "한화화재",
+    "교보생명", "교보라이프플래닛", "흥국화재", "흥국생명", "흥국손해보험",
+    "동양생명", "신한라이프", "신한생명", "신한EZ손해보험", "NH농협생명", "NH농협손해보험",
+    "IBK연금보험", "KDB생명", "ABL생명", "롯데손해보험", "하나생명", "하나손해보험",
+    "푸본현대생명", "푸르덴셜생명", "미래에셋생명", "AIA생명", "처브라이프", "에이스손해보험",
+    "삼성", "한화", "교보", "흥국", "동양", "신한", "NH농협", "IBK", "KDB", "ABL", "롯데", "하나", "푸본", "미래에셋", "AIA", "처브", "에이스", "메리츠", "라이나", "현대",
+    "DB", "KB", "NH", "ACE"
+  ].sort((a, b) => b.length - a.length);
+  function productLooseRe(token) {
+    const src = String(token).split("").map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*");
+    return new RegExp(src, "gi");
+  }
+  function cleanProductName(name, insurer) {
+    let t = str(name).replace(/\s+/g, " ").trim();
+    if (!t) return "";
+    t = t.replace(/(보험증권|가입내역서|증권\s*번호|계약\s*번호|증권\s*no).*$/i, "").trim();
+    t = t.replace(/[\(\[]\s*무\s*배\s*당\s*형?\s*[\)\]]/g, " ");
+    t = t.replace(/[\(\[]\s*무\s*[\)\]]/g, " ");
+    t = t.replace(/무\s*배\s*당\s*형?/g, " ");
+    const tokens = [];
+    if (insurer) tokens.push(String(insurer));
+    PRODUCT_STRIP_INSURERS.forEach((x) => tokens.push(x));
+    tokens.sort((a, b) => b.length - a.length);
+    tokens.forEach((tok) => {
+      const tk = String(tok).replace(/\s+/g, "").trim();
+      if (!tk) return;
+      t = t.replace(productLooseRe(tk), " ");
+    });
+    t = t.replace(/^[\s:：\-–—·•,.\/|~]+/, "").replace(/[\s:：\-–—·•,.\/|~]+$/, "");
+    t = t.replace(/\s{2,}/g, " ").trim();
+    if (!t) return str(name).replace(/\s+/g, " ").trim();
+    return t;
+  }
+
+  /* ── 고객·계약·특약 기본 구조 ───────────────────────── */
   function defaultItems(band) {
     const recs = (AGE_BANDS[band] || AGE_BANDS["40"]).rec;
     return PRESET_KEYS.map((key) => {
@@ -396,6 +445,7 @@
       silsonNote: str(p.silsonNote),
       summaryText: typeof p.summaryText === "string" ? p.summaryText : "",
       summaryEdited: !!p.summaryEdited,
+      extraSummary: typeof p.extraSummary === "string" ? p.extraSummary : "",
       createdAt: p.createdAt || todayISO(),
       updatedAt: p.updatedAt || todayISO(),
     };
@@ -407,12 +457,15 @@
     const mp = num(c.monthlyPremium);
     let pp = c.planPremium;
     pp = pp === null || pp === undefined || pp === "" ? null : num(pp);
+    const insurer = str(c.insurer) || "보험사 미입력";
+    const productRaw = str(c.product) || "상품명 미입력";
     return {
       id: c.id || uid("k"),
-      insurer: str(c.insurer) || "보험사 미입력",
-      product: str(c.product) || "상품명 미입력",
+      insurer: insurer,
+      product: cleanProductName(productRaw, insurer) || productRaw,
       monthlyPremium: mp,
       payYears: num(c.payYears),
+      payLabel: str(c.payLabel),
       maturity: str(c.maturity),
       renew: normRenew(c.renew),
       status: normStatus(c.status),
@@ -430,12 +483,13 @@
       id: c.id || uid("i"),
       key: str(c.key) || "x_" + (c.id || uid("i")),
       group: GROUP_BY_KEY[str(c.group)] ? str(c.group) : normGroup(c.group),
-      name: str(c.name) || "담보",
+      name: str(c.name) || "특약",
       unit: str(c.unit) || "만원",
       amount: a,
       rec: num(c.rec),
       proposed: p,
       note: str(c.note),
+      excluded: !!c.excluded,
     };
   }
   function normalizeCustomer(raw) {
@@ -457,6 +511,7 @@
       silsonNote: str(c.silsonNote),
       summaryText: typeof c.summaryText === "string" ? c.summaryText : "",
       summaryEdited: !!c.summaryEdited,
+      extraSummary: typeof c.extraSummary === "string" ? c.extraSummary : "",
       createdAt: str(c.createdAt) || todayISO(),
       updatedAt: str(c.updatedAt) || todayISO(),
     };
@@ -574,7 +629,7 @@
     return { key: "ok", label: "적정", cls: "is-ok" };
   }
   function analyze(c) {
-    const items = c.items || [];
+    const items = (c.items || []).filter((it) => !it.excluded);
     const rows = items.map((it) => ({ it: it, st: statusOf(it) }));
     const under = rows.filter((r) => r.st.key === "under");
     const ok = rows.filter((r) => r.st.key === "ok");
@@ -676,48 +731,38 @@
     const g = c.gender === "F" ? "여" : "남";
     const age = ageOf(c.birthYear);
     const lines = [];
-    lines.push("[" + name + " 님 보장분석 요약] " + g + (age !== null ? " · 만 " + age + "세" : "") + " 기준");
-    lines.push("• 종합 점수 " + an.score + "점(" + an.grade + ") — 부족 " + an.under.length + " · 적정 " + an.ok.length + " · 과잉 " + an.over.length);
-
+    lines.push("[" + name + " 님 보장분석 요약] " + g + (age !== null ? " · 만 " + age + "세" : ""));
+    lines.push("• 종합 " + an.score + "점(" + an.grade + ") · 부족 " + an.under.length + " / 적정 " + an.ok.length + " / 과잉 " + an.over.length);
     if (an.under.length) {
       const top = an.under.slice().sort((a, b) => {
         const ga = (num(a.it.rec) - num(a.it.amount));
         const gb = (num(b.it.rec) - num(b.it.amount));
         return gb - ga;
-      }).slice(0, 4);
-      lines.push("• 부족 담보: " + top.map((r) => {
+      }).slice(0, 3);
+      lines.push("• 부족 특약: " + top.map((r) => {
         const it = r.it;
-        const short = Math.max(0, num(it.rec) - num(it.amount));
-        return it.name + " " + amtText(it.amount, it.unit) + "(권장 " + amtText(it.rec, it.unit) + ", " + amtText(short, it.unit) + " 부족)";
-      }).join(" / "));
+        return it.name + " " + amtText(it.amount, it.unit) + " (권장 " + amtText(it.rec, it.unit) + ")";
+      }).join(", "));
     }
-    if (an.over.length) {
-      lines.push("• 과잉 담보: " + an.over.slice(0, 3).map((r) => {
-        const it = r.it;
-        const over = Math.max(0, num(it.amount) - num(it.rec));
-        return it.name + " " + amtText(it.amount, it.unit) + "(권장보다 +" + amtText(over, it.unit) + ")";
-      }).join(" / "));
-    }
-    lines.push("• 3대 진단비 합계: 가입 " + amtText(an.dx3Cur, "만원") + " / 권장 " + amtText(an.dx3Rec, "만원"));
-    lines.push("• 실손의료비: " + an.silMeta.label + (an.sil === "none" ? " (가입 권장)" : " 가입"));
-
-    if (prem.before === 0 && prem.after === 0) {
-      lines.push("• 월 보험료: 계약을 입력하면 Before/After가 자동 계산돼요.");
-    } else {
+    lines.push("• 3대 진단비 " + amtText(an.dx3Cur, "만원") + " / 권장 " + amtText(an.dx3Rec, "만원") + " · 실손 " + an.silMeta.label);
+    if (prem.before !== 0 || prem.after !== 0) {
       let dTxt;
       if (prem.diff === 0) dTxt = "변동 없음";
-      else if (prem.diff < 0) dTxt = "월 " + won(-prem.diff) + " 절감 · 연 " + won(-prem.annualDiff) + " 절감";
-      else dTxt = "월 " + won(prem.diff) + " 증가 · 연 " + won(prem.annualDiff) + " 증가";
-      lines.push("• 월 보험료: 현재 " + won(prem.before) + " → 제안 " + won(prem.after) + " (" + dTxt + ")");
-      if (prem.beforeTotal || prem.afterTotal) {
-        const tTxt = prem.totalDiff === 0 ? "차이 없음" : (prem.totalDiff < 0 ? won(-prem.totalDiff) + " 절감" : won(prem.totalDiff) + " 증가");
-        lines.push("• 총납입료(납입기간 전체 기준): 현재 " + won(prem.beforeTotal) + " → 제안 " + won(prem.afterTotal) + " (" + tTxt + ")");
-      }
+      else if (prem.diff < 0) dTxt = "월 " + won(-prem.diff) + " 절감";
+      else dTxt = "월 " + won(prem.diff) + " 증가";
+      lines.push("• 월 보험료 " + won(prem.before) + " → " + won(prem.after) + " (" + dTxt + ")");
     }
-    const chk = checklistTotals(c);
-    lines.push("• 상담 체크리스트: " + chk.done + "/" + chk.total + " 완료 (" + chk.pct + "%)");
-    lines.push("※ 권장금액은 일반적인 참고 기준이며 고객의 소득·가족 구성·가입 목적에 따라 조정이 필요합니다. 최종 설계는 고객과 상의해 결정하세요.");
     return lines.join("\n");
+  }
+  function summaryBaseText(c) {
+    const an = analyze(c);
+    const prem = calcPremiums(c);
+    return c.summaryEdited && c.summaryText ? c.summaryText : buildSummary(c, an, prem);
+  }
+  function summaryFinalText(c) {
+    const base = summaryBaseText(c);
+    const extra = str(c && c.extraSummary).trim();
+    return extra ? base + "\n" + extra : base;
   }
 
   /* ── 복사·다운로드 ──────────────────────────────────── */
@@ -764,7 +809,7 @@
     "샘플손해보험,무배당 샘플종합보험,120000,20,100세,갱신,납입중,감액,90000,예시\n" +
     "샘플생명,샘플 암보험,55000,20,100세,비갱신,납입중,유지,,예시\n";
   const TPL_ITEMS =
-    "담보군,담보명,가입금액(만원),단위,권장금액(만원),제안금액(만원)\n" +
+    "특약군,특약명,가입금액(만원),단위,권장금액(만원),제안금액(만원)\n" +
     "3대 진단비,암 진단비(일반암),2000,만원,3000,3000\n" +
     "3대 진단비,뇌혈관질환 진단비,1000,만원,2000,2000\n";
 
@@ -772,12 +817,12 @@
   const HEAD_ALIASES = [
     ["planpremium", ["변경후월보험료", "변경후보험료", "감액후월보험료", "감액후보험료", "변경후보험료"]],
     ["monthlypremium", ["월보험료", "월납보험료", "보험료"]],
-    ["group", ["담보군", "분류", "구분"]],
+    ["group", ["특약군", "분류", "구분", "\uB2F4\uBCF4\uAD70"]],
     ["rec", ["권장금액", "권장"]],
     ["proposed", ["제안금액", "제안"]],
     ["amount", ["가입금액", "보장금액", "금액"]],
     ["unit", ["단위"]],
-    ["name", ["담보명", "담보", "보장명"]],
+    ["name", ["특약명", "특약", "보장명", "\uB2F4\uBCF4\uBA85", "\uB2F4\uBCF4"]],
     ["product", ["상품명", "상품", "계약명"]],
     ["insurer", ["보험사", "보험회사", "회사"]],
     ["payyears", ["납입기간", "납입년수", "납기"]],
@@ -866,7 +911,7 @@
     if (hasContract) kind = "contracts";
     else if (hasItem) kind = "items";
     if (!kind) {
-      return { kind: null, rows: [], message: "머리글을 알아보지 못했어요. 첫 줄에 [보험사, 상품명, 월보험료…] 또는 [담보군, 담보명, 가입금액…]을 넣어 주세요." };
+      return { kind: null, rows: [], message: "머리글을 알아보지 못했어요. 첫 줄에 [보험사, 상품명, 월보험료…] 또는 [특약군, 특약명, 가입금액…]을 넣어 주세요." };
     }
     const rows = [];
     for (let i = 1; i < grid.length; i++) {
@@ -880,7 +925,7 @@
     if (!rows.length) return { kind: kind, rows: [], message: "데이터 행이 없어요. 머리글 아래에 내용을 한 줄 이상 넣어 주세요." };
     return {
       kind: kind, rows: rows,
-      message: (kind === "contracts" ? "계약 " : "담보 ") + rows.length + "건을 찾았어요.",
+      message: (kind === "contracts" ? "계약 " : "특약 ") + rows.length + "건을 찾았어요.",
     };
   }
   function parseJsonImport(parsed) {
@@ -912,17 +957,17 @@
         return { kind: "contracts", rows: rows, message: "계약 " + rows.length + "건을 찾았어요." };
       }
       const rows = list.map((o) => toItemRow({
-        group: o.group !== undefined ? o.group : o["담보군"],
-        name: o.name !== undefined ? o.name : o["담보명"],
+        group: o.group !== undefined ? o.group : (o["특약군"] !== undefined ? o["특약군"] : o["\uB2F4\uBCF4\uAD70"]),
+        name: o.name !== undefined ? o.name : (o["특약명"] !== undefined ? o["특약명"] : o["\uB2F4\uBCF4\uBA85"]),
         amount: o.amount !== undefined ? o.amount : o["가입금액"],
         unit: o.unit !== undefined ? o.unit : o["단위"],
         rec: o.rec !== undefined ? o.rec : o["권장금액"],
         proposed: o.proposed !== undefined ? o.proposed : o["제안금액"],
         note: o.note !== undefined ? o.note : o["비고"],
       })).filter((r) => r.name);
-      return { kind: "items", rows: rows, message: "담보 " + rows.length + "건을 찾았어요." };
+      return { kind: "items", rows: rows, message: "특약 " + rows.length + "건을 찾았어요." };
     }
-    return { kind: null, rows: [], message: "JSON에서 계약·담보 목록을 찾지 못했어요." };
+    return { kind: null, rows: [], message: "JSON에서 계약·특약 목록을 찾지 못했어요." };
   }
 
   function applyContractRows(c, rows) {
@@ -988,7 +1033,7 @@
       st.msg = "계약 " + n + "건을 반영했어요.";
     } else if (parsed.kind === "items") {
       const n = applyItemRows(c, parsed.rows);
-      st.msg = "담보 " + n + "건을 반영했어요.";
+      st.msg = "특약 " + n + "건을 반영했어요.";
     }
   }
   function restoreBackup(backup) {
@@ -1028,7 +1073,7 @@
   /* =========================================================
      v2 · 증권 캡처·PDF 자동 읽기 (브라우저 내부 전용)
      - parsePolicyText(text): 한국 보험증권·가입내역서 텍스트에서 보험사·보험료·
-       납입기간·만기·실손 세대·핵심 담보 금액·인적사항을 추출한다.
+       납입기간·만기·실손 세대·핵심 특약 금액·인적사항을 추출한다.
      - PDF.js(텍스트 레이어 → 스캔 페이지는 canvas → OCR)·Tesseract.js(kor+eng)
        라이브러리는 필요할 때만 CDN 에서 동적으로 불러오고, 파일 내용은 어디로도 보내지 않는다.
      ========================================================= */
@@ -1143,7 +1188,7 @@
     return out;
   }
 
-  /* ── 핵심 담보 추출 ─────────────────────────────────── */
+  /* ── 핵심 특약 추출 ─────────────────────────────────── */
   const OCR_COVERS = [
     { key: "cancer", re: /(일반\s*암|암\s*진단\s*비?|암\s*진단|암\s*보장)/g },
     { key: "minorcancer", re: /(유사\s*암|소액\s*암|갑상선\s*암|기타\s*피부\s*암|제자리\s*암)/g },
@@ -1176,7 +1221,7 @@
       const line = lines[li];
       if (!line) continue;
       const isPremLine = /보\s*험\s*료|월\s*납|납\s*입\s*금/.test(line);
-      const looksCover = /진단|수술|입원|사망|후유|장해|배상|치아|간병|치매|보장\s*금액|가입\s*금액|담보/.test(line);
+      const looksCover = /진단|수술|입원|사망|후유|장해|배상|치아|간병|치매|보장\s*금액|가입\s*금액|특약|\uB2F4\uBCF4/.test(line);
       if (isPremLine && !looksCover) continue;
       const hits = [];
       OCR_COVERS.forEach((def) => {
@@ -1238,26 +1283,82 @@
     }
     return out;
   }
-  function extractPayYears(text) {
-    let m = String(text || "").match(/(\d{1,2})\s*년\s*납/);
+  function extractPayLabel(text) {
+    const t = String(text || "");
+    if (/일\s*시\s*납/.test(t)) return "일시납";
+    if (/전\s*기\s*납/.test(t)) return "전기납";
+    return "";
+  }
+  function extractPayYears(text, birthYear) {
+    const flat = String(text || "").replace(/\s+/g, " ");
+    let m = flat.match(/납\s*입\s*기\s*간\s*[:：]?\s*(\d{1,2})\s*년/);
     if (m) return Number(m[1]);
-    m = String(text || "").match(/납\s*입\s*기\s*간\s*[:：]?\s*(\d{1,2})\s*년/);
+    m = flat.match(/납\s*기\s*(?:기\s*간)?\s*[:：]?\s*(\d{1,2})\s*년/);
     if (m) return Number(m[1]);
-    m = String(text || "").match(/(\d{1,3})\s*회\s*납/);
+    m = flat.match(/납\s*입\s*[:：]?\s*(\d{1,2})\s*년/);
+    if (m) return Number(m[1]);
+    m = flat.match(/월\s*납\s*(\d{1,2})\s*년/);
+    if (m) return Number(m[1]);
+    m = flat.match(/(\d{1,2})\s*년\s*납/);
+    if (m) return Number(m[1]);
+    m = flat.match(/(\d{1,2})\s*년\s*\/\s*(?:\d{2,3}\s*세|종\s*신)/);
+    if (m) return Number(m[1]);
+    m = flat.match(/(\d{1,3})\s*회\s*납/);
     if (m) return Math.max(1, Math.round(Number(m[1]) / 12));
-    if (/일시\s*납|전기\s*납/.test(String(text || ""))) return 0;
+    m = flat.match(/(\d{2,3})\s*세\s*납/);
+    if (m) {
+      const target = Number(m[1]);
+      const by = num(birthYear);
+      if (by >= 1920 && by <= 2020) {
+        const yrs = target - (new Date().getFullYear() - by);
+        if (yrs > 0) return yrs;
+      }
+      return 0;
+    }
+    if (/전\s*기\s*납/.test(flat)) {
+      const mat = extractMaturity(flat);
+      const mm = mat.match(/^(\d{2,3})세$/);
+      if (mm) {
+        const by = num(birthYear);
+        if (by >= 1920 && by <= 2020) {
+          const yrs = Number(mm[1]) - (new Date().getFullYear() - by);
+          if (yrs > 0) return yrs;
+        }
+      }
+      const ny = mat.match(/^(\d{1,2})년$/);
+      if (ny) return Number(ny[1]);
+      return 0;
+    }
+    if (/일\s*시\s*납/.test(flat)) return 0;
     return 0;
   }
   function extractMaturity(text) {
-    const t = String(text || "");
-    let m = t.match(/(\d{2,3})\s*세\s*만\s*기/);
+    const t = String(text || "").replace(/\s+/g, " ");
+    let m;
+    /* 1) 명시적 라벨 (만기·만기일·보험기간·보장기간·만기나이) 근처 값 */
+    m = t.match(/(?:만\s*기\s*(?:일|나\s*이|연\s*령)?|보\s*험\s*기\s*간|보\s*장\s*기\s*간)\s*[:：]?\s*(\d{2,3})\s*세/);
     if (m) return Number(m[1]) + "세";
-    m = t.match(/만\s*기\s*(?:나이|연령)?\s*[:：]?\s*(\d{2,3})\s*세/);
+    m = t.match(/(?:만\s*기\s*(?:일|나\s*이|연\s*령)?|보\s*험\s*기\s*간|보\s*장\s*기\s*간)\s*[:：]?\s*(종\s*신)/);
+    if (m) return "종신";
+    m = t.match(/(?:만\s*기\s*(?:일|나\s*이|연\s*령)?|보\s*험\s*기\s*간|보\s*장\s*기\s*간)\s*[:：]?\s*(\d{1,2})\s*년(?!\s*(?:납|갱\s*신))/);
+    if (m) return Number(m[1]) + "년";
+    m = t.match(/(?:만\s*기\s*일?)\s*[:：]?\s*((?:19|20)\d{2}\s*[-.\/]\s*\d{1,2}\s*[-.\/]\s*\d{1,2})/);
+    if (m) return m[1].replace(/\s+/g, "");
+    /* 2) 슬래시 표기: 20년/100세 → 뒤 값(100세), 20년/종신 → 종신 */
+    m = t.match(/(?:^|[^\d])(\d{1,2})\s*년\s*\/\s*(\d{2,3})\s*세/);
+    if (m) return Number(m[2]) + "세";
+    m = t.match(/(?:^|[^\d])(\d{1,2})\s*년\s*\/\s*(종\s*신)/);
+    if (m) return "종신";
+    /* 3) ~세만기 / ~년만기 표기 */
+    m = t.match(/(\d{2,3})\s*세\s*만\s*기/);
     if (m) return Number(m[1]) + "세";
     m = t.match(/(\d{1,2})\s*년\s*만\s*기/);
     if (m) return Number(m[1]) + "년";
-    m = t.match(/만\s*기\s*[:：]?\s*(\d{1,2})\s*년/);
+    m = t.match(/만\s*기\s*[:：]?\s*(\d{2,3})\s*세/);
+    if (m) return Number(m[1]) + "세";
+    m = t.match(/만\s*기\s*[:：]?\s*(\d{1,2})\s*년(?!\s*(?:납|갱\s*신))/);
     if (m) return Number(m[1]) + "년";
+    /* 4) 최후: 종신 */
     if (/종\s*신/.test(t)) return "종신";
     return "";
   }
@@ -1280,34 +1381,62 @@
   function extractProfile(text) {
     const t = String(text || "");
     const out = { name: "", birthYear: 0, gender: "" };
-    let m = t.match(/(19\d{2}|20\d{2})\s*년\s*생/);
-    if (m) out.birthYear = Number(m[1]);
+    let m;
+    /* 1) 주민번호 (마스킹 포함: 801216-1******) */
+    m = t.match(/(?:^|[^0-9])(\d{2})(\d{2})(\d{2})\s*[-–]\s*([1-8])(?:[\d*]{0,6})/);
+    if (m) {
+      const yy = Number(m[1]);
+      out.birthYear = (yy <= 20 ? 2000 : 1900) + yy;
+      out.gender = (Number(m[4]) % 2 === 0) ? "F" : "M";
+    }
+    /* 2) 생년월일/출생일 라벨 + 날짜 (YYYY.MM.DD, YYYY-MM-DD, YYYY/MM/DD, YYYY년 MM월 DD일) */
     if (!out.birthYear) {
-      m = t.match(/(?:출\s*생\s*(?:연\s*도|년\s*월\s*일|일)|생\s*년\s*월\s*일)\s*[:：]?\s*((?:19|20)\d{2})\s*[.\-/년]/);
+      m = t.match(/(?:생\s*년\s*월\s*일|출\s*생\s*(?:년\s*월\s*일|일\s*자|일)|생\s*일)\s*[:：]?\s*((?:19|20)\d{2})\s*[.\-/년]\s*\d{1,2}\s*[.\-/월]\s*\d{1,2}/);
       if (m) out.birthYear = Number(m[1]);
     }
     if (!out.birthYear) {
-      m = t.match(/(?:출\s*생\s*(?:연\s*도|년\s*월\s*일|일)|생\s*년\s*월\s*일)\s*[:：]?\s*(\d{2})\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}/);
+      m = t.match(/(?:생\s*년\s*월\s*일|출\s*생\s*(?:년\s*월\s*일|일\s*자|일)|생\s*일)\s*[:：]?\s*(\d{2})\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}/);
       if (m) { const yy = Number(m[1]); out.birthYear = (yy <= 20 ? 2000 : 1900) + yy; }
     }
-    let gm = t.match(/성\s*별\s*[:：]?\s*(남\s*성|여\s*성|남|여|m|f)/i);
-    if (gm) { const g = gm[1].replace(/\s/g, ""); out.gender = /여|f/i.test(g) ? "F" : "M"; }
+    /* 3) 출생연도/출생년도/생년 라벨, 19XX년생 */
     if (!out.birthYear) {
-      m = t.match(/(?:주민|외국인)\s*등록\s*번호\s*[:：]?\s*((?:19|20)?\d{2})(\d{2})(\d{2})\s*[-–]?\s*([1-4])/);
-      if (m) {
-        const yy = Number(m[1]);
-        out.birthYear = yy < 100 ? ((yy <= 20 ? 2000 : 1900) + yy) : yy;
-        if (!out.gender) out.gender = (m[4] === "2" || m[4] === "4") ? "F" : "M";
+      m = t.match(/(?:출\s*생\s*(?:연\s*도|년\s*도|연)|생\s*년)\s*[:：]?\s*((?:19|20)\d{2})/);
+      if (m) out.birthYear = Number(m[1]);
+    }
+    if (!out.birthYear) {
+      m = t.match(/(19\d{2}|20\d{2})\s*년\s*생/);
+      if (m) out.birthYear = Number(m[1]);
+    }
+    /* 4) 라벨 없는 날짜라도 생년 범위(1920~2015)면 후보로 */
+    if (!out.birthYear) {
+      const dm = t.match(/(?:^|[^0-9])((?:19|20)\d{2})\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}/);
+      if (dm) {
+        const y = Number(dm[1]);
+        if (y >= 1920 && y <= 2015) out.birthYear = y;
       }
     }
+    /* 5) 성별: 라벨, 괄호(남)/(여), 남성/여성, M/F */
     if (!out.gender) {
-      const jm = t.match(/(?:주민|외국인)\s*등록\s*번호\s*[:：]?\s*\d{6}\s*[-–]\s*([1-4])/);
-      if (jm) out.gender = (jm[1] === "2" || jm[1] === "4") ? "F" : "M";
+      const gm = t.match(/성\s*별\s*[:：]?\s*(남\s*성|여\s*성|남\s*자|여\s*자|남|여|[mf])/i);
+      if (gm) { const g = gm[1].replace(/\s/g, ""); out.gender = /여|f/i.test(g) ? "F" : "M"; }
     }
-    const nm = t.match(/(?:성\s*명|고\s*객\s*명|계\s*약\s*자|피\s*보\s*험\s*자)\s*[:：]?\s*([가-힣]{2,4})(?=\s|$|[^가-힣])/);
-    if (nm) {
-      const cand = nm[1];
-      if (!/(보험|증권|계약|가입|회사|성명|본인)/.test(cand)) out.name = cand;
+    if (!out.gender) {
+      const pm = t.match(/[\(（\[]\s*(남\s*성|여\s*성|남\s*자|여\s*자|남|여)\s*(?:[,，/·\s][^\)）\]]*)?[\)）\]]/);
+      if (pm) out.gender = /여/.test(pm[1]) ? "F" : "M";
+    }
+    if (!out.gender) {
+      const sm = t.match(/(?:^|[\s/·,|])(남\s*성|여\s*성)(?=[\s/·,|]|$)/);
+      if (sm) out.gender = /여/.test(sm[1]) ? "F" : "M";
+    }
+    /* 6) 이름: 피보험자 > 대상자 > 성명/이름/고객명 > 계약자 > 가입자 */
+    const nameLabels = ["피\\s*보\\s*험\\s*자", "대\\s*상\\s*자", "성\\s*명", "이\\s*름", "고\\s*객\\s*명", "계\\s*약\\s*자", "가\\s*입\\s*자"];
+    for (let i = 0; i < nameLabels.length && !out.name; i++) {
+      const re = new RegExp("(?:" + nameLabels[i] + ")\\s*(?:성\\s*명)?\\s*[:：]?\\s*([가-힣]{2,5})");
+      const nm = t.match(re);
+      if (!nm) continue;
+      let cand = nm[1].replace(/님$/, "");
+      if (!cand || /(보험|증권|계약|가입|회사|성명|본인|나이|성별|생년|주민|연락|전화|주소|만기|상품|보험료|없음|미입력|이름|고객|대상|피보험|계약자|가입자)/.test(cand)) continue;
+      out.name = cand;
     }
     return out;
   }
@@ -1315,27 +1444,33 @@
     let t = String(s || "").replace(/\s+/g, " ").trim();
     t = t.replace(/^[:\-·•\s]+/, "");
     t = t.replace(/(보험증권|가입내역서|증권\s*번호|계약\s*번호|증권\s*no).*$/i, "").trim();
-    return t.slice(0, 60);
+    return cleanProductName(t).slice(0, 60);
   }
   function guessProduct(windowText, insurerName) {
     const labeled = String(windowText || "").match(/(?:상품명|상품|계약명|보험종목)\s*[:：]?\s*([^\n]{2,60})/);
     if (labeled) {
-      const p = cleanProduct(labeled[1]);
-      if (p) return p;
+      const p = cleanProductName(labeled[1], insurerName);
+      if (p) return p.slice(0, 60);
     }
     const lines = String(windowText || "").split(/\n/).map((l) => l.replace(/[ \t]+/g, " ").trim());
     if (lines.length) {
       let rest = lines[0];
       if (insurerName) rest = rest.replace(looseRe(insurerName), " ");
       rest = rest.replace(/^[:\-·•\s]+/, "").replace(/\s+/g, " ").trim();
-      if (rest.length >= 3 && !/(주식회사|고객센터|대표|증권|내역서|가입\s*설계|상담|전화|주소)/.test(rest)) return cleanProduct(rest);
+      if (rest.length >= 3 && !/(주식회사|고객센터|대표|증권|내역서|가입\s*설계|상담|전화|주소|계약자|피보험자|대상자|성명|생년|성별|주민)/.test(rest)) {
+        const cp = cleanProductName(rest, insurerName);
+        if (cp) return cp.slice(0, 60);
+      }
     }
     for (let i = 1; i < Math.min(lines.length, 8); i++) {
       const l = lines[i];
       if (l.length < 4 || l.length > 60) continue;
-      if (/(진단|수술|입원|사망|장해|배상|보철|보존|크라운|간병|치매|보험금|지원금|벌금|담보|가입\s*금액|납입|만기|보험료|계약자|피보험자|생년|전화|주소|증권|안내|고객)/.test(l)) continue;
+      if (/(진단|수술|입원|사망|장해|배상|보철|보존|크라운|간병|치매|보험금|지원금|벌금|특약|\uB2F4\uBCF4|가입\s*금액|납입|만기|보험료|계약자|피보험자|생년|전화|주소|증권|안내|고객)/.test(l)) continue;
       if (/\d[\d,]*\s*(?:만|억|천|원)/.test(l)) continue;
-      if (/(무배당|보험상품|보험|플랜|다이렉트|실손|종합|간편|특약)/.test(l)) return l.slice(0, 60);
+      if (/(무배당|보험상품|보험|플랜|다이렉트|실손|종합|간편|특약)/.test(l)) {
+        const cp = cleanProductName(l, insurerName);
+        if (cp) return cp.slice(0, 60);
+      }
     }
     return "";
   }
@@ -1350,7 +1485,9 @@
     const uniq = [];
     insurerHits.forEach((h) => { if (!uniq.some((u) => u.name === h.name)) uniq.push(h); });
 
-    const docPay = extractPayYears(clean);
+    const profile = extractProfile(clean);
+    const docPay = extractPayYears(clean, profile.birthYear);
+    const docPayLabel = extractPayLabel(clean);
     const docMat = extractMaturity(clean);
     const docRenew = extractRenew(clean);
     const premCands = extractPremium(clean);
@@ -1361,11 +1498,14 @@
       const nextIdx = idx + 1 < uniq.length ? uniq[idx + 1].index : clean.length;
       const win = clean.slice(u.index, Math.min(nextIdx, u.index + 900));
       const pc = extractPremium(win);
+      const winPay = extractPayYears(win, profile.birthYear);
+      const winPayLabel = extractPayLabel(win);
       contracts.push({
         insurer: u.name,
         product: guessProduct(win, u.name),
         monthlyPremium: pc.length ? pc[0].won : 0,
-        payYears: extractPayYears(win) || docPay || 0,
+        payYears: winPay || docPay || 0,
+        payLabel: winPayLabel || (winPay ? "" : docPayLabel),
         maturity: extractMaturity(win) || docMat || "",
         renew: extractRenew(win) || docRenew || "비갱신",
       });
@@ -1383,6 +1523,7 @@
         product: withProduct ? withProduct.product : "",
         monthlyPremium: docMonthly,
         payYears: docPay || contracts[0].payYears || 0,
+        payLabel: docPayLabel || "",
         maturity: docMat || contracts[0].maturity || "",
         renew: docRenew || "비갱신",
       };
@@ -1395,6 +1536,7 @@
         product: guessProduct(clean, ""),
         monthlyPremium: docMonthly || premCands[0].won,
         payYears: docPay || 0,
+        payLabel: docPayLabel || "",
         maturity: docMat || "",
         renew: docRenew || "비갱신",
       });
@@ -1414,7 +1556,6 @@
     });
 
     const sil = extractSilson(clean);
-    const profile = extractProfile(clean);
 
     const notes = [];
     Object.keys(covers).forEach((k) => {
@@ -1432,7 +1573,7 @@
     if (docPay) parts.push(docPay + "년납");
     if (docMat) parts.push(docMat + "만기");
     if (sil.silson) parts.push(sil.silson + "세대 실손");
-    if (items.length) parts.push("담보 " + items.length + "건");
+    if (items.length) parts.push("특약 " + items.length + "건");
     const summary = parts.length ? parts.join(" · ") : "읽은 내용이 적어요 — 원문을 확인하거나 직접 붙여넣어 주세요.";
 
     const ok = !!(uniq.length || docMonthly || items.length || sil.silson || profile.birthYear);
@@ -1443,6 +1584,7 @@
       product: contracts.length ? contracts[0].product : "",
       monthlyPremium: docMonthly,
       payYears: docPay || 0,
+      payLabel: docPayLabel || "",
       maturity: docMat || "",
       renew: docRenew || "비갱신",
       silsonDetected: !!sil.detected,
@@ -1633,6 +1775,10 @@
       st.ocr.pct = 100;
       st.ocr.parsed = parsePolicyText(st.ocr.text);
       st.ocr.applied = false;
+      const autoFilled = autoFillProfileFromParse(activeCustomer(), st.ocr.parsed);
+      if (autoFilled && autoFilled.length) {
+        st.msg = "PDF에서 인적사항(" + autoFilled.join("·") + ")을 자동 입력했어요.";
+      }
       st.panels.raw = false;
       if (!st.ocr.parsed.ok) {
         st.panels.raw = true;
@@ -1686,6 +1832,14 @@
   }
 
   /* ── 렌더: 보장분석 리포트 탭 ───────────────────────── */
+  function payText(k) {
+    if (k && k.payLabel) return k.payLabel;
+    const y = num(k && k.payYears);
+    return y > 0 ? y + "년" : "미입력";
+  }
+  function renewBadgeText(r) {
+    return normRenew(r) === "갱신" ? "갱신형" : "비갱신형";
+  }
   function contractFormHtml(c) {
     const editing = st.editContract && st.editContract !== "new" ? findContract(c, st.editContract) : null;
     const d = editing || {
@@ -1693,13 +1847,14 @@
       renew: "비갱신", status: "납입중", plan: "유지", planPremium: "", memo: "",
     };
     const pp = d.planPremium === null || d.planPremium === undefined ? "" : d.planPremium;
+    const pyv = num(d.payYears) ? num(d.payYears) : "";
     return '<div class="cov-form" id="covContractForm">' +
       '<p class="cov-form-title">' + (editing ? "✏️ 계약 편집" : "＋ 새 계약 추가") + "</p>" +
       '<div class="cov-grid3">' +
       '<label class="cov-field"><span>보험사</span><input data-cf="insurer" value="' + esc(d.insurer) + '" placeholder="예: 샘플손해보험" autocomplete="off"></label>' +
-      '<label class="cov-field"><span>상품명</span><input data-cf="product" value="' + esc(d.product) + '" placeholder="예: 무배당 샘플종합보험" autocomplete="off"></label>' +
+      '<label class="cov-field"><span>상품명</span><input data-cf="product" value="' + esc(d.product) + '" placeholder="예: 샘플종합보험" autocomplete="off"></label>' +
       '<label class="cov-field"><span>월 보험료 (원)</span><input type="number" inputmode="numeric" min="0" step="1000" data-cf="monthlyPremium" value="' + esc(d.monthlyPremium) + '" placeholder="예: 55000"></label>' +
-      '<label class="cov-field"><span>납입기간 (년)</span><input type="number" inputmode="numeric" min="0" data-cf="payYears" value="' + esc(d.payYears) + '" placeholder="예: 20"></label>' +
+      '<label class="cov-field"><span>납입기간 (년)</span><input type="number" inputmode="numeric" min="0" data-cf="payYears" value="' + esc(pyv) + '" placeholder="미입력"></label>' +
       '<label class="cov-field"><span>만기</span><input data-cf="maturity" value="' + esc(d.maturity) + '" placeholder="예: 100세 / 15년" autocomplete="off"></label>' +
       '<label class="cov-field"><span>갱신 유형</span><select data-cf="renew">' + opts(["비갱신", "갱신"], d.renew) + "</select></label>" +
       '<label class="cov-field"><span>계약 상태</span><select data-cf="status">' + opts(["납입중", "만기", "해지", "실효"], d.status) + "</select></label>" +
@@ -1711,7 +1866,7 @@
       '<button type="button" class="cov-btn is-primary" data-act="contract-save">저장</button>' +
       '<button type="button" class="cov-btn" data-act="contract-cancel">취소</button>' +
       "</div>" +
-      '<p class="cov-note-text">※ 리모델링안(유지·감액·해지·신규)은 ⚖️ 담보 비교표의 월 보험료 Before/After 계산에 쓰여요. 「신규」는 새로 제안하는 계약이에요.</p>' +
+      '<p class="cov-note-text">※ 리모델링안(유지·감액·해지·신규)은 ⚖️ 특약 비교표의 월 보험료 Before/After 계산에 쓰여요. 「신규」는 새로 제안하는 계약이에요.</p>' +
       "</div>";
   }
   function contractPlanText(k) {
@@ -1728,22 +1883,26 @@
     const plan = normPlan(k.plan);
     const planCls = plan === "해지" ? "is-under" : plan === "감액" ? "is-over" : plan === "신규" ? "is-new" : "is-muted";
     const stCls = k.status === "납입중" ? "is-ok" : k.status === "만기" ? "is-muted" : k.status === "실효" ? "is-over" : "is-under";
+    const payMissing = !k.payLabel && !(num(k.payYears) > 0);
+    const payCell = k.payLabel
+      ? '<span>납입 <b>' + esc(k.payLabel) + "</b></span>"
+      : '<label class="cov-pay-edit' + (payMissing ? " is-missing" : "") + '">납입 <input class="cov-inline-num" type="number" inputmode="numeric" min="0" data-chg="contract-pay" data-id="' + esc(k.id) + '" value="' + (num(k.payYears) > 0 ? num(k.payYears) : "") + '" placeholder="미입력" aria-label="납입기간(년)">년' + (payMissing ? ' <em class="cov-missing">미입력</em>' : "") + "</label>";
     return '<div class="cov-contract">' +
       '<div class="cov-contract-head">' +
-      '<div class="cov-contract-title">' + esc(k.insurer) + " · " + esc(k.product) + "</div>" +
+      '<div class="cov-contract-title">' + esc(k.insurer) + " · " + esc(cleanProductName(k.product, k.insurer)) + "</div>" +
       '<div class="cov-contract-acts">' +
       '<button type="button" class="cov-btn cov-btn--sm" data-act="contract-edit" data-id="' + esc(k.id) + '">✏️ 편집</button>' +
       '<button type="button" class="cov-btn cov-btn--sm is-danger" data-act="contract-del" data-id="' + esc(k.id) + '">삭제</button>' +
       "</div></div>" +
       '<div class="cov-contract-tags">' +
       '<span class="cov-badge ' + stCls + '">' + esc(k.status) + "</span>" +
-      '<span class="cov-badge">' + esc(k.renew) + "</span>" +
+      '<span class="cov-badge' + (normRenew(k.renew) === "갱신" ? " is-renew" : "") + '">' + esc(renewBadgeText(k.renew)) + "</span>" +
       '<span class="cov-badge ' + planCls + '">리모델링: ' + esc(contractPlanText(k)) + "</span>" +
       "</div>" +
       '<div class="cov-contract-meta">' +
       '<span>월 <b>' + won(k.monthlyPremium) + "</b></span>" +
-      "<span>납입 <b>" + esc(k.payYears) + "년</b></span>" +
-      "<span>만기 <b>" + esc(k.maturity || "-") + "</b></span>" +
+      payCell +
+      "<span>만기 <b>" + esc(k.maturity || "미입력") + "</b></span>" +
       "</div>" +
       (k.memo ? '<p class="cov-contract-note">' + esc(k.memo) + "</p>" : "") +
       "</div>";
@@ -1786,9 +1945,9 @@
     } else {
       diffHtml = "권장 기준 없음";
     }
-    return '<div class="cov-item">' +
+    return '<div class="cov-item' + (it.excluded ? " is-excluded" : "") + '">' +
       '<div class="cov-item-top">' +
-      '<span class="cov-item-name">' + esc(it.name) + "<small>" + esc(unit) + "</small></span>" +
+      '<label class="cov-item-name-wrap"><input class="cov-item-name-input" data-chg="item-name" data-id="' + esc(it.id) + '" value="' + esc(it.name) + '" aria-label="핵심특약 이름 수정"><small>핵심특약 · ' + esc(groupLabel(it.group)) + " · " + esc(unit) + "</small></label>" +
       '<span class="cov-badge ' + stt.cls + '">' + esc(stt.label) + "</span>" +
       "</div>" +
       '<div class="cov-item-val">가입 <b>' + esc(amtText(a, unit)) + "</b> / 권장 <b>" + esc(amtText(r, unit)) + "</b> · " + diffHtml + "</div>" +
@@ -1800,7 +1959,10 @@
       '<label>가입 <input class="cov-num-input" type="number" inputmode="numeric" min="0" step="any" data-chg="item-amount" data-id="' + esc(it.id) + '" value="' + a + '" aria-label="' + esc(it.name) + ' 가입금액"></label>' +
       '<label>권장 <input class="cov-num-input" type="number" inputmode="numeric" min="0" step="any" data-chg="item-rec" data-id="' + esc(it.id) + '" value="' + r + '" aria-label="' + esc(it.name) + ' 권장금액"></label>' +
       "<span>" + esc(unit) + "</span>" +
+      '<span class="cov-item-acts">' +
+      '<button type="button" class="cov-item-del" data-act="item-exclude" data-id="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' 제외">제외</button>' +
       '<button type="button" class="cov-item-del" data-act="item-del" data-id="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' 삭제">✕ 삭제</button>' +
+      "</span>" +
       "</div>" +
       "</div>";
   }
@@ -1809,18 +1971,56 @@
     const gOpts = GROUPS.filter((g) => g.key !== "silson")
       .map((g) => '<option value="' + g.key + '">' + esc(g.label) + "</option>").join("");
     return '<div class="cov-form" id="covItemAddForm">' +
-      '<p class="cov-form-title">＋ 담보 항목 추가</p>' +
+      '<p class="cov-form-title">＋ 핵심특약 추가</p>' +
       '<div class="cov-grid3">' +
-      '<label class="cov-field"><span>담보군</span><select data-if="group">' + gOpts + "</select></label>" +
-      '<label class="cov-field"><span>담보명</span><input data-if="name" placeholder="예: 암 진단비(일반암)" autocomplete="off"></label>' +
-      '<label class="cov-field"><span>단위</span><select data-if="unit"><option value="만원">만원</option><option value="만원/일">만원/일</option></select></label>' +
-      '<label class="cov-field"><span>가입금액</span><input type="number" inputmode="numeric" min="0" step="any" data-if="amount" value="0"></label>' +
+      '<label class="cov-field"><span>특약명</span><input data-if="name" placeholder="예: 암 진단비(일반암)" autocomplete="off"></label>' +
+      '<label class="cov-field"><span>카테고리</span><select data-if="group">' + gOpts + "</select></label>" +
+      '<label class="cov-field"><span>단위</span><select data-if="unit"><option value="만원">만원</option><option value="원">원</option><option value="만원/일">만원/일</option></select></label>' +
       '<label class="cov-field"><span>권장금액</span><input type="number" inputmode="numeric" min="0" step="any" data-if="rec" value="0"></label>' +
+      '<label class="cov-field"><span>가입금액</span><input type="number" inputmode="numeric" min="0" step="any" data-if="amount" value="0"></label>' +
       "</div>" +
       '<div class="cov-form-acts">' +
       '<button type="button" class="cov-btn is-primary" data-act="item-add-save">추가</button>' +
       '<button type="button" class="cov-btn" data-act="item-add-cancel">취소</button>' +
       "</div></div>";
+  }
+
+  /* ── v3 PDF 인적사항 자동 입력 ─────────────────────── */
+  function profileNoticeHtml() {
+    const n = st.profileNotice;
+    if (!n) return "";
+    return '<div class="cov-profile-banner" role="status">' +
+      '<span>📸 PDF에서 인적사항을 자동 입력했어요 — <b>' + esc(n.name || "이름 미확인") + "</b>" +
+      (n.birthYear ? " · " + esc(n.birthYear) + "년생" : "") +
+      (n.gender ? " · " + (n.gender === "F" ? "여" : "남") : "") + "</span>" +
+      '<span class="cov-profile-acts">' +
+        '<button type="button" class="cov-btn cov-btn--sm" data-act="profile-undo">↩ 되돌리기</button>' +
+        '<button type="button" class="cov-btn cov-btn--sm" data-act="profile-dismiss">닫기</button>' +
+      "</span></div>";
+  }
+  function autoFillProfileFromParse(c, parsed) {
+    const pr = parsed && parsed.profile ? parsed.profile : null;
+    if (!pr) return null;
+    const has = !!(pr.name || pr.birthYear || pr.gender === "M" || pr.gender === "F");
+    if (!has) return null;
+    if (!c) {
+      c = newCustomer({ name: pr.name || "새 고객", birthYear: num(pr.birthYear) || 1985, gender: pr.gender === "F" ? "F" : "M" });
+      store.customers.push(c);
+      store.activeId = c.id;
+      touch(c); save();
+      st.profileNotice = { name: c.name, birthYear: c.birthYear, gender: c.gender, prev: { name: "새 고객", birthYear: 1985, gender: "M" }, fields: ["고객명", "출생연도", "성별"] };
+      return ["고객명", "출생연도", "성별"];
+    }
+    const prev = { name: c.name, birthYear: c.birthYear, gender: c.gender };
+    const fields = [];
+    if (pr.name && str(pr.name).trim() && str(pr.name).trim() !== c.name) { c.name = str(pr.name).trim(); fields.push("고객명"); }
+    const by = num(pr.birthYear);
+    if (by >= 1920 && by <= 2020 && by !== num(c.birthYear)) { c.birthYear = by; fields.push("출생연도"); }
+    if ((pr.gender === "M" || pr.gender === "F") && pr.gender !== c.gender) { c.gender = pr.gender; fields.push("성별"); }
+    if (!fields.length) return [];
+    touch(c); save();
+    st.profileNotice = { name: c.name, birthYear: c.birthYear, gender: c.gender, prev: prev, fields: fields };
+    return fields;
   }
 
   /* ── 렌더: v2 자동 읽기·요약·접힘 패널 ─────────────── */
@@ -1852,7 +2052,7 @@
       "</details>";
     const preview = o.parsed ? ocrPreviewHtml(c, o.parsed) : "";
     return '<div class="cov-sec cov-autoread" id="covAutoRead">' +
-      '<div class="cov-sec-head"><h2>📸 증권 캡처·PDF 자동 읽기</h2><span class="cov-sec-sub">사진·PDF만 올리면 보험사·보험료·담보 칸을 자동으로 채워요</span></div>' +
+      '<div class="cov-sec-head"><h2>📸 증권 캡처·PDF 자동 읽기</h2><span class="cov-sec-sub">사진·PDF만 올리면 보험사·보험료·특약 칸을 자동으로 채워요</span></div>' +
       '<label class="cov-drop cov-drop--big' + (st.drag ? " is-drag" : "") + '" id="covDrop" for="covFile">' +
         '<input type="file" id="covFile" accept="image/*,.pdf,.csv,.json" multiple hidden>' +
         '<span class="cov-drop-ico" aria-hidden="true">📸</span>' +
@@ -1861,6 +2061,7 @@
       "</label>" +
       '<p class="cov-ocr-note">🔒 이미지·PDF는 <b>외부 서버로 전송되지 않고 이 기기(브라우저) 안에서만</b> 읽어요. 첫 실행 때 한국어 인식 언어팩을 내려받느라 몇 초 걸릴 수 있어요.</p>' +
       prog + errHtml + filesHtml +
+      profileNoticeHtml() +
       (st.msg ? '<p class="cov-okmsg" role="status">' + esc(st.msg) + "</p>" : "") +
       rawDetails + preview +
       "</div>";
@@ -1896,9 +2097,12 @@
         pick(nm, "계약 " + (i + 1) + (k.insurer ? " · " + k.insurer : ""), true) +
         '<div class="cov-ocr-fields">' +
           '<label class="cov-field"><span>보험사</span><input data-ocr-f="' + nm + '.insurer" value="' + esc(k.insurer || "") + '" autocomplete="off"></label>' +
-          '<label class="cov-field cov-of-wide"><span>상품명</span><input data-ocr-f="' + nm + '.product" value="' + esc(k.product || "") + '" placeholder="비어 있어도 OK" autocomplete="off"></label>' +
+          '<label class="cov-field cov-of-wide"><span>상품명</span><input data-ocr-f="' + nm + '.product" value="' + esc(cleanProductName(k.product || "", k.insurer || "")) + '" placeholder="비어 있어도 OK" autocomplete="off"></label>' +
           '<label class="cov-field"><span>월 보험료(원)</span><input type="number" inputmode="numeric" min="0" step="1000" data-ocr-f="' + nm + '.monthlyPremium" value="' + esc(k.monthlyPremium || "") + '"></label>' +
-          '<label class="cov-field"><span>납입(년)</span><input type="number" inputmode="numeric" min="0" data-ocr-f="' + nm + '.payYears" value="' + esc(k.payYears || "") + '"></label>' +
+          (function () {
+            const pm = !(num(k.payYears) > 0) && !k.payLabel;
+            return '<label class="cov-field' + (pm ? " is-missing" : "") + '"><span>납입(년)' + (pm ? ' <em class="cov-missing">미입력</em>' : "") + '</span><input type="number" inputmode="numeric" min="0" data-ocr-f="' + nm + '.payYears" value="' + esc(k.payYears || "") + '" placeholder="미입력"></label>';
+          })() +
           '<label class="cov-field"><span>만기</span><input data-ocr-f="' + nm + '.maturity" value="' + esc(k.maturity || "") + '" placeholder="예: 100세"></label>' +
           '<label class="cov-field"><span>갱신</span><select data-ocr-f="' + nm + '.renew">' + opts(["비갱신", "갱신"], k.renew || "비갱신") + "</select></label>" +
         "</div></div>";
@@ -1910,8 +2114,8 @@
       pick("silson", "실손 세대" + (p.silsonDetected && !p.silson ? " (세대 미확인 — 골라 주세요)" : ""), !!p.silson) +
       '<div class="cov-ocr-fields"><label class="cov-field"><span>가입 세대</span><select data-ocr-f="silson">' + silOpts + "</select></label></div></div>";
     if (p.items && p.items.length) {
-      html += '<div class="cov-ocr-items"><div class="cov-prev-sub">담보 ' + p.items.length + '건</div>' +
-        '<div class="cov-ocr-tblwrap"><table class="cov-ocr-tbl"><thead><tr><th>반영</th><th>담보</th><th>가입금액</th><th>단위</th></tr></thead><tbody>' +
+      html += '<div class="cov-ocr-items"><div class="cov-prev-sub">특약 ' + p.items.length + '건</div>' +
+        '<div class="cov-ocr-tblwrap"><table class="cov-ocr-tbl"><thead><tr><th>반영</th><th>특약</th><th>가입금액</th><th>단위</th></tr></thead><tbody>' +
         p.items.map((it, i) => {
           const nm = "i" + i;
           return "<tr>" +
@@ -1950,7 +2154,7 @@
       '<span class="cov-badge ' + (silCur === "none" ? "is-under" : "is-ok") + '">' + (silCur === "none" ? "미가입 · 부족" : esc(silMeta.label) + " · 적정") + "</span></div>" +
       '<div class="cov-qbtns">' + silBtns + "</div></div>";
     QUICK_COVERS.forEach((q) => {
-      const it = items.filter((x) => x.key === q.key)[0];
+      const it = items.filter((x) => x.key === q.key && !x.excluded)[0];
       if (!it) return;
       const a = Math.max(0, num(it.amount));
       const r = Math.max(0, num(it.rec));
@@ -1973,14 +2177,78 @@
     return html;
   }
 
+  function excludedRestoreHtml(c) {
+    const ex = (c.items || []).filter((it) => it.excluded);
+    if (!ex.length) return "";
+    return '<div class="cov-excluded-box"><span class="cov-sec-sub">제외된 핵심특약</span>' +
+      ex.map((it) => '<button type="button" class="cov-chip-btn" data-act="item-restore" data-id="' + esc(it.id) + '">↩ ' + esc(it.name) + ' 복원</button>').join("") +
+      "</div>";
+  }
+
+  /* ── v3 보험점검 비교 요약 (핵심특약 전체 + 제외/권장금액 수정) ── */
+  function checkSummaryHtml(c) {
+    const prem = calcPremiums(c);
+    const items = (c.items || []).filter((it) => !it.excluded);
+    const silCur = SILSON_KEYS.indexOf(str(c.silson)) >= 0 ? str(c.silson) : "none";
+    const silProp = SILSON_KEYS.indexOf(str(c.silsonProposed)) >= 0 ? str(c.silsonProposed) : silCur;
+    const silAct = silsonAction(silCur, silProp);
+    const diffCls = prem.diff < 0 ? "is-good" : prem.diff > 0 ? "is-bad" : "";
+    const totalCls = prem.totalDiff < 0 ? "is-good" : prem.totalDiff > 0 ? "is-bad" : "";
+    const kpis =
+      '<div class="cov-kpis">' +
+      '<div class="cov-kpi"><div class="cov-kpi-label">현재 월 보험료 (Before)</div><div class="cov-kpi-val">' + won(prem.before) + "<small>납입중 계약 " + prem.active + "건 합계</small></div></div>" +
+      '<div class="cov-kpi is-accent"><div class="cov-kpi-label">제안 월 보험료 (After)</div><div class="cov-kpi-val">' + won(prem.after) + "<small>유지·감액·신규 반영</small></div></div>" +
+      '<div class="cov-kpi ' + diffCls + '"><div class="cov-kpi-label">월 변동</div><div class="cov-kpi-val">' + (prem.diff === 0 ? "변동 없음" : signedWon(prem.diff)) + "<small>" + (prem.diff < 0 ? "월 절감액" : prem.diff > 0 ? "월 증가액" : "현재와 동일") + "</small></div></div>" +
+      '<div class="cov-kpi ' + diffCls + '"><div class="cov-kpi-label">연 환산</div><div class="cov-kpi-val">' + (prem.annualDiff === 0 ? "변동 없음" : signedShort(prem.annualDiff)) + "<small>월 변동 × 12</small></div></div>" +
+      '<div class="cov-kpi ' + totalCls + '"><div class="cov-kpi-label">총납입료 차이</div><div class="cov-kpi-val">' + (prem.totalDiff === 0 ? "차이 없음" : signedShort(prem.totalDiff)) + "<small>현재 " + wonShort(prem.beforeTotal) + " → 제안 " + wonShort(prem.afterTotal) + "</small></div></div>" +
+      "</div>";
+
+    const silOptions = [["none", "미가입"], ["1", "1세대"], ["2", "2세대"], ["3", "3세대"], ["4", "4세대"], ["5", "5세대"]]
+      .map((p) => '<option value="' + p[0] + '"' + (p[0] === silProp ? " selected" : "") + ">" + p[1] + "</option>").join("");
+    const silRow = "<tr" + (silAct.key !== "keep" ? ' class="' + (silAct.key === "cancel" ? "is-cancel" : "is-change") + '"' : "") + ">" +
+      '<td><div class="cov-tname">실손의료비<small>기본 보장</small></div></td>' +
+      '<td class="cvr-num">' + esc((SILSON[silCur] || SILSON.none).label) + "</td>" +
+      '<td class="cvr-num">-</td>' +
+      '<td><select class="cov-mini-select" data-chg="silson-proposed" aria-label="실손의료비 제안 세대">' + silOptions + "</select></td>" +
+      '<td><span class="cov-badge ' + silAct.cls + '">' + esc(silAct.label) + "</span></td>" +
+      '<td class="cvr-num">-</td></tr>';
+
+    const itemRows = items.map((it) => {
+      const a = Math.max(0, num(it.amount));
+      const p = Math.max(0, num(it.proposed));
+      const r = Math.max(0, num(it.rec));
+      const act = actionInfo(a, p);
+      const cls = act.key === "cancel" ? "is-cancel" : act.key === "keep" ? "" : "is-change";
+      return "<tr class=\"" + cls + "\">" +
+        '<td><div class="cov-tname">' + esc(it.name) + "<small>" + esc(groupLabel(it.group)) + " · " + esc(it.unit || "만원") + "</small></div></td>" +
+        '<td class="cvr-num">' + esc(a.toLocaleString("ko-KR")) + '<span class="cov-unit">' + esc(it.unit || "만원") + "</span></td>" +
+        '<td><input class="cov-num-input" type="number" inputmode="numeric" min="0" step="any" data-chg="item-rec" data-id="' + esc(it.id) + '" value="' + r + '" aria-label="' + esc(it.name) + ' 권장금액"></td>' +
+        '<td><input class="cov-num-input" type="number" inputmode="numeric" min="0" step="any" data-chg="item-proposed" data-id="' + esc(it.id) + '" value="' + p + '" aria-label="' + esc(it.name) + ' 제안 금액"></td>' +
+        '<td><span class="cov-badge ' + act.cls + '">' + esc(act.label) + "</span></td>" +
+        '<td><button type="button" class="cov-item-del" data-act="item-exclude" data-id="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' 제외">제외</button></td>' +
+        "</tr>";
+    }).join("");
+
+    return '<div class="cov-sec" id="covCheckSummary">' +
+      '<div class="cov-sec-head"><h2>🧾 보험점검 비교 요약</h2><span class="cov-sec-sub">핵심특약 전체 포함 · 권장금액·제안 수정·제외 바로 가능</span></div>' +
+      kpis +
+      excludedRestoreHtml(c) +
+      '<div class="cov-tablewrap" style="margin-top:9px"><table class="cov-table cov-checksum-table">' +
+        "<thead><tr><th>핵심특약</th><th>현재</th><th>권장금액</th><th>제안</th><th>변동</th><th>제외</th></tr></thead>" +
+        "<tbody>" + silRow + (itemRows || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">핵심특약이 없어요. 아래 편집 패널에서 [＋ 핵심특약 추가]를 눌러 주세요.</td></tr>') + "</tbody>" +
+      "</table></div>" +
+      '<p class="cov-note-text">※ 제외한 특약은 점수·요약·A4 리포트에서 빠지고, 위 제외된 핵심특약 칩으로 [복원]할 수 있어요.</p>' +
+      "</div>";
+  }
+
   function summarySectionHtml(c) {
     const an = analyze(c);
-    const prem = calcPremiums(c);
-    const summaryVal = c.summaryEdited && c.summaryText ? c.summaryText : buildSummary(c, an, prem);
+    const summaryVal = summaryBaseText(c);
+    const combined = summaryFinalText(c);
     const topUnder = an.under.slice().sort((a, b) => (num(b.it.rec) - num(b.it.amount)) - (num(a.it.rec) - num(a.it.amount))).slice(0, 3)
       .map((r) => r.it.name).join(", ");
     return '<div class="cov-sec cov-sec--summary" id="covSummarySec">' +
-      '<div class="cov-sec-head"><h2>📊 보장분석 요약</h2><span class="cov-sec-sub">점수·핵심 담보를 한눈에 · 자세한 편집은 맨 아래 접힘 패널에서</span></div>' +
+      '<div class="cov-sec-head"><h2>📊 보장분석 요약</h2><span class="cov-sec-sub">점수·핵심 특약을 한눈에 · 자세한 편집은 맨 아래 접힘 패널에서</span></div>' +
       '<div class="cov-score-card">' +
         '<div class="cov-score-left"><span class="cov-score-num">' + an.score + '<small>점</small></span><span class="cov-score-grade ' + an.gradeTone + '">' + esc(an.grade) + "</span></div>" +
         '<div class="cov-score-right">' +
@@ -1993,25 +2261,27 @@
           '<span class="cov-badge is-over">과잉 ' + an.over.length + "</span>" +
         "</div>" +
       "</div>" +
-      (topUnder ? '<p class="cov-sum-under">먼저 챙길 부족 담보 · <b>' + esc(topUnder) + "</b></p>" : "") +
+      (topUnder ? '<p class="cov-sum-under">먼저 챙길 부족 특약 · <b>' + esc(topUnder) + "</b></p>" : "") +
       '<div class="cov-btnrow" style="margin-top:10px">' +
         '<button type="button" class="cov-btn is-primary" data-act="print-report">🖨️ A4 인쇄 / PDF 저장</button>' +
         '<button type="button" class="cov-btn" data-act="preview-toggle">👀 A4 미리보기</button>' +
         '<button type="button" class="cov-btn is-accent" data-act="summary-copy">📋 요약 멘트 복사</button>' +
         '<span class="cov-copy-state" id="covCopyState" role="status" aria-live="polite"></span>' +
       "</div>" +
-      '<details class="cov-details cov-summary-det" data-panel="summary"' + (st.panels.summary ? " open" : "") + ">" +
-        "<summary><span class=\"cov-chk-title\">📝 요약 멘트 전체 보기 · 편집</span><span class=\"cov-chk-count\">복사해 상담·문자에 사용</span></summary>" +
-        '<div class="cov-chk-body">' +
-          '<textarea class="cov-summary-box" id="covSummaryBox" rows="8" aria-label="보장분석 요약 멘트" spellcheck="false">' + esc(summaryVal) + "</textarea>" +
-          '<div class="cov-btnrow" style="margin-top:8px">' +
-            '<button type="button" class="cov-btn is-accent" data-act="summary-copy">📋 요약 멘트 복사</button>' +
-            '<button type="button" class="cov-btn" data-act="summary-regen">🔄 다시 생성</button>' +
-          "</div>" +
-          '<p class="cov-note-text">※ 문구를 직접 고치면 그 문구가 저장되고, [🔄 다시 생성]을 누르면 지금 입력값으로 다시 만들어요.</p>' +
+      '<div class="cov-card cov-summary-edit" style="margin-top:10px">' +
+        '<label class="cov-field"><span>📝 요약 멘트 (자동 생성 · 직접 수정 가능)</span>' +
+          '<textarea class="cov-summary-box" id="covSummaryBox" rows="6" aria-label="보장분석 요약 멘트" spellcheck="false">' + esc(summaryVal) + "</textarea></label>" +
+        '<label class="cov-field" style="margin-top:8px"><span>➕ 추가 멘트 입력 (요약 멘트 아래에 합쳐져요)</span>' +
+          '<textarea class="cov-summary-extra" id="covExtraSummary" data-chg="extra-summary" rows="3" placeholder="예: 다음 주에 보장 리뷰 방문 예약했어요. 건강검진 할인권도 같이 보내드릴게요." aria-label="추가 멘트" spellcheck="false">' + esc(str(c.extraSummary)) + "</textarea></label>" +
+        '<div class="cov-btnrow" style="margin-top:8px">' +
+          '<button type="button" class="cov-btn is-accent cov-btn--sm" data-act="summary-copy">📋 요약 멘트 복사</button>' +
+          '<button type="button" class="cov-btn cov-btn--sm" data-act="summary-regen">🔄 다시 생성</button>' +
         "</div>" +
-      "</details>" +
-      '<p class="cov-quick-title">핵심 5담보 퀵 보정 <span>버튼만 눌러 바로 수정</span></p>' +
+        '<p class="cov-note-text" style="margin-top:8px">📋 복사·공유되는 최종 멘트 (요약 + 추가 멘트)</p>' +
+        '<pre class="cov-summary-combined" id="covSummaryCombined">' + esc(combined) + "</pre>" +
+      "</div>" +
+      checkSummaryHtml(c) +
+      '<p class="cov-quick-title">핵심 5특약 퀵 보정 <span>버튼만 눌러 바로 수정</span></p>' +
       quickChipsHtml(c) +
       "</div>";
   }
@@ -2066,7 +2336,8 @@
         insurer: insurer,
         product: product,
         monthlyPremium: mp,
-        payYears: payYears || 20,
+        payYears: payYears,
+        payLabel: (num(payYears) > 0 ? "" : (k0.payLabel || "")),
         maturity: maturity,
         renew: renew,
         status: "납입중",
@@ -2153,10 +2424,10 @@
       contractCards +
       "</div>";
 
-    /* 권장 기준 프리셋 · 담보 추가 */
+    /* 권장 기준 프리셋 · 특약 추가 */
     const presetHtml =
       '<div class="cov-sec">' +
-      '<div class="cov-sec-head"><h2>핵심 담보 보장분석</h2><span class="cov-sec-sub">가입금액 vs 권장금액 · 부족/적정/과잉</span></div>' +
+      '<div class="cov-sec-head"><h2>핵심 특약 보장분석</h2><span class="cov-sec-sub">가입금액 vs 권장금액 · 부족/적정/과잉</span></div>' +
       '<div class="cov-btnrow" style="margin-bottom:9px">' +
       '<span class="cov-sec-sub">권장 기준 프리셋</span>' +
       '<button type="button" class="cov-btn cov-btn--sm" data-act="preset" data-band="30">20~30대</button>' +
@@ -2166,16 +2437,17 @@
       '<span class="cov-sec-sub">누르면 권장값이 바뀌어요(각 행에서 직접 수정 가능)</span>' +
       '</div>' +
       '<div class="cov-btnrow" style="margin-top:9px">' +
-      '<button type="button" class="cov-btn cov-btn--sm" data-act="item-add-open">＋ 담보 추가</button>' +
+      '<button type="button" class="cov-btn cov-btn--sm is-accent" data-act="item-add-open">＋ 핵심특약 추가</button>' +
       "</div>" +
+      excludedRestoreHtml(c) +
       "</div>";
 
-    /* 담보 그룹 */
+    /* 특약 그룹 */
     let groupsHtml = "";
     groupsHtml += silsonBlockHtml(c);
     GROUPS.forEach((g) => {
       if (g.key === "silson") return;
-      const list = items.filter((it) => (GROUP_BY_KEY[it.group] ? it.group : "custom") === g.key);
+      const list = items.filter((it) => !it.excluded && (GROUP_BY_KEY[it.group] ? it.group : "custom") === g.key);
       if (!list.length) return;
       groupsHtml += '<div class="cov-grp">' +
         '<div class="cov-grp-head">' +
@@ -2188,7 +2460,7 @@
     const addForm = st.itemFormOpen ? itemAddFormHtml() : "";
     const analysisHtml =
       '<div class="cov-sec">' +
-      '<div class="cov-sec-head"><h2>담보별 상세</h2><span class="cov-sec-sub">바를 길게 누르면 권장선과 비교돼요 · 숫자를 고치면 자동 저장</span></div>' +
+      '<div class="cov-sec-head"><h2>특약별 상세</h2><span class="cov-sec-sub">바를 길게 누르면 권장선과 비교돼요 · 이름·숫자를 고치면 자동 저장</span></div>' +
       addForm +
       groupsHtml +
       "</div>";
@@ -2203,14 +2475,14 @@
     if (!c) { box.innerHTML = emptyCustomerHtml(); return; }
     const prem = calcPremiums(c);
     const chk = checklistTotals(c);
-    const items = c.items || [];
+    const items = (c.items || []).filter((it) => !it.excluded);
     const compareSummary = "월 변동 " + (prem.diff === 0 ? "없음" : signedShort(prem.diff)) + " · 계약 " + c.contracts.length + "건";
     box.innerHTML =
       autoReadHtml(c) +
       summarySectionHtml(c) +
       '<div class="cov-v2panels">' +
-        renderPanel("compare", "⚖️ 담보 비교표 (현재 vs 제안)", compareSummary, buildCompareInnerHtml(c)) +
-        renderPanel("edit", "✏️ 상세 계약·담보 직접 편집", "계약 " + c.contracts.length + "건 · 담보 " + items.length + "개", buildEditInnerHtml(c)) +
+        renderPanel("compare", "⚖️ 특약 비교표 (현재 vs 제안)", compareSummary, buildCompareInnerHtml(c)) +
+        renderPanel("edit", "✏️ 상세 계약·특약 직접 편집", "계약 " + c.contracts.length + "건 · 특약 " + items.length + "개", buildEditInnerHtml(c)) +
         renderPanel("check", "✅ 상담 체크리스트 (금소법·단계별)", "완료 " + chk.done + "/" + chk.total + " (" + chk.pct + "%)", buildCheckInnerHtml(c)) +
         renderPanel("import", "📋 시트·노션·백업 가져오기/내보내기", "CSV·TSV·JSON · 양식·백업", buildImportInnerHtml(c)) +
       "</div>";
@@ -2229,10 +2501,11 @@
       ? '<div class="cov-qguide"><b>💬 질문 가이드</b><ul>' + q.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul></div>"
       : "";
     const cnt = stage.items.filter((it) => done[it.id]).length;
-    return '<details class="cov-details" data-stage="' + esc(stage.id) + '"' + (open ? " open" : "") + ">" +
+    return '<details class="cov-details cov-chk-stage" data-stage="' + esc(stage.id) + '"' + (open ? " open" : "") + ">" +
       "<summary>" +
       '<span class="cov-chk-title">' + stage.icon + " " + esc(stage.title) + "</span>" +
       '<span class="cov-chk-count" data-cnt="' + esc(stage.id) + '">' + cnt + "/" + stage.items.length + "</span>" +
+      '<button type="button" class="cov-chk-mini" data-act="chk-stage-all" data-stage="' + esc(stage.id) + '" title="이 섹션 전체 체크/해제">섹션 전체</button>' +
       "</summary>" +
       '<div class="cov-chk-body">' +
       '<div class="cov-chk-list">' + itemsHtml + "</div>" +
@@ -2249,6 +2522,8 @@
       '<div class="cov-card cov-chk-overall">' +
       '<span class="cov-chk-overall-txt" id="covChkOverallTxt">완료 ' + t.done + " / " + t.total + " (" + t.pct + "%)</span>" +
       '<div class="cov-chk-progress"><i id="covChkBar" style="width:' + t.pct + '%"></i></div>' +
+      '<button type="button" class="cov-btn cov-btn--sm is-accent" data-act="chk-all">✓ 전체 체크</button>' +
+      '<button type="button" class="cov-btn cov-btn--sm" data-act="chk-none">전체 해제</button>' +
       '<button type="button" class="cov-btn cov-btn--sm" data-act="chk-clear">↺ 초기화</button>' +
       "</div>" +
       '<p class="cov-note-text">※ 체크 상태는 이 고객의 데이터에 함께 저장돼요. 초기화는 이 고객의 체크만 지워요.</p>' +
@@ -2260,7 +2535,7 @@
       "</div>";
     const stagesHtml =
       '<div class="cov-sec">' +
-      '<div class="cov-sec-head"><h2>📋 단계별 체크리스트</h2><span class="cov-sec-sub">초회 상담 → 증권 수집 → 보장분석 → 리모델링 → 청약·심사 → 사후관리</span></div>' +
+      '<div class="cov-sec-head"><h2>📋 단계별 체크리스트</h2><span class="cov-sec-sub">초회 상담 → 증권 수집 → 보장분석 → 리모델링 → 청약·심사 → 사후관리 → 부가 혜택 안내</span></div>' +
       CHECK_STAGES.map((s) => chkStageHtml(s, done, isOpen(s.id))).join("") +
       "</div>";
     return overall + complianceHtml + stagesHtml;
@@ -2277,10 +2552,10 @@
     });
   }
 
-  /* ── 렌더: 담보 비교표 ──────────────────────────────── */
+  /* ── 렌더: 특약 비교표 ──────────────────────────────── */
   function buildCompareInnerHtml(c) {
     const prem = calcPremiums(c);
-    const items = c.items || [];
+    const items = (c.items || []).filter((it) => !it.excluded);
     const silCur = SILSON_KEYS.indexOf(str(c.silson)) >= 0 ? str(c.silson) : "none";
     const silProp = SILSON_KEYS.indexOf(str(c.silsonProposed)) >= 0 ? str(c.silsonProposed) : silCur;
     const silAct = silsonAction(silCur, silProp);
@@ -2305,7 +2580,7 @@
       else if (!inactive && plan !== "해지") after = plan === "감액" ? (k.planPremium === null || k.planPremium === undefined ? num(k.monthlyPremium) : num(k.planPremium)) : num(k.monthlyPremium);
       const planCls = plan === "해지" ? "is-under" : plan === "감액" ? "is-over" : plan === "신규" ? "is-new" : "is-muted";
       return "<tr" + (plan !== "유지" ? ' class="is-change"' : "") + ">" +
-        '<td><div class="cov-tname">' + esc(k.insurer) + " · " + esc(k.product) + "<small>" + esc(k.status) + " · " + esc(k.renew) + "</small></div></td>" +
+        '<td><div class="cov-tname">' + esc(k.insurer) + " · " + esc(cleanProductName(k.product, k.insurer)) + "<small>" + esc(k.status) + " · " + esc(renewBadgeText(k.renew)) + "</small></div></td>" +
         '<td class="cvr-num">' + won(k.monthlyPremium) + "</td>" +
         '<td><span class="cov-badge ' + planCls + '">' + esc(plan) + "</span></td>" +
         '<td class="cvr-num">' + won(after) + "</td>" +
@@ -2330,6 +2605,7 @@
       '<td><select class="cov-mini-select" data-chg="silson-proposed" aria-label="실손의료비 제안 세대">' + silOptions + "</select></td>" +
       '<td><span class="cov-badge ' + silAct.cls + '">' + esc(silAct.label) + "</span></td>" +
       '<td><input class="cov-note-input" type="text" data-chg="silson-note" value="' + esc(c.silsonNote || "") + '" placeholder="예: 4세대 유지"></td>' +
+      '<td class="cvr-num">-</td>' +
       "</tr>";
 
     const itemRows = items.map((it) => {
@@ -2343,6 +2619,7 @@
         '<td><input class="cov-num-input" type="number" inputmode="numeric" min="0" step="any" data-chg="item-proposed" data-id="' + esc(it.id) + '" value="' + p + '" aria-label="' + esc(it.name) + ' 제안 금액"></td>' +
         '<td><span class="cov-badge ' + act.cls + '">' + esc(act.label) + "</span></td>" +
         '<td><input class="cov-note-input" type="text" data-chg="item-note" data-id="' + esc(it.id) + '" value="' + esc(it.note || "") + '" placeholder="예: 유사암 한도 확인"></td>' +
+        '<td><button type="button" class="cov-item-del" data-act="item-exclude" data-id="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' 제외">제외</button></td>' +
         "</tr>";
     }).join("");
 
@@ -2358,9 +2635,9 @@
 
     const matrixHtml =
       '<div class="cov-sec">' +
-      '<div class="cov-sec-head"><h2>담보 비교표 (현재 vs 제안)</h2><span class="cov-sec-sub">' + esc(changeSummary) + "</span></div>" +
+      '<div class="cov-sec-head"><h2>특약 비교표 (현재 vs 제안)</h2><span class="cov-sec-sub">' + esc(changeSummary) + "</span></div>" +
       '<div class="cov-tablewrap"><table class="cov-table">' +
-      "<thead><tr><th>담보</th><th>현재</th><th>제안</th><th>변동</th><th>비고</th></tr></thead>" +
+      "<thead><tr><th>특약</th><th>현재</th><th>제안</th><th>변동</th><th>비고</th><th>제외</th></tr></thead>" +
       "<tbody>" + silRow + itemRows + "</tbody>" +
       "</table></div>" +
       '<p class="cov-note-text">※ 제안 칸을 0으로 두면 <b>해지</b>, 현재 0에서 올리면 <b>신규</b>, 내리면 <b>감액</b>, 올리면 <b>증액</b>으로 자동 표시돼요. 보험료 Before/After는 위 「계약별 리모델링안」의 유지·감액·해지·신규를 따라요.</p>' +
@@ -2382,7 +2659,7 @@
       "<li>감액기간: 가입 후 1~2년간 보장을 50%로 감액하는 상품 확인</li>" +
       "<li>고지의무: 최근 5년 내 진단·입원·수술 이력 정확 고지</li>" +
       "<li>유사암 한도: 일반암과 유사암(소액암) 지급 한도·횟수 구분</li>" +
-      "<li>갱신 인상: 갱신형 담보는 나이·손해율에 따라 보험료 인상 가능</li>" +
+      "<li>갱신 인상: 갱신형 특약은 나이·손해율에 따라 보험료 인상 가능</li>" +
       "</ul>" +
       "</div></div>";
 
@@ -2405,9 +2682,9 @@
     const rows = parsed.rows;
     const head = parsed.kind === "contracts"
       ? ["보험사", "상품명", "월보험료", "납입(년)", "만기", "갱신", "상태", "리모델링안"]
-      : ["담보군", "담보명", "가입금액", "단위", "권장금액", "제안금액"];
+      : ["특약군", "특약명", "가입금액", "단위", "권장금액", "제안금액"];
     const body = rows.slice(0, 30).map((r) => (parsed.kind === "contracts"
-      ? "<tr><td>" + esc(r.insurer) + "</td><td>" + esc(r.product) + "</td><td>" + num(r.monthlyPremium).toLocaleString("ko-KR") + "</td><td>" + esc(r.payYears) + "</td><td>" + esc(r.maturity) + "</td><td>" + esc(r.renew) + "</td><td>" + esc(r.status) + "</td><td>" + esc(r.plan) + (r.planPremium !== null && r.planPremium !== undefined ? " → " + num(r.planPremium).toLocaleString("ko-KR") : "") + "</td></tr>"
+      ? "<tr><td>" + esc(r.insurer) + "</td><td>" + esc(cleanProductName(r.product, r.insurer)) + "</td><td>" + num(r.monthlyPremium).toLocaleString("ko-KR") + "</td><td>" + esc(r.payYears > 0 ? r.payYears + "년" : "미입력") + "</td><td>" + esc(r.maturity) + "</td><td>" + esc(renewBadgeText(r.renew)) + "</td><td>" + esc(r.status) + "</td><td>" + esc(r.plan) + (r.planPremium !== null && r.planPremium !== undefined ? " → " + num(r.planPremium).toLocaleString("ko-KR") : "") + "</td></tr>"
       : "<tr><td>" + esc(groupLabel(r.group)) + "</td><td>" + esc(r.name) + "</td><td>" + num(r.amount).toLocaleString("ko-KR") + "</td><td>" + esc(r.unit) + "</td><td>" + num(r.rec).toLocaleString("ko-KR") + "</td><td>" + (r.proposed !== null && r.proposed !== undefined ? num(r.proposed).toLocaleString("ko-KR") : "-") + "</td></tr>"
     )).join("");
     return '<div class="cov-preview-tbl">' +
@@ -2437,14 +2714,14 @@
       "</div>" +
       '<div class="cov-btnrow" style="margin-top:8px"><button type="button" class="cov-btn is-primary cov-btn--sm" data-act="q-contract-add">＋ 계약 추가</button></div>' +
       '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">' +
-      '<p class="cov-form-title">담보 한 줄 추가</p>' +
+      '<p class="cov-form-title">특약 한 줄 추가</p>' +
       '<div class="cov-grid2">' +
-      '<label class="cov-field"><span>담보군</span><select data-q="group">' + gOpts + "</select></label>" +
-      '<label class="cov-field"><span>담보명</span><input data-q="iname" placeholder="예: 암 진단비(일반암)" autocomplete="off"></label>' +
+      '<label class="cov-field"><span>특약군</span><select data-q="group">' + gOpts + "</select></label>" +
+      '<label class="cov-field"><span>특약명</span><input data-q="iname" placeholder="예: 암 진단비(일반암)" autocomplete="off"></label>' +
       '<label class="cov-field"><span>가입금액 (만원)</span><input type="number" inputmode="numeric" min="0" step="any" data-q="iamount" placeholder="예: 2000"></label>' +
       '<label class="cov-field"><span>권장금액 (만원)</span><input type="number" inputmode="numeric" min="0" step="any" data-q="irec" placeholder="예: 3000"></label>' +
       "</div>" +
-      '<div class="cov-btnrow" style="margin-top:8px"><button type="button" class="cov-btn is-primary cov-btn--sm" data-act="q-item-add">＋ 담보 추가</button></div>' +
+      '<div class="cov-btnrow" style="margin-top:8px"><button type="button" class="cov-btn is-primary cov-btn--sm" data-act="q-item-add">＋ 특약 추가</button></div>' +
       "</div>";
   }
 
@@ -2480,7 +2757,7 @@
     const summary =
       '<div class="cov-sec">' +
       '<div class="cov-sec-head"><h2>📥 불러오기 · 백업</h2><span class="cov-sec-sub">외부 전송 없는 로컬 우선 구조</span></div>' +
-      '<div class="cov-kv"><span>저장된 고객 <b>' + store.customers.length + "명</b></span><span>계약 <b>" + totalContracts + "건</b></span><span>담보 <b>" + totalItems + "건</b></span><span>활성 고객 <b>" + esc(custName) + "</b></span></div>" +
+      '<div class="cov-kv"><span>저장된 고객 <b>' + store.customers.length + "명</b></span><span>계약 <b>" + totalContracts + "건</b></span><span>특약 <b>" + totalItems + "건</b></span><span>활성 고객 <b>" + esc(custName) + "</b></span></div>" +
       '<p class="cov-note-text">※ 업로드한 파일과 입력한 고객 정보는 이 브라우저(localStorage)에만 저장되고 서버·외부 API로 보내지 않아요. 다른 기기로 옮기려면 아래 [JSON 백업 내려받기]로 파일을 받아 옮기세요.</p>' +
       "</div>";
 
@@ -2491,7 +2768,7 @@
       '<input type="file" id="covFile2" accept=".csv,.tsv,.json" multiple hidden>' +
       '<span class="cov-drop-ico" aria-hidden="true">📥</span>' +
       "<strong>CSV·JSON 파일을 여기에 올리세요</strong>" +
-      "<small>계약 표·담보 표 CSV, JSON 백업 파일을 바로 읽어 미리보기로 보여줘요</small>" +
+      "<small>계약 표·특약 표 CSV, JSON 백업 파일을 바로 읽어 미리보기로 보여줘요</small>" +
       "</label>" +
       uploadPreviewHtml() +
       "</div>";
@@ -2507,7 +2784,7 @@
       '<button type="button" class="cov-btn" data-act="paste-apply"' + (st.paste ? "" : " disabled") + ">현재 고객에 반영</button>" +
       '<button type="button" class="cov-btn" data-act="paste-clear">지우기</button>' +
       "</div>" +
-      '<p class="cov-note-text">계약 표 머리글: 보험사, 상품명, 월보험료, 납입기간(년), 만기, 갱신유형, 상태, 리모델링안, 변경후월보험료 · 담보 표 머리글: 담보군, 담보명, 가입금액(만원), 단위, 권장금액(만원), 제안금액(만원)</p>' +
+      '<p class="cov-note-text">계약 표 머리글: 보험사, 상품명, 월보험료, 납입기간(년), 만기, 갱신유형, 상태, 리모델링안, 변경후월보험료 · 특약 표 머리글: 특약군, 특약명, 가입금액(만원), 단위, 권장금액(만원), 제안금액(만원)</p>' +
       (st.paste ? parsedPreviewHtml(st.paste, "paste") : "") +
       "</div></div>";
 
@@ -2517,7 +2794,7 @@
       '<div class="cov-card">' +
       '<div class="cov-btnrow">' +
       '<button type="button" class="cov-btn cov-btn--sm" data-act="tpl-contracts">⬇ 계약 표 CSV 양식</button>' +
-      '<button type="button" class="cov-btn cov-btn--sm" data-act="tpl-items">⬇ 담보 표 CSV 양식</button>' +
+      '<button type="button" class="cov-btn cov-btn--sm" data-act="tpl-items">⬇ 특약 표 CSV 양식</button>' +
       '<button type="button" class="cov-btn cov-btn--sm is-accent" data-act="backup-download">⬇ JSON 백업 내려받기</button>' +
       '<button type="button" class="cov-btn cov-btn--sm" data-act="backup-copy">📋 JSON 복사</button>' +
       "</div>" +
@@ -2533,7 +2810,7 @@
     const quickSec =
       '<div class="cov-sec">' +
       '<details class="cov-details" data-panel="quick"' + (st.panels.quick ? " open" : "") + ">" +
-      '<summary><span class="cov-chk-title">⌨️ 빠른 입력 (직접 입력하고 싶을 때)</span><span class="cov-chk-count">계약·담보 한 줄씩 추가</span></summary>' +
+      '<summary><span class="cov-chk-title">⌨️ 빠른 입력 (직접 입력하고 싶을 때)</span><span class="cov-chk-count">계약·특약 한 줄씩 추가</span></summary>' +
       '<div class="cov-chk-body">' + quickFormHtml() + "</div></details>" +
       "</div>";
 
@@ -2547,9 +2824,9 @@
     const age = ageOf(c.birthYear);
     const genderTxt = c.gender === "F" ? "여" : "남";
     const cs = c.contracts || [];
-    const items = c.items || [];
+    const items = (c.items || []).filter((it) => !it.excluded);
     const chk = checklistTotals(c);
-    const summaryText = c.summaryEdited && c.summaryText ? c.summaryText : buildSummary(c, an, prem);
+    const summaryText = summaryFinalText(c);
     const notesText = c.compareNotes || DEFAULT_NOTES;
     const noteLines = notesText.split("\n").map((l) => l.replace(/^[\s·•\-]+/, "").trim()).filter((l) => l.length);
 
@@ -2558,7 +2835,7 @@
     const silLabel = (SILSON[silCur] || SILSON.none).label;
     const silAct = silsonAction(silCur, silProp);
 
-    /* 담보 분석 행 */
+    /* 특약 분석 행 */
     const order = ["dx3", "surgery", "life", "liability", "care", "custom"];
     let analysisRows = '<tr><td>실손의료비</td><td>실손의료비</td><td class="cvr-num">' + esc(silLabel) + '</td><td class="cvr-num">가입 유지</td>' +
       '<td><span class="cvr-tag ' + (silCur === "none" ? "is-under" : "is-ok") + '">' + (silCur === "none" ? "부족" : "적정") + "</span></td>" +
@@ -2585,26 +2862,24 @@
       if (plan === "감액") planTxt = "감액 → " + wonShort(k.planPremium === null || k.planPremium === undefined ? num(k.monthlyPremium) : num(k.planPremium));
       else if (plan === "해지") planTxt = "해지";
       else if (plan === "신규") planTxt = "신규 " + wonShort(k.monthlyPremium);
-      return "<tr><td>" + esc(k.insurer) + "</td><td>" + esc(k.product) + '</td><td class="cvr-num">' + won(k.monthlyPremium) +
-        "</td><td>" + esc(k.payYears) + "년</td><td>" + esc(k.maturity || "-") + "</td><td>" + esc(k.renew) + "</td><td>" + esc(k.status) +
+      return "<tr><td>" + esc(k.insurer) + "</td><td>" + esc(cleanProductName(k.product, k.insurer)) + '</td><td class="cvr-num">' + won(k.monthlyPremium) +
+        "</td><td>" + esc(payText(k)) + "</td><td>" + esc(k.maturity || "미입력") + "</td><td>" + esc(renewBadgeText(k.renew)) + "</td><td>" + esc(k.status) +
         '</td><td>' + esc(planTxt) + "</td></tr>";
     }).join("");
 
-    /* 변동 담보 */
-    const changeRows = [];
-    if (silAct.key !== "keep") {
-      changeRows.push('<tr><td>실손의료비</td><td class="cvr-num">' + esc(silLabel) + '</td><td class="cvr-num">' + esc((SILSON[silProp] || SILSON.none).label) + '</td><td><span class="cvr-tag ' + (silAct.key === "cancel" ? "is-under" : "is-new") + '">' + esc(silAct.label) + "</span></td></tr>");
-    }
+    /* 보험점검 비교 요약 — 핵심특약 전체 포함 (제외 항목 제외) */
+    const coreRows = [];
+    coreRows.push('<tr><td>실손의료비</td><td class="cvr-num">' + esc(silLabel) + '</td><td class="cvr-num">-</td><td class="cvr-num">' + esc((SILSON[silProp] || SILSON.none).label) +
+      '</td><td><span class="cvr-tag ' + (silAct.key === "cancel" ? "is-under" : silAct.key === "keep" ? "is-muted" : "is-new") + '">' + esc(silAct.label) + '</span></td><td class="cvr-noprint">-</td></tr>');
     items.forEach((it) => {
       const act = actionInfo(num(it.amount), num(it.proposed));
-      if (act.key === "keep") return;
-      const tagCls = act.key === "cancel" ? "is-under" : act.key === "new" ? "is-new" : act.key === "reduce" ? "is-over" : "is-ok";
-      changeRows.push("<tr><td>" + esc(it.name) + '</td><td class="cvr-num">' + esc(amtText(num(it.amount), it.unit)) + '</td><td class="cvr-num">' + esc(amtText(num(it.proposed), it.unit)) +
-        '</td><td><span class="cvr-tag ' + tagCls + '">' + esc(act.label) + "</span></td></tr>");
+      const tagCls = act.key === "cancel" ? "is-under" : act.key === "new" ? "is-new" : act.key === "reduce" ? "is-over" : act.key === "increase" ? "is-ok" : "is-muted";
+      coreRows.push("<tr><td>" + esc(it.name) + '</td><td class="cvr-num">' + esc(amtText(num(it.amount), it.unit)) + '</td><td class="cvr-num">' + esc(amtText(num(it.rec), it.unit)) +
+        '</td><td class="cvr-num">' + esc(amtText(num(it.proposed), it.unit)) +
+        '</td><td><span class="cvr-tag ' + tagCls + '">' + esc(act.label) + '</span></td>' +
+        '<td class="cvr-noprint"><button type="button" class="cov-item-del cvr-exclude-btn" data-act="item-exclude" data-id="' + esc(it.id) + '">제외</button></td></tr>');
     });
-    const changeTable = changeRows.length
-      ? '<div class="cvr-table-wrap" style="margin-top:5px"><table class="cvr-table"><thead><tr><th>담보</th><th>현재</th><th>제안</th><th>변동</th></tr></thead><tbody>' + changeRows.join("") + "</tbody></table></div>"
-      : '<p class="cvr-notes" style="border-style:dashed">제안으로 바뀌는 담보가 없어요 (모두 유지).</p>';
+    const changeTable = '<div class="cvr-table-wrap" style="margin-top:5px"><table class="cvr-table"><thead><tr><th>특약</th><th>현재</th><th>권장</th><th>제안</th><th>변동</th><th class="cvr-noprint">제외</th></tr></thead><tbody>' + coreRows.join("") + "</tbody></table></div>";
 
     const stages = ALL_CHK.map((s) => {
       const d = chk.byStage[s.id] || { d: 0, t: 0 };
@@ -2645,8 +2920,8 @@
       "<div><i>메모</i><b>" + esc(c.memo || "-") + "</b></div>" +
       "</div></section>" +
 
-      '<section class="cvr-sec"><h3>2. 핵심 담보 보장분석 (가입금액 vs 권장금액)</h3>' +
-      '<div class="cvr-table-wrap"><table class="cvr-table"><thead><tr><th>담보군</th><th>담보명</th><th>가입금액</th><th>권장금액</th><th>판정</th><th>차이</th></tr></thead>' +
+      '<section class="cvr-sec"><h3>2. 핵심 특약 보장분석 (가입금액 vs 권장금액)</h3>' +
+      '<div class="cvr-table-wrap"><table class="cvr-table"><thead><tr><th>특약군</th><th>특약명</th><th>가입금액</th><th>권장금액</th><th>판정</th><th>차이</th></tr></thead>' +
       "<tbody>" + analysisRows + "</tbody></table></div>" +
       '<p class="cvr-notes" style="border:0;background:none;padding:3px 0 0;font-size:8.6pt">※ 3대 진단비 합계: 가입 ' + esc(amtText(an.dx3Cur, "만원")) + " / 권장 " + esc(amtText(an.dx3Rec, "만원")) + " · 권장금액은 참고 기준이며 고객 상황에 따라 조정합니다.</p>" +
       "</section>" +
@@ -2656,7 +2931,7 @@
       "<tbody>" + (contractRows || '<tr><td colspan="8" style="text-align:center;color:#7a7166">등록된 계약이 없습니다.</td></tr>') + "</tbody></table></div>" +
       "</section>" +
 
-      '<section class="cvr-sec"><h3>4. 리모델링 비교 요약 (현재 vs 제안)</h3>' +
+      '<section class="cvr-sec"><h3>4. 보험점검 비교 요약 (현재 vs 제안)</h3>' +
       '<div class="cvr-grid">' +
       "<div><i>현재 월 보험료</i><b>" + won(prem.before) + "</b></div>" +
       "<div><i>제안 월 보험료</i><b>" + won(prem.after) + "</b></div>" +
@@ -2665,7 +2940,7 @@
       "<div><i>총납입료 (현재)</i><b>" + wonShort(prem.beforeTotal) + "</b></div>" +
       "<div><i>총납입료 (제안)</i><b>" + wonShort(prem.afterTotal) + "</b></div>" +
       "<div><i>총납입료 차이</i><b>" + (prem.totalDiff === 0 ? "차이 없음" : signedShort(prem.totalDiff)) + "</b></div>" +
-      "<div><i>변동 담보</i><b>" + changeRows.length + "건</b></div>" +
+      "<div><i>핵심 특약</i><b>" + (items.length + 1) + "건</b></div>" +
       "</div>" +
       changeTable +
       "</section>" +
@@ -2791,7 +3066,7 @@
     /* 고객 관리 */
     if (act === "cust-select") {
       store.activeId = btn.dataset.id;
-      st.editContract = null; st.itemFormOpen = false; st.reportPreview = false; st.armedDeleteCust = null; st.msg = "";
+      st.editContract = null; st.itemFormOpen = false; st.reportPreview = false; st.armedDeleteCust = null; st.msg = ""; st.profileNotice = null;
       save(); renderAll();
       return;
     }
@@ -2799,7 +3074,7 @@
       const nc = newCustomer({ name: "새 고객", birthYear: 1985 });
       store.customers.push(nc);
       store.activeId = nc.id;
-      st.editContract = null; st.itemFormOpen = false; st.reportPreview = false; st.tab = "report"; st.msg = "";
+      st.editContract = null; st.itemFormOpen = false; st.reportPreview = false; st.tab = "report"; st.msg = ""; st.profileNotice = null;
       save(); renderAll();
       return;
     }
@@ -2856,7 +3131,7 @@
       return;
     }
 
-    /* v2 퀵 보정 (핵심 5담보) */
+    /* v2 퀵 보정 (핵심 5특약) */
     if (act === "quick-amount") {
       if (!c) return;
       const it = c.items.filter((x) => x.key === btn.dataset.key)[0];
@@ -2900,7 +3175,8 @@
       st.ocr.error = "";
       st.ocr.parsed = parsePolicyText(text);
       st.ocr.applied = false;
-      st.msg = st.ocr.parsed.ok ? "원문 텍스트를 다시 분석했어요 — 미리보기를 확인하세요." : "분석할 내용을 찾지 못했어요 — 원문을 확인해 주세요.";
+      const autoFilled2 = autoFillProfileFromParse(activeCustomer(), st.ocr.parsed);
+      st.msg = st.ocr.parsed.ok ? "원문 텍스트를 다시 분석했어요 — 미리보기를 확인하세요." + (autoFilled2 && autoFilled2.length ? " (인적사항 " + autoFilled2.join("·") + " 자동 입력)" : "") : "분석할 내용을 찾지 못했어요 — 원문을 확인해 주세요.";
       renderAll();
       return;
     }
@@ -2948,6 +3224,7 @@
         product: product || "상품명 미입력",
         monthlyPremium: num(get("monthlyPremium")),
         payYears: num(get("payYears")),
+        payLabel: "",
         maturity: get("maturity"),
         renew: normRenew(get("renew")),
         status: normStatus(get("status")),
@@ -2957,7 +3234,11 @@
       };
       if (st.editContract && st.editContract !== "new") {
         const k = findContract(c, st.editContract);
-        if (k) Object.assign(k, rec, { id: k.id });
+        if (k) {
+          if (num(get("payYears")) === 0 && k.payLabel) rec.payLabel = k.payLabel;
+          rec.product = cleanProductName(rec.product, rec.insurer) || rec.product;
+          Object.assign(k, rec, { id: k.id });
+        }
       } else {
         c.contracts.push(normalizeContract(rec));
       }
@@ -2966,7 +3247,7 @@
       return;
     }
 
-    /* 프리셋·담보 */
+    /* 프리셋·특약 */
     if (act === "preset") { if (c) { applyPreset(c, btn.dataset.band || "40"); renderAll(); } return; }
     if (act === "item-add-open") { st.itemFormOpen = true; st.panels.edit = true; renderAll(); const f = $("#covItemAddForm"); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     if (act === "item-add-cancel") { st.itemFormOpen = false; renderAll(); return; }
@@ -2989,11 +3270,47 @@
       touch(c); save(); renderAll();
       return;
     }
+    if (act === "item-exclude") {
+      if (!c) return;
+      const it = findItem(c, btn.dataset.id);
+      if (!it) return;
+      it.excluded = true;
+      touch(c); save();
+      st.msg = it.name + "을(를) 핵심특약에서 제외했어요. 위 칩으로 복원할 수 있어요.";
+      renderAll();
+      return;
+    }
+    if (act === "item-restore") {
+      if (!c) return;
+      const it = findItem(c, btn.dataset.id);
+      if (!it) return;
+      it.excluded = false;
+      touch(c); save();
+      st.msg = it.name + "을(를) 다시 포함했어요.";
+      renderAll();
+      return;
+    }
+    if (act === "profile-undo" || act === "profile-dismiss") {
+      if (act === "profile-undo" && c && st.profileNotice && st.profileNotice.prev) {
+        const pv = st.profileNotice.prev;
+        if (pv.name) c.name = pv.name;
+        if (pv.birthYear) c.birthYear = pv.birthYear;
+        if (pv.gender) c.gender = pv.gender;
+        touch(c); save();
+        st.msg = "인적사항 자동 입력을 되돌렸어요.";
+      }
+      st.profileNotice = null;
+      renderAll();
+      return;
+    }
 
     /* 요약·인쇄 */
     if (act === "summary-copy") {
       const box = $("#covSummaryBox");
-      const text = box ? box.value : "";
+      const extraBox = $("#covExtraSummary");
+      let text = box ? String(box.value || "") : "";
+      const extraVal = extraBox ? String(extraBox.value || "").trim() : str(c && c.extraSummary).trim();
+      if (extraVal) text = text ? text.replace(/\s+$/, "") + "\n" + extraVal : extraVal;
       copyText(text, (ok) => {
         const node = $("#covCopyState");
         if (node) node.textContent = ok ? "복사됨 ✓" : "복사가 안 되면 문구를 길게 눌러 복사하세요";
@@ -3021,6 +3338,29 @@
     if (act === "chk-clear") {
       if (!c) return;
       c.checklist = {};
+      touch(c); save(); renderAll();
+      return;
+    }
+    if (act === "chk-all" || act === "chk-none") {
+      if (!c) return;
+      const on = act === "chk-all";
+      if (!c.checklist) c.checklist = {};
+      ALL_CHK.forEach((stage) => stage.items.forEach((it) => {
+        if (on) c.checklist[it.id] = true; else delete c.checklist[it.id];
+      }));
+      touch(c); save(); renderAll();
+      return;
+    }
+    if (act === "chk-stage-all") {
+      if (!c) return;
+      e.preventDefault();
+      const stage = ALL_CHK.filter((s) => s.id === btn.dataset.stage)[0];
+      if (!stage) return;
+      if (!c.checklist) c.checklist = {};
+      const allOn = stage.items.every((it) => c.checklist[it.id]);
+      stage.items.forEach((it) => {
+        if (allOn) delete c.checklist[it.id]; else c.checklist[it.id] = true;
+      });
       touch(c); save(); renderAll();
       return;
     }
@@ -3083,7 +3423,7 @@
         rec: num(qVal('[data-q="irec"]')), proposed: amount, note: "",
       }));
       touch(c); save();
-      st.msg = "담보 1건을 추가했어요.";
+      st.msg = "특약 1건을 추가했어요.";
       renderAll();
       return;
     }
@@ -3122,7 +3462,7 @@
       return;
     }
     if (act === "tpl-items") {
-      downloadFile("보장분석_담보표_양식.csv", "\uFEFF" + TPL_ITEMS, "text/csv");
+      downloadFile("보장분석_특약표_양식.csv", "\uFEFF" + TPL_ITEMS, "text/csv");
       return;
     }
     if (act === "backup-download") {
@@ -3145,7 +3485,7 @@
       if (p.kind === "backup") { restoreBackup(p.backup); renderAll(); }
       else if (p.kind === "contracts" || p.kind === "items") {
         if (c) { applyParsed(c, p); renderAll(); }
-      } else { st.msg = p.message || "JSON에서 계약·담보를 찾지 못했어요."; renderAll(); }
+      } else { st.msg = p.message || "JSON에서 계약·특약을 찾지 못했어요."; renderAll(); }
       return;
     }
   }
@@ -3231,10 +3571,44 @@
       touch(c); save();
       return;
     }
+    if (chg === "item-name") {
+      if (!c) return;
+      const it = findItem(c, t.dataset.id);
+      if (!it) return;
+      const v = String(t.value || "").trim();
+      if (v) it.name = v;
+      touch(c); save(); renderAll();
+      return;
+    }
+    if (chg === "contract-pay") {
+      if (!c) return;
+      const k = findContract(c, t.dataset.id);
+      if (!k) return;
+      k.payYears = Math.max(0, num(t.value));
+      k.payLabel = "";
+      touch(c); save(); renderAll();
+      return;
+    }
+    if (chg === "extra-summary") {
+      if (c) { c.extraSummary = String(t.value || ""); touch(c); save(); updateCombinedPreview(); }
+      return;
+    }
     if (chg === "compare-notes") {
       if (c) { c.compareNotes = String(t.value || ""); touch(c); save(); }
       return;
     }
+  }
+
+  function updateCombinedPreview() {
+    const c = activeCustomer();
+    if (!c) return;
+    const baseBox = $("#covSummaryBox");
+    const extraBox = $("#covExtraSummary");
+    const out = $("#covSummaryCombined");
+    if (!out) return;
+    const base = baseBox ? String(baseBox.value || "") : summaryBaseText(c);
+    const extra = extraBox ? String(extraBox.value || "").trim() : str(c.extraSummary).trim();
+    out.textContent = extra ? base.replace(/\s+$/, "") + "\n" + extra : base;
   }
 
   function onInput(e) {
@@ -3248,6 +3622,15 @@
       c.summaryText = String(t.value || "");
       c.summaryEdited = true;
       save();
+      updateCombinedPreview();
+      return;
+    }
+    if (t.id === "covExtraSummary") {
+      const c = activeCustomer();
+      if (!c) return;
+      c.extraSummary = String(t.value || "");
+      touch(c); save();
+      updateCombinedPreview();
       return;
     }
   }
@@ -3336,5 +3719,16 @@
     renderAll();
   }
 
-  window.PickleCoverage = { render: render, storeKey: LS_KEY, parsePolicyText: parsePolicyText, handoff: handoff };
+  window.PickleCoverage = {
+    render: render,
+    storeKey: LS_KEY,
+    parsePolicyText: parsePolicyText,
+    handoff: handoff,
+    cleanProductName: cleanProductName,
+    extractPayYears: extractPayYears,
+    extractPayLabel: extractPayLabel,
+    extractMaturity: extractMaturity,
+    extractProfile: extractProfile,
+    buildSummary: buildSummary,
+  };
 })();

@@ -1,5 +1,5 @@
 /* =========================================================
-   🛡️ 보장분석 (고객 보장분석 리포트 · 상담 체크리스트 · 담보 비교표)
+   🛡️ 보장분석 (고객 보장분석 리포트 · 상담 체크리스트 · 특약 비교표)
    · 2026-12-28 신규 · css/coverage.css
    · .cov- 접두사 · 기존 테마 토큰 사용 · 외부 CDN 없음
    · 고객 데이터는 브라우저 localStorage 전용 (서버 전송 없음)
@@ -355,7 +355,7 @@
 .cov-score-bar { margin-top: 7px; height: 8px; border-radius: 999px; background: var(--bg-veil); overflow: hidden; }
 .cov-score-bar > i { display: block; height: 100%; border-radius: 999px; background-image: linear-gradient(90deg, #a4661f, #c68d4c); }
 
-/* ── 담보 그룹 ──────────────────────────────────────── */
+/* ── 특약 그룹 ──────────────────────────────────────── */
 .cov-grp {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -1026,4 +1026,162 @@
 @media (max-width: 640px) {
   .cov-drop--big { min-height: 132px; padding: 20px 12px; }
   .cov-summary-box { min-height: 130px; }
+}
+
+/* =========================================================
+   v3 · 상품명 잘림 방지 · 핵심특약 편집/제외 · 추가 멘트 ·
+        보험점검 비교 요약 · 체크리스트 일괄 체크
+   ========================================================= */
+/* 상품명이 어디서도 잘리지 않게 줄바꿈 허용 */
+.cov-contract-title { flex: 1 1 200px; min-width: 0; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.cov-table .cov-tname { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.cov-table td { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.cov-table .cov-tname small { white-space: normal; }
+.cvr-table td { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.cvr-table .cvr-num { white-space: nowrap; }
+.cov-preview-tbl td { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.cov-preview-tbl th { white-space: nowrap; }
+.cov-ocr-tbl td { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.cov-item-name { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 핵심특약 이름·제외·삭제 */
+.cov-item-name-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 160px; }
+.cov-item-name-input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.cov-item-name-input:hover, .cov-item-name-input:focus { border-color: var(--line); background: var(--card-soft); outline: none; }
+.cov-item-name-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cov-item-name-wrap small { font-weight: 600; color: var(--muted); font-size: 11px; padding-left: 6px; }
+.cov-item-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; }
+.cov-item-acts .cov-item-del { margin-left: 0; }
+.cov-item.is-excluded { opacity: .55; }
+
+/* 납입기간 미입력 강조 + 인라인 수정 */
+.cov-pay-edit { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cov-inline-num {
+  width: 62px;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card-soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cov-inline-num:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cov-missing { font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--red); }
+.cov-pay-edit.is-missing .cov-inline-num,
+.cov-field.is-missing input { border-color: var(--red); background: var(--red-soft); }
+.cov-field.is-missing > span { color: var(--red); }
+.cov-badge.is-renew { background: var(--amber-soft); color: var(--amber); }
+
+/* PDF 인적사항 자동 입력 배너 */
+.cov-profile-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.cov-profile-acts { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* 요약 멘트 + 추가 멘트 */
+.cov-summary-extra {
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card-soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.6;
+  resize: vertical;
+  word-break: keep-all;
+}
+.cov-summary-extra:focus { outline: none; border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cov-summary-combined {
+  margin: 5px 0 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card-soft);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 제외된 핵심특약 복원 칩 */
+.cov-excluded-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
+.cov-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--card-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 800;
+}
+.cov-chip-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+
+/* 보험점검 비교 요약 테이블 */
+.cov-checksum-table .cov-num-input { width: 78px; }
+.cov-checksum-table td .cov-item-del { margin-left: 0; min-height: 36px; padding: 6px 8px; }
+.cov-checksum-table .cov-tname { max-width: 230px; }
+
+/* 체크리스트 섹션 전체 버튼 */
+.cov-chk-mini {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.cov-chk-mini:hover { border-color: var(--accent); color: var(--accent-ink); }
+.cov-chk-stage > summary::after { margin-left: 6px; }
+
+/* A4 리포트의 제외 버튼은 인쇄하지 않음 */
+.cvr-exclude-btn { margin: 0; min-height: 24px; padding: 2px 6px; font-size: 8.6px; }
+@media print {
+  .cvr-noprint { display: none !important; }
+  body.print-coverage #covReport .cvr-table th.cvr-noprint,
+  body.print-coverage #covReport .cvr-table td.cvr-noprint { display: none !important; }
 }
