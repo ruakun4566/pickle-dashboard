@@ -866,9 +866,9 @@
     if (i === 0) {
       body =
         '<p class="fc-qnum">Q1</p><h3 class="fc-q">고객 이름·메모와 나이, 가족 구성을 알려주세요</h3>' +
-        '<p class="fc-qsub">이름(별칭)과 상담 메모는 맨 앞에서 먼저 적어요. 실명은 쓰지 않아도 돼요.</p>' +
+        '<p class="fc-qsub">이름(별칭)과 상담 메모는 맨 앞에서 먼저 적어요. 비워 두면 ‘상담 고객’으로 저장돼요.</p>' +
         '<div class="fc-field fc-idcard">' +
-          '<label class="fc-text"><span>고객 이름 · 별칭 (선택 · 기본 "상담 고객")</span><input type="text" maxlength="24" placeholder="예: 김○○ 고객" data-text="alias" value="' + esc(a.alias === "상담 고객" ? "" : a.alias) + '" autocomplete="off"></label>' +
+          '<label class="fc-text"><span>고객 이름 · 별칭 (선택)</span><input type="text" maxlength="24" placeholder="예: 김○○ 고객" data-text="alias" value="' + esc(a.alias === "상담 고객" ? "" : a.alias) + '" autocomplete="off"></label>' +
           '<label class="fc-text"><span>상담 메모 한 줄 (선택)</span><input type="text" maxlength="120" placeholder="예: 자녀 2명 · 주담대 변동금리" data-text="memo" value="' + esc(a.memo) + '" autocomplete="off"></label>' +
         "</div>" +
         '<div class="fc-field"><p class="fc-label">연령대</p>' +

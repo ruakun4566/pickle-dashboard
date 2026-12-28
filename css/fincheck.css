@@ -229,12 +229,13 @@
 .fc-bp--live .fc-bp-card { padding: 5px 6px; border-radius: 8px; border-top-width: 2.5px; }
 .fc-bp--live .fc-bp-card > span { font-size: 8.4px; }
 .fc-bp--live .fc-bp-card > b { font-size: 12.5px; }
-.fc-bp--live .fc-bp-card > em { font-size: 8.2px; }
+.fc-bp--live .fc-bp-card > em { font-size: 8.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fc-bp--live .fc-ret-rows { display: none; }
-.fc-bp--live .fc-bp-pillars { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px 4px; }
+.fc-bp--live .fc-bp-pillars { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px 2px; }
+@media (min-width: 900px) { .fc-bp--live .fc-bp-pillars { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px 4px; } }
 .fc-bp--live .fc-pl-bar { height: 30px; max-width: 26px; border-radius: 6px; }
-.fc-bp--live .fc-pl-name { font-size: 8.4px; }
-.fc-bp--live .fc-pl-state { font-size: 8.2px; }
+.fc-bp--live .fc-pl-name { font-size: 7.8px; }
+.fc-bp--live .fc-pl-state { font-size: 7.8px; }
 .fc-bp--live .fc-bp-time { padding: 6px 8px 8px; border-radius: 11px; }
 .fc-bp--live .fc-tl-labels { font-size: 8.4px; margin-bottom: 4px; }
 .fc-bp--live .fc-tl-track { height: 9px; }
