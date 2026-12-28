@@ -1156,7 +1156,7 @@
       '<span class="cov-badge ' + stt.cls + '">' + esc(stt.label) + "</span>" +
       "</div>" +
       '<div class="cov-item-val">가입 <b>' + esc(amtText(a, unit)) + "</b> / 권장 <b>" + esc(amtText(r, unit)) + "</b> · " + diffHtml + "</div>" +
-      '<div class="cov-bar ' + stt.key + '" role="img" aria-label="가입 ' + esc(amtText(a, unit)) + ', 권장 ' + esc(amtText(r, unit)) + '">' +
+      '<div class="cov-bar is-' + stt.key + '" role="img" aria-label="가입 ' + esc(amtText(a, unit)) + ', 권장 ' + esc(amtText(r, unit)) + '">' +
       '<div class="cov-bar-fill" style="width:' + fill + '%"></div>' +
       '<i class="cov-bar-mark" style="left:' + mark + '%"></i>' +
       "</div>" +
