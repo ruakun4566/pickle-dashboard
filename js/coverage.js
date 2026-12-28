@@ -272,11 +272,12 @@
     const v = Math.round(num(n));
     const a = Math.abs(v);
     if (a >= 100000000) {
-      const eok = v / 100000000;
-      return (Math.round(eok * 10) / 10).toLocaleString("ko-KR") + "억원";
+      const eok = Math.round((v / 100000000) * 10) / 10;
+      return eok.toLocaleString("ko-KR") + "억원";
     }
     if (a >= 10000) {
-      return Math.round(v / 10000).toLocaleString("ko-KR") + "만원";
+      const man = Math.round((v / 10000) * 10) / 10;
+      return man.toLocaleString("ko-KR") + "만원";
     }
     return v.toLocaleString("ko-KR") + "원";
   }
@@ -291,7 +292,7 @@
     const a = Math.abs(v);
     let body;
     if (a >= 100000000) body = (Math.round((a / 100000000) * 10) / 10).toLocaleString("ko-KR") + "억원";
-    else if (a >= 10000) body = Math.round(a / 10000).toLocaleString("ko-KR") + "만원";
+    else if (a >= 10000) body = (Math.round((a / 10000) * 10) / 10).toLocaleString("ko-KR") + "만원";
     else body = a.toLocaleString("ko-KR") + "원";
     return (v > 0 ? "+" : "-") + body;
   }
