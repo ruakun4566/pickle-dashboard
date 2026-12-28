@@ -1,8 +1,10 @@
 /* =========================================================
-   🧭 1분 재무진단 v3 (독자적 대화형 6스텝 재무·보장 진단 탭) · 2026-12-28
-   - v3: 「OOO님의 재무 밸런스 설계도」(헤더 기본정보·메모 + 상층/타임라인/중층/보장 8대 기둥
-         + 수입·지출·자산·부채 2단 표 + TOP 3 강조 박스)를 마법사 우측·결과·A4 인쇄 공용로 렌더
-   - v2: 실시간 설계도 · 버튼 고정 슬롯 · 시각 중심 결과 · STEP 1 이름·메모
+   🧭 1분 재무진단 v4 (독자적 대화형 6스텝 재무·보장 진단 탭) · 2026-12-28
+   - v4: 「OOO님의 재무 밸런스 리포트」 화이트페이퍼 클린 디자인 (흰 종이 · 포레스트 그린 #0F5132 · 버건디 #B91C1C)
+         헤더+기본정보/핵심 고민 → 1층 자산 3카드 → 타임라인 띠(현재·경제활동·은퇴·은퇴기간·기대 100세)
+         → 2층 부채·저축/은퇴 설계 → 3층 보장 8칸 스트립 → 현금흐름표·자산부채표 → 먼저 챙길 3곳 배너
+   - v3: 설계도 데이터(실시간·결과·A4 공용) · 8대 보장·투자자산 입력
+   - v2: 실시간 미리보기 · 버튼 고정 슬롯 · STEP 1 이름·메모
    - 버튼·슬라이더 위주 6스텝 초간단 마법사 → 한 장 요약 상담카드
    - 비상금·부채 건전성 / 보장 점검 / 은퇴 부족자금 / 간이 상속세 어림값
    - 우선순위 TOP 3 · 오늘 바로 챙길 1가지 · 카톡 5줄 요약 · A4 인쇄(PDF) · 🛡️ 보장분석 탭 연동
@@ -87,7 +89,7 @@
     "20plus": { label: "20억 이상", value: 250000 },
   };
   const RETIRE_AGES = [55, 60, 65, 70];
-  const END_AGE = 90;
+  const END_AGE = 100;   // v4 타임라인 「기대 100세」 기준 (은퇴 부족자금 은퇴기간 = 은퇴나이→100세)
 
   const DEFAULTS = {
     alias: "상담 고객",
@@ -138,6 +140,20 @@
       return sign + comma(eok) + "억 " + comma(man) + "만원";
     }
     return sign + comma(abs) + "만원";
+  }
+  /* 만원 단위 → "1억 2,300만" / "3,000만" / "0" (v4 리포트 표·타일용 · 원 표기 생략) */
+  function fmtCompact(n) {
+    n = Math.round(Number(n) || 0);
+    const sign = n < 0 ? "-" : "";
+    const abs = Math.abs(n);
+    if (abs >= 10000) {
+      const eok = Math.floor(abs / 10000);
+      const man = abs % 10000;
+      if (!man) return sign + comma(eok) + "억";
+      return sign + comma(eok) + "억 " + comma(man) + "만";
+    }
+    if (abs === 0) return "0";
+    return sign + comma(abs) + "만";
   }
   function fmtMonths(m) {
     m = Number(m) || 0;
@@ -307,8 +323,16 @@
     } else {
       cashAction = "비상금 " + fmtMonths(emMonths) + "·부채 연소득 " + p.debtRatio + "배 유지 — 분기 1회 점검";
     }
+    const cashHeadline = emMonths < 3
+      ? "비상금이 " + fmtMan(emergencyShortfall) + " 부족합니다"
+      : p.debtRatio > 2
+        ? "부채가 연소득의 " + p.debtRatio + "배입니다"
+        : p.savingRate < 10
+          ? "저축률이 " + p.savingRate + "%로 낮습니다"
+          : "현금흐름·비상금 분기 점검하기";
     const cash = {
       key: "cash", icon: "💰", title: "현금흐름 · 비상금/부채",
+      headline: cashHeadline,
       score: cashScore, tone: cashTone, sev: cashSev,
       emergencyMonths: emMonths, emergencyLabel: fmtMonths(emMonths),
       recommendedMin: recEmerMin, recommendedMax: recEmerMax,
@@ -350,8 +374,20 @@
     else if (premiumHeavy) covAction = "월 보험료 " + fmtMan(a.monthlyPremium) + "(소득의 " + p.premiumRatio + "%) — 불필요 담보 점검(보장분석 탭)";
     else covAction = "실손 " + sil.label + "·3대 진단비 " + dx.label + " 유지 — 갱신 시점·보험료 확인";
 
+    const c8state = a.cov8 || {};
+    let covCheck = 0;
+    COV8_KEYS.forEach(function (k) {
+      const lv = COV_LEVELS[c8state[k]] || COV_LEVELS.unknown;
+      if (lv.tone !== "ok") covCheck += 1;
+    });
+    if (a.silson === "none" || a.silson === "unknown") covCheck += 1;
+    const covHeadline = covCheck > 0
+      ? "기초 보장 8칸 중 " + covCheck + "칸 확인이 필요합니다"
+      : "기초 보장 8칸 모두 가입 상태입니다";
+
     const coverage = {
       key: "coverage", icon: "🛡️", title: "실손 · 3대 보장",
+      headline: covHeadline, checkCount: covCheck,
       score: covScore, tone: covTone, sev: covSev,
       silsonKey: a.silson, silsonLabel: sil.label, silsonScore: sil.score,
       dx3Key: a.dx3, dx3Label: dx.label, dx3Score: dx.score,
@@ -387,8 +423,13 @@
         : "이미 은퇴 나이 — 공적연금·연금보험 수령액과 생활비 부족분 우선 점검")
       : "은퇴 준비율 " + readiness + "% — 연금 수령 시기·방식 점검";
 
+    const retHeadline = retireShortfall > 0
+      ? "은퇴 뒤 " + fmtMan(retireShortfall) + " 모자랍니다"
+      : "은퇴 자금 유지·점검하기";
+
     const retirement = {
       key: "retirement", icon: "🌇", title: "은퇴 부족자금",
+      headline: retHeadline,
       score: readiness, tone: retTone, sev: retSev,
       retireAge: a.retireAge, retireYears: p.retirementYears, yearsToRetire: yearsToRetire,
       retireMonthly: a.retireMonthly, publicPension: a.publicPension, monthlyGap: p.monthlyGap,
@@ -398,7 +439,7 @@
       reason: a.retireAge + "세 은퇴 시 필요 " + fmtMan(p.retirementNeed) + " · 준비 " + fmtMan(a.retirementAssets) + " → 부족 " + fmtMan(retireShortfall) + " (준비율 " + readiness + "%)" +
         (monthlySavingNeeded > 0 ? " · 은퇴까지 월 " + fmtMan(monthlySavingNeeded) + " 필요" : ""),
       action: retAction,
-      formula: "(월 희망 생활비 − 예상 공적연금) × 12 × 은퇴기간(90세까지) − 보유 연금·퇴직자산 · 물가·운용수익 미반영 단순 어림 · 연금 안내는 공적·퇴직연금과 일반·변액 연금보험 기준",
+      formula: "(월 희망 생활비 − 예상 공적연금) × 12 × 은퇴기간(100세까지) − 보유 연금·퇴직자산 · 물가·운용수익 미반영 단순 어림 · 연금 안내는 공적·퇴직연금과 일반·변액 연금보험 기준",
       shortLine: retireShortfall > 0
         ? "은퇴: " + a.retireAge + "세 은퇴 시 부족 " + fmtMan(retireShortfall) + (monthlySavingNeeded > 0 ? " → 은퇴까지 월 " + fmtMan(monthlySavingNeeded) + " 준비" : "") + " (준비율 " + readiness + "%)"
         : "은퇴: " + a.retireAge + "세 은퇴 준비 충분(준비율 " + readiness + "%)",
@@ -431,8 +472,13 @@
       ? "상속·증여 공제 한도 점검 — 세무 상담 1회 예약(간이 예상 세액 " + fmtMan(inhTax) + ")"
       : "과세표준 없음 — 10년 단위 증여 계획은 여유 있게 검토";
 
+    const inhHeadline = inhTax > 0
+      ? "예상 상속세가 " + fmtMan(inhTax) + "입니다"
+      : "예상 상속세는 없습니다";
+
     const inheritance = {
       key: "inheritance", icon: "🏠", title: "상속 · 자산이전",
+      headline: inhHeadline,
       score: inhGauge, tone: inhTone, sev: inhSev,
       netWorth: netWorth, bandLabel: nwBand.label, spouse: a.spouse,
       deduction: deduction, spouseDeduction: spouseDed, taxable: taxable, tax: inhTax,
@@ -456,7 +502,7 @@
     const priorities = sorted.slice(0, 3).map((it, i) => ({
       key: it.key, rank: i + 1, icon: it.icon, title: it.title, sev: it.sev,
       sevLabel: sevLabel(it.sev), tone: it.sev >= 70 ? "bad" : it.sev >= 45 ? "warn" : it.sev >= 20 ? "muted" : "ok",
-      reason: it.reason, action: it.action,
+      reason: it.reason, action: it.action, headline: it.headline,
       short: it.shortLine, tags: it.tags || [],
     }));
     // 4순위는 참고로 함께 돌려준다 (결과 화면 하단 '다음 순위' 표시용)
@@ -503,8 +549,9 @@
     return "양호";
   }
 
-  /* ── 「OOO님의 재무 밸런스 설계도」 데이터 (실시간·결과·인쇄 공용) ──
-     상층(자산·세무·부동산) / 타임라인 / 중층(현금흐름·은퇴) / 기초층(보장 8대) / 요약표 / TOP3 */
+  /* ── 「OOO님의 재무 밸런스 리포트」 데이터 (v4 · 실시간·결과·인쇄 공용) ──
+     1층 자산 3카드 / 타임라인 / 2층 부채·저축·은퇴설계 / 3층 보장 8칸 스트립
+     / 7 수입·지출·자산부채 표 / 8 먼저 챙길 3곳 */
   function blueprint(raw) {
     const res = (raw && raw.metrics && raw.answers) ? raw : compute(raw);
     const a = res.answers;
@@ -520,83 +567,161 @@
     const silKey = a.silson;
     const silLv = silKey === "none" ? "none" : (silKey === "unknown" ? "unknown" : "enough");
     const debtRatio = p.debtRatio;
-    const debtTone = debtRatio > 3 ? "bad" : debtRatio > 1.5 ? "warn" : "ok";
     const savTone = p.savingRate >= 20 ? "ok" : p.savingRate >= 8 ? "warn" : "bad";
     const surplus = p.monthlyIncome - p.living - a.monthlySaving - a.monthlyPremium - p.monthlyRepay;
 
-    function pillar(key, label, levelKey, guideText) {
-      const lv = COV_LEVELS[levelKey] || COV_LEVELS.unknown;
-      return { key: key, label: label, state: lv.label, pct: lv.pct, tone: lv.tone, guide: guideText };
-    }
-    const pillars = [
-      pillar("death", "사망", c8.death, "권장 " + fmtMan(recDeath)),
-      pillar("disability", "장해", c8.disability, "권장 " + fmtMan(recDeath)),
-      pillar("cancer", "암", c8.cancer, "권장 " + fmtMan(guide.cancer)),
-      pillar("brain", "뇌혈관", c8.brain, "권장 " + fmtMan(guide.brain)),
-      pillar("heart", "심혈관", c8.heart, "권장 " + fmtMan(guide.heart)),
-      pillar("silson", "실손의료비", silLv, silKey === "none" ? "가입 필요" : (silKey === "unknown" ? "가입 세대 확인" : "1~5세대 유지")),
-      pillar("surgery", "입원·수술", c8.surgery, "수술 300 · 입원 5만/일"),
-      pillar("dementia", "치매·간병", c8.dementia, "치매 3,000 · 간병 500"),
+    /* 1층 — 금융·투자자산 / 예상 상속세 / 부동산 자산 */
+    const finTotal = a.financialAssets + a.retirementAssets;
+    const finShare = finTotal > 0 ? Math.round((a.financialAssets / finTotal) * 100) : 0;
+    const netWorthMid = inh.netWorth;
+    /* 부동산 자산 = 순자산 구간 중간값 − 금융·연금자산 + 대출 (순자산 구간에서 역산한 추정) */
+    const realEstate = Math.max(0, netWorthMid - finTotal + a.loanBalance);
+    const totalAssets = finTotal + realEstate;
+    const debtAssetPct = totalAssets > 0 ? Math.round((a.loanBalance / totalAssets) * 1000) / 10 : (a.loanBalance > 0 ? 100 : 0);
+
+    const topCards = [
+      {
+        key: "asset", label: "금융·투자자산", value: fmtMan(a.financialAssets),
+        sub: finTotal > 0 ? "연금 " + fmtCompact(a.retirementAssets) + " 별도 · 총 금융의 " + finShare + "%" : "연금·투자자산 입력 없음",
+        tone: "neutral",
+      },
+      {
+        key: "tax", label: "예상 상속세",
+        value: inh.tax > 0 ? "약 " + fmtMan(inh.tax) : "예상상속세 없음",
+        sub: inh.tax > 0 ? "실효 " + inh.effectivePct + "% · 공제 " + fmtCompact(inh.deduction) : "공제 " + fmtCompact(inh.deduction) + " 이내",
+        tone: inh.tone,
+      },
+      {
+        key: "realestate", label: "부동산 자산", value: fmtMan(realEstate),
+        sub: "순자산 구간 기준 추정",
+        tone: "neutral",
+      },
     ];
+
+    /* 3층 — 8대 보장 체크 스트립: 항목명 · 필요 금액 · 가입(녹색 ✓) / 확인 필요(버건디 점선) */
+    function pillar(key, label, levelKey, guideText, needText) {
+      const lv = COV_LEVELS[levelKey] || COV_LEVELS.unknown;
+      const ok = lv.tone === "ok";
+      return {
+        key: key, label: label, state: lv.label, pct: lv.pct, tone: lv.tone, guide: guideText,
+        need: needText, status: ok ? "가입" : "확인 필요", ok: ok,
+      };
+    }
+    const silNeed = silKey === "none" ? "가입 필요" : (silKey === "unknown" ? "세대 확인" : "1~5세대 유지");
+    const pillars = [
+      pillar("death", "사망", c8.death, "권장 " + fmtMan(recDeath), fmtCompact(recDeath)),
+      pillar("disability", "장해", c8.disability, "권장 " + fmtMan(recDeath), fmtCompact(recDeath)),
+      pillar("cancer", "암", c8.cancer, "권장 " + fmtMan(guide.cancer), fmtCompact(guide.cancer)),
+      pillar("brain", "뇌혈관", c8.brain, "권장 " + fmtMan(guide.brain), fmtCompact(guide.brain)),
+      pillar("heart", "심혈관", c8.heart, "권장 " + fmtMan(guide.heart), fmtCompact(guide.heart)),
+      pillar("silson", "실손의료비", silLv, silKey === "none" ? "가입 필요" : (silKey === "unknown" ? "가입 세대 확인" : "1~5세대 유지"), silNeed),
+      pillar("surgery", "입원·수술", c8.surgery, "수술 300 · 입원 5만/일", "따로 설계"),
+      pillar("dementia", "치매·간병", c8.dementia, "치매 3,000 · 간병 500", "따로 설계"),
+    ];
+    const covCheck = pillars.filter(function (x) { return !x.ok; }).length;
+
+    /* 2층 — 부채·저축 / 은퇴 설계 */
+    const ret = res.retirement;
+    const retireRows = [
+      { label: "희망 노후", value: a.retireAge + "세 은퇴 · " + ret.retireYears + "년" },
+      { label: "월 필요자금", value: "월 " + fmtCompact(a.retireMonthly) },
+      { label: "공적연금", value: "월 " + fmtCompact(a.publicPension) },
+      { label: "퇴직·연금자산", value: fmtCompact(a.retirementAssets) },
+    ];
+    const retFormula = "(" + fmtCompact(a.retireMonthly) + " − " + fmtCompact(a.publicPension) + ") × 12 × " + ret.retireYears + "년" +
+      (a.retirementAssets > 0 ? " − " + fmtCompact(a.retirementAssets) : "");
+
+    const mid = {
+      debt: {
+        label: "부채", tag: "신용·담보", value: a.loanBalance > 0 ? fmtMan(a.loanBalance) : "없음",
+        sub: "연소득 " + debtRatio + "배 · 월 상환 추정 " + fmtMan(p.monthlyRepay),
+        tone: a.loanBalance > 0 ? "bad" : "ok",
+      },
+      saving: { label: "저축·투자", value: "월 " + fmtMan(a.monthlySaving), sub: "저축률 " + p.savingRate + "%", tone: savTone },
+      retirement: {
+        label: "은퇴 설계", tone: ret.tone,
+        value: ret.shortfall > 0 ? "부족 " + fmtMan(ret.shortfall) : "부족 없음",
+        sub: "준비율 " + ret.readiness + "% · " + a.retireAge + "세→" + END_AGE + "세",
+        shortfall: ret.shortfall,
+        shortfallLabel: "부족자금",
+        shortfallValue: ret.shortfall > 0 ? fmtCompact(ret.shortfall) : "없음",
+        rows: retireRows,
+        formula: retFormula,
+      },
+    };
+
+    /* 7. 수입·지출 현금흐름표 (항목 | 현재 | 기준 | 진단) */
+    const livingGuide = Math.round(p.monthlyIncome * 0.5);
+    const savingGuide = Math.round(p.monthlyIncome * 0.2);
+    const premiumGuide = Math.round(p.monthlyIncome * 0.12);
+    const repayGuide = Math.round(p.monthlyIncome * 0.3);
+    const cf = function (label, cur, base, judge, tone) {
+      return { label: label, cur: cur, base: base, judge: judge, tone: tone };
+    };
+    const cashflow = {
+      title: "수입·지출 현금흐름표",
+      rows: [
+        cf("수입", fmtCompact(p.monthlyIncome), "—", "—", "neutral"),
+        cf("생활비", fmtCompact(p.living), fmtCompact(livingGuide), p.living > livingGuide ? "많음" : "좋음", p.living > livingGuide ? "bad" : "ok"),
+        cf("저축·투자", fmtCompact(a.monthlySaving), fmtCompact(savingGuide), a.monthlySaving >= savingGuide ? "좋음" : "부족", a.monthlySaving >= savingGuide ? "ok" : "bad"),
+        cf("노후연금", fmtCompact(a.publicPension), fmtCompact(a.retireMonthly), a.publicPension >= a.retireMonthly ? "좋음" : "부족", a.publicPension >= a.retireMonthly ? "ok" : "bad"),
+        cf("보장성보험", fmtCompact(a.monthlyPremium), fmtCompact(premiumGuide), a.monthlyPremium > premiumGuide ? "많음" : "좋음", a.monthlyPremium > premiumGuide ? "bad" : "ok"),
+        cf("대출원리금", fmtCompact(p.monthlyRepay), fmtCompact(repayGuide), p.monthlyRepay > repayGuide ? "많음" : "좋음", p.monthlyRepay > repayGuide ? "bad" : "ok"),
+        cf("잉여자금", (surplus < 0 ? "-" : "") + fmtCompact(Math.abs(surplus)), "—", surplus < 0 ? "적자" : "좋음", surplus < 0 ? "bad" : "ok"),
+      ],
+    };
+
+    /* 7. 자산 및 부채 (얇은 누적 막대 + 행) */
+    const barTotal = totalAssets + a.loanBalance;
+    const balance = {
+      title: "자산 및 부채",
+      bar: {
+        finPct: barTotal > 0 ? Math.round((finTotal / barTotal) * 1000) / 10 : 0,
+        rePct: barTotal > 0 ? Math.round((realEstate / barTotal) * 1000) / 10 : 0,
+        debtPct: barTotal > 0 ? Math.round((a.loanBalance / barTotal) * 1000) / 10 : 0,
+      },
+      rows: [
+        { label: "금융자산", value: fmtCompact(finTotal), tone: "neutral" },
+        { label: "부동산자산", value: fmtCompact(realEstate), tone: "neutral" },
+        { label: "신용·담보대출", value: fmtCompact(a.loanBalance), tone: a.loanBalance > 0 ? "bad" : "neutral" },
+        { label: "순자산", value: fmtCompact(netWorthMid), tone: "ok" },
+        { label: "부채비율", value: debtAssetPct + "%", tone: a.loanBalance > 0 ? "bad" : "ok" },
+      ],
+    };
+
+    const SHORT_NAME = { cash: "현금흐름", coverage: "보장", retirement: "은퇴", inheritance: "상속" };
+    const top3 = res.priorities.map(function (it) {
+      return {
+        rank: it.rank, icon: it.icon, title: it.title, name: SHORT_NAME[it.key] || it.title,
+        sevLabel: it.sevLabel, tone: it.tone, short: it.short, action: it.action,
+        headline: it.headline || it.short || it.action,
+      };
+    });
 
     return {
       alias: a.alias,
       header: {
-        title: a.alias + "님의 재무 밸런스 설계도",
+        title: a.alias + "님의 재무 밸런스 리포트",
+        brand: "든든한금융파트너스",
         name: a.alias,
         age: res.ageLabel + " · 만 " + age + "세",
         household: res.householdLabel,
         birth: res.birthYear + "년생",
+        basic: "만 " + age + "세 · " + (HOUSEHOLDS[a.household] ? HOUSEHOLDS[a.household].short : res.householdLabel) + " · " + res.birthYear + "년생",
         memo: a.memo || "메모 없음",
       },
       timeline: {
         age: age, retireAge: a.retireAge, endAge: END_AGE,
-        yearsToRetire: yearsToRetire, retireYears: res.retirement.retireYears,
+        yearsToRetire: yearsToRetire, retireYears: ret.retireYears,
         accPct: accW, retPct: 100 - accW,
       },
-      top: [
-        { key: "asset", label: "투자·금융자산", value: fmtMan(a.financialAssets), sub: "예적금·펀드 등 (연금 제외)", tone: "neutral" },
-        { key: "tax", label: "간이 상속세 어림값", value: inh.tax > 0 ? "약 " + fmtMan(inh.tax) : "0원 · 공제 이내", sub: "실효 " + inh.effectivePct + "% · 공제 " + fmtMan(inh.deduction), tone: inh.tone },
-        { key: "networth", label: "부동산 포함 순자산", value: inh.bandLabel, sub: "중간값 " + fmtMan(inh.netWorth) + " 가정", tone: "neutral" },
-      ],
-      mid: {
-        debt: { label: "부채 (신용·담보 총대출)", value: a.loanBalance > 0 ? fmtMan(a.loanBalance) : "없음", sub: "연소득 " + debtRatio + "배 · 월 상환 추정 " + fmtMan(p.monthlyRepay), tone: debtTone },
-        saving: { label: "저축·투자", value: "월 " + fmtMan(a.monthlySaving), sub: "저축률 " + p.savingRate + "%", tone: savTone },
-        retirement: {
-          label: "은퇴 설계", tone: res.retirement.tone,
-          value: res.retirement.shortfall > 0 ? "부족 " + fmtMan(res.retirement.shortfall) : "부족 없음",
-          sub: "준비율 " + res.retirement.readiness + "% · " + a.retireAge + "세→" + END_AGE + "세",
-          rows: [
-            ["희망 생활비", fmtMan(a.retireMonthly) + " / 월"],
-            ["공적연금", fmtMan(a.publicPension) + " / 월"],
-            ["퇴직·연금자산", fmtMan(a.retirementAssets)],
-          ],
-        },
-      },
+      top: topCards,
+      mid: mid,
       pillars: pillars,
-      cashflow: {
-        title: "수입·지출 현금흐름",
-        rows: [
-          { label: "월 수입", value: fmtMan(p.monthlyIncome), tone: "neutral" },
-          { label: "생활비", value: fmtMan(p.living), tone: "neutral" },
-          { label: "저축·투자", value: fmtMan(a.monthlySaving), tone: "neutral" },
-          { label: "월 보험료", value: fmtMan(a.monthlyPremium), tone: p.premiumRatio > 12 ? "bad" : "neutral" },
-          { label: "대출원리금(추정)", value: fmtMan(p.monthlyRepay), tone: debtTone === "ok" ? "neutral" : debtTone },
-          { label: "잉여자금", value: (surplus < 0 ? "-" : "") + fmtMan(Math.abs(surplus)), tone: surplus < 0 ? "bad" : "ok" },
-        ],
-      },
-      balance: {
-        title: "자산·부채 요약",
-        rows: [
-          { label: "금융·연금자산", value: fmtMan(a.financialAssets + a.retirementAssets), tone: "neutral" },
-          { label: "부동산 포함 순자산", value: inh.bandLabel, tone: "neutral" },
-          { label: "총 부채", value: fmtMan(a.loanBalance), tone: debtTone },
-          { label: "부채비율", value: debtRatio + "배", tone: debtTone },
-        ],
-      },
-      top3: res.priorities.map(function (it) {
-        return { rank: it.rank, icon: it.icon, title: it.title, sevLabel: it.sevLabel, tone: it.tone, short: it.short, action: it.action };
-      }),
+      coverageCheck: covCheck,
+      cashflow: cashflow,
+      balance: balance,
+      top3: top3,
       next: res.next ? { icon: res.next.icon, title: res.next.title, sevLabel: sevLabel(res.next.sev), action: res.next.action } : null,
       res: res,
     };
@@ -636,7 +761,7 @@
     SILSON: SILSON, DX3: DX3, NET_WORTH_BANDS: NET_WORTH_BANDS,
     COV_LEVELS: COV_LEVELS, COV8_KEYS: COV8_KEYS, COV8_UI: COV8_UI,
     normalizeAnswers: normalizeAnswers, compute: compute, preview: preview, blueprint: blueprint,
-    calcInheritanceTax: calcInheritanceTax, fmtMan: fmtMan, fmtMonths: fmtMonths,
+    calcInheritanceTax: calcInheritanceTax, fmtMan: fmtMan, fmtCompact: fmtCompact, fmtMonths: fmtMonths,
     ageOf: ageOf, birthYearOf: birthYearOf, sevLabel: sevLabel,
   };
 
@@ -719,7 +844,7 @@
       q2: "월 소득 약 " + fmtMan(p.monthlyIncome) + " · 저축률 " + p.savingRate + "% · 월 저축여력 " + fmtMan(a.monthlySaving),
       q3: "총부채 연소득의 " + p.debtRatio + "배 · 추정 월 상환부담 " + fmtMan(p.monthlyRepay) + " (소득의 " + p.debtBurdenPct + "%)",
       q4: "월 보험료 소득의 " + p.premiumRatio + "% · 연 " + fmtMan(a.monthlyPremium * 12),
-      q5: "은퇴 준비율 " + p.readiness + "% · 부족자금 " + fmtMan(p.retirementShortfall) + " (" + a.retireAge + "세→90세 " + p.retirementYears + "년)",
+      q5: "은퇴 준비율 " + p.readiness + "% · 부족자금 " + fmtMan(p.retirementShortfall) + " (" + a.retireAge + "세→100세 " + p.retirementYears + "년)",
     };
   }
   function updateDerived() {
@@ -736,92 +861,128 @@
     });
   }
 
-  /* ── 「재무 밸런스 설계도」 HTML (live / full / report 공용) ── */
-  function pillarHtml(p, compact) {
-    return '<div class="fc-pl fc-tone-' + p.tone + '">' +
-      '<span class="fc-pl-name">' + esc(p.label) + "</span>" +
-      '<div class="fc-pl-bar"><i style="height:' + clamp(Math.round(p.pct), 0, 100) + '%"></i></div>' +
-      '<b class="fc-pl-state">' + esc(p.state) + "</b>" +
-      (compact ? "" : '<em class="fc-pl-guide">' + esc(p.guide) + "</em>") +
-      "</div>";
+  /* ── 「재무 밸런스 리포트」 HTML (v4 · live / full / report 공용) ── */
+  function v4HeadHtml(bp) {
+    const hd = bp.header;
+    return '<header class="fc-v4-head">' +
+        '<h3 class="fc-v4-title">' + esc(hd.title) + '</h3>' +
+        '<span class="fc-v4-brand">' + esc(hd.brand) + '</span>' +
+      '</header>' +
+      '<div class="fc-v4-info">' +
+        '<div class="fc-v4-box"><b>기본 정보</b><p>' + esc(hd.basic) + '</p></div>' +
+        '<div class="fc-v4-box"><b>핵심 고민</b><p class="fc-v4-memo" title="' + esc(hd.memo) + '">' + esc(hd.memo) + '</p></div>' +
+      '</div>';
+  }
+  function v4TopHtml(bp) {
+    return '<div class="fc-v4-top">' + bp.top.map(function (c) {
+      return '<div class="fc-v4-card fc-v4-tone-' + c.tone + '">' +
+        '<span class="fc-v4-card-label">' + esc(c.label) + '</span>' +
+        '<b class="fc-v4-card-value">' + esc(c.value) + '</b>' +
+        '<em class="fc-v4-card-sub">' + esc(c.sub) + '</em>' +
+      '</div>';
+    }).join("") + '</div>';
+  }
+  function v4TimeHtml(bp) {
+    const tl = bp.timeline;
+    const acc = tl.yearsToRetire > 0 ? tl.yearsToRetire + "년" : "0년";
+    return '<div class="fc-v4-time" role="img" aria-label="현재 ' + tl.age + '세, 경제활동 ' + tl.yearsToRetire + '년, 은퇴 ' + tl.retireAge + '세, 은퇴기간 ' + tl.retireYears + '년, 기대 ' + tl.endAge + '세">' +
+      '<div class="fc-v4-tc fc-v4-tc--now"><span>현재</span><b>' + tl.age + '세</b></div>' +
+      '<div class="fc-v4-tc"><span>경제활동</span><b>' + acc + '</b></div>' +
+      '<div class="fc-v4-tc fc-v4-tc--now"><span>은퇴</span><b>' + tl.retireAge + '세</b></div>' +
+      '<div class="fc-v4-tc"><span>은퇴기간</span><b>' + tl.retireYears + '년</b></div>' +
+      '<div class="fc-v4-tc fc-v4-tc--now"><span>기대</span><b>' + tl.endAge + '세</b></div>' +
+    '</div>';
+  }
+  function v4MidHtml(bp) {
+    const m = bp.mid;
+    const rt = m.retirement;
+    return '<div class="fc-v4-mid">' +
+      '<div class="fc-v4-midbox">' +
+        '<span class="fc-v4-mid-label">' + esc(m.debt.label) + '<i>' + esc(m.debt.tag) + '</i></span>' +
+        '<b class="fc-v4-big ' + (m.debt.tone === "ok" ? "is-green" : "is-red") + '">' + esc(m.debt.value) + '</b>' +
+        '<em>' + esc(m.debt.sub) + '</em>' +
+        '<div class="fc-v4-divider" aria-hidden="true"></div>' +
+        '<span class="fc-v4-mid-label">' + esc(m.saving.label) + '</span>' +
+        '<b class="fc-v4-big is-green">' + esc(m.saving.value) + '</b>' +
+        '<em>' + esc(m.saving.sub) + '</em>' +
+      '</div>' +
+      '<div class="fc-v4-midbox">' +
+        '<span class="fc-v4-mid-label">' + esc(rt.label) + '</span>' +
+        '<dl class="fc-v4-ret">' + rt.rows.map(function (r) {
+          return '<div><dt>' + esc(r.label) + '</dt><dd>' + esc(r.value) + '</dd></div>';
+        }).join("") + '</dl>' +
+        '<p class="fc-v4-formula">' + esc(rt.formula) + '</p>' +
+        '<p class="fc-v4-shortfall ' + (rt.shortfall > 0 ? "is-red" : "is-green") + '">' +
+          '<span>' + esc(rt.shortfallLabel) + '</span><b>' + esc(rt.shortfallValue) + '</b>' +
+        '</p>' +
+      '</div>' +
+    '</div>';
+  }
+  function v4CovHtml(bp) {
+    return '<div class="fc-v4-cov">' +
+      '<div class="fc-v4-tiles">' + bp.pillars.map(function (p) {
+        return '<div class="fc-v4-tile ' + (p.ok ? "is-ok" : "is-check") + '" role="img" aria-label="' + esc(p.label + " " + p.need + " " + p.status) + '">' +
+          '<span class="fc-v4-tile-name">' + esc(p.label) + '</span>' +
+          '<em class="fc-v4-tile-need">' + esc(p.need) + '</em>' +
+          '<span class="fc-v4-status"><i class="fc-v4-ico" aria-hidden="true">' + (p.ok ? "✓" : "") + '</i><b>' + esc(p.status) + '</b></span>' +
+        '</div>';
+      }).join("") + '</div>' +
+      '<p class="fc-v4-cov-note ' + (bp.coverageCheck > 0 ? "is-red" : "is-ok") + '">기초 보장 8칸 중 <b>' + bp.coverageCheck + '칸</b> 확인</p>' +
+    '</div>';
+  }
+  function v4TablesHtml(bp) {
+    const cf = bp.cashflow;
+    const bal = bp.balance;
+    return '<div class="fc-v4-tables">' +
+      '<section class="fc-v4-tblwrap">' +
+        '<h5>' + esc(cf.title) + '</h5>' +
+        '<table class="fc-v4-tbl fc-v4-tbl--cf"><thead><tr><th>항목</th><th>현재</th><th>기준</th><th>진단</th></tr></thead><tbody>' +
+        cf.rows.map(function (r) {
+          return '<tr><th>' + esc(r.label) + '</th><td>' + esc(r.cur) + '</td><td class="base">' + esc(r.base) + '</td>' +
+            '<td class="fc-v4-j-' + r.tone + '">' + esc(r.judge) + '</td></tr>';
+        }).join("") +
+        '</tbody></table>' +
+      '</section>' +
+      '<section class="fc-v4-tblwrap">' +
+        '<h5>' + esc(bal.title) + '</h5>' +
+        '<div class="fc-v4-bar" role="img" aria-label="자산 구성 막대 — 금융자산 ' + bal.bar.finPct + '%, 부동산자산 ' + bal.bar.rePct + '%, 대출 ' + bal.bar.debtPct + '%">' +
+          '<i class="fc-v4-seg fc-v4-seg-fin" style="width:' + bal.bar.finPct + '%"></i>' +
+          '<i class="fc-v4-seg fc-v4-seg-re" style="width:' + bal.bar.rePct + '%"></i>' +
+          '<i class="fc-v4-seg fc-v4-seg-debt" style="width:' + bal.bar.debtPct + '%"></i>' +
+        '</div>' +
+        '<table class="fc-v4-tbl fc-v4-tbl--bal"><tbody>' +
+        bal.rows.map(function (r) {
+          return '<tr><th>' + esc(r.label) + '</th><td class="fc-v4-j-' + r.tone + '">' + esc(r.value) + '</td></tr>';
+        }).join("") +
+        '</tbody></table>' +
+      '</section>' +
+    '</div>';
+  }
+  function v4BannerHtml(bp) {
+    return '<div class="fc-v4-banner">' +
+      '<p class="fc-v4-banner-title">먼저 챙길<br>3곳</p>' +
+      '<ol class="fc-v4-banner-list">' + bp.top3.map(function (it) {
+        return '<li><b>' + it.rank + '</b><span>' + esc(it.headline) + '</span></li>';
+      }).join("") + '</ol>' +
+    '</div>';
   }
 
   function blueprintHtml(bp, mode) {
     const isLive = mode === "live";
-    const isReport = mode === "report";
-    const hd = bp.header, tl = bp.timeline, m = bp.mid;
-    const cards3 = (arr) => '<div class="fc-bp-cards3">' + arr.map((c) =>
-      '<div class="fc-bp-card fc-tone-' + c.tone + '"><span>' + esc(c.label) + "</span><b>" + esc(c.value) + "</b><em>" + esc(c.sub) + "</em></div>"
-    ).join("") + "</div>";
-    const topHtml = '<div class="fc-bp-layer fc-bp-top"><span class="fc-bp-layer-tag">▲ 상층 · 자산 성장 · 세무 · 부동산</span>' + cards3(bp.top) + "</div>";
-    const tlHtml = '<div class="fc-bp-time"><div class="fc-tl" role="img" aria-label="현재 ' + tl.age + "세 → 은퇴 " + tl.retireAge + "세 → 이후 " + tl.endAge + '세">' +
-      '<div class="fc-tl-labels"><span>현재 ' + tl.age + "세</span><span>은퇴 " + tl.retireAge + "세" + (tl.yearsToRetire > 0 ? " · " + tl.yearsToRetire + "년 후" : " · 이미 은퇴") + "</span><span>이후 " + tl.endAge + "세</span></div>" +
-      '<div class="fc-tl-trackwrap"><div class="fc-tl-track">' +
-        '<i class="fc-tl-acc" style="width:' + tl.accPct + '%"></i><i class="fc-tl-ret" style="width:' + tl.retPct + '%"></i>' +
-        '<span class="fc-tl-dot fc-tl-dot-a" style="left:0%"></span>' +
-        '<span class="fc-tl-dot fc-tl-dot-b" style="left:' + tl.accPct + '%"></span>' +
-        '<span class="fc-tl-dot fc-tl-dot-c" style="left:100%"></span>' +
-      "</div></div></div></div>";
-    const midHtml = '<div class="fc-bp-layer fc-bp-mid"><span class="fc-bp-layer-tag">● 중층 · 현금흐름 · 은퇴 준비</span>' +
-      '<div class="fc-bp-cards3">' +
-        '<div class="fc-bp-card fc-tone-' + m.debt.tone + '"><span>' + esc(m.debt.label) + "</span><b>" + esc(m.debt.value) + "</b><em>" + esc(m.debt.sub) + "</em></div>" +
-        '<div class="fc-bp-card fc-tone-' + m.saving.tone + '"><span>' + esc(m.saving.label) + "</span><b>" + esc(m.saving.value) + "</b><em>" + esc(m.saving.sub) + "</em></div>" +
-        '<div class="fc-bp-card fc-bp-card--ret fc-tone-' + m.retirement.tone + '"><span>' + esc(m.retirement.label) + "</span><b>" + esc(m.retirement.value) + "</b><em>" + esc(m.retirement.sub) + "</em>" +
-          '<ul class="fc-ret-rows">' + m.retirement.rows.map((r) => "<li><span>" + esc(r[0]) + "</span><b>" + esc(r[1]) + "</b></li>").join("") + "</ul>" +
-        "</div>" +
-      "</div></div>";
-    const baseHtml = '<div class="fc-bp-layer fc-bp-base"><span class="fc-bp-layer-tag">■ 기초층 · 보장 8대 영역</span>' +
-      '<div class="fc-bp-pillars">' + bp.pillars.map((p) => pillarHtml(p, isLive)).join("") + "</div></div>";
-
-    if (isLive) {
-      return '<div class="fc-bp fc-bp--live">' + tlHtml + topHtml + midHtml + baseHtml + "</div>";
-    }
-
-    const infoHtml =
-      '<div class="fc-bp-head">' +
-        '<div class="fc-bp-title-wrap"><span class="fc-bp-kicker">든든한금융파트너스 · 1분 재무진단</span>' +
-          '<h3 class="fc-bp-title">' + esc(hd.title) + "</h3></div>" +
-        '<div class="fc-bp-info">' +
-          '<div class="fc-bp-box"><b>기본 정보</b><dl>' +
-            "<div><dt>고객명</dt><dd>" + esc(hd.name) + "</dd></div>" +
-            "<div><dt>연령</dt><dd>" + esc(hd.age) + "</dd></div>" +
-            "<div><dt>가구</dt><dd>" + esc(hd.household) + "</dd></div>" +
-            "<div><dt>출생</dt><dd>" + esc(hd.birth) + "</dd></div>" +
-          "</dl></div>" +
-          '<div class="fc-bp-box fc-bp-memo"><b>재무 고민 · 상담 메모</b><p>' + esc(hd.memo) + "</p></div>" +
-        "</div>" +
-      "</div>";
-
-    const tableHtml = (t) => '<div class="fc-bp-tbl-wrap"><h5>' + esc(t.title) + '</h5><table class="fc-bp-tbl"><tbody>' +
-      t.rows.map((r) => "<tr><th>" + esc(r.label) + '</th><td class="fc-tone-' + r.tone + '">' + esc(r.value) + "</td></tr>").join("") +
-      "</tbody></table></div>";
-
-    const top3Html = '<div class="fc-bp-top3"><h5>🏆 먼저 챙길 우선순위 TOP 3</h5><ol>' +
-      bp.top3.map((it) =>
-        '<li class="fc-t3-item fc-sev-' + it.tone + '">' +
-          '<span class="fc-rank" aria-hidden="true">' + it.rank + "</span>" +
-          '<div class="fc-t3-body">' +
-            '<p class="fc-t3-line"><b>' + it.icon + " " + esc(it.title) + "</b><span class=\"fc-sev\">" + esc(it.sevLabel) + "</span></p>" +
-            '<p class="fc-t3-short">' + esc(it.short) + "</p>" +
-            '<p class="fc-t3-act"><em>바로 액션</em>' + esc(it.action) + "</p>" +
-          "</div></li>"
-      ).join("") + "</ol>" +
-      (bp.next ? '<p class="fc-next">다음 순위: ' + bp.next.icon + " <b>" + esc(bp.next.title) + "</b> · " + esc(bp.next.sevLabel) + " — " + esc(bp.next.action) + "</p>" : "") +
-      "</div>";
-
-    return '<div class="fc-bp fc-bp--full' + (isReport ? " fc-bp--report" : "") + '">' +
-      infoHtml + topHtml + tlHtml + midHtml + baseHtml +
-      '<div class="fc-bp-tables">' + tableHtml(bp.cashflow) + tableHtml(bp.balance) + "</div>" +
-      top3Html +
-      "</div>";
+    const cls = "fc-v4" + (isLive ? " fc-v4--live" : "") + (mode === "report" ? " fc-v4--report" : "");
+    return '<div class="' + cls + '">' +
+      v4HeadHtml(bp) + v4TopHtml(bp) + v4TimeHtml(bp) + v4MidHtml(bp) + v4CovHtml(bp) +
+      (isLive ? "" : v4TablesHtml(bp)) +
+      v4BannerHtml(bp) +
+    '</div>';
   }
 
   function liveCardHtml(res) {
     const bp = blueprint(res);
-    return '<aside class="fc-live-card" aria-label="실시간 재무 밸런스 설계도">' +
-      '<div class="fc-live-head"><b>🏠 재무 밸런스 설계도</b><span data-live-alias>' + esc(bp.alias) + "</span></div>" +
+    return '<aside class="fc-live-card" aria-label="실시간 재무 밸런스 리포트">' +
+      '<div class="fc-live-head"><b>재무 밸런스 리포트</b><span data-live-alias>' + esc(bp.alias) + "</span></div>" +
       '<div class="fc-live-body" id="fcLiveBp">' + blueprintHtml(bp, "live") + "</div>" +
-      '<p class="fc-live-hint">값을 바꾸면 설계도가 바로 바뀌어요</p>' +
+      '<p class="fc-live-hint">값을 바꾸면 리포트가 바로 바뀌어요</p>' +
       "</aside>";
   }
 
@@ -978,82 +1139,6 @@
       "</div>";
   }
 
-  /* ── 결과 상담카드 (시각 중심 v2) ───────────────────── */
-  function ringSvg(pct, tone, centerText) {
-    const r = 24, c = 2 * Math.PI * r;
-    const p = clamp(Math.round(Number(pct) || 0), 0, 100);
-    const off = c * (1 - p / 100);
-    return '<svg class="fc-ring fc-tone-' + tone + '" viewBox="0 0 64 64" role="img" aria-label="' + p + '%">' +
-      '<circle class="fc-ring-track" cx="32" cy="32" r="' + r + '"/>' +
-      '<circle class="fc-ring-val" cx="32" cy="32" r="' + r + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 32 32)"/>' +
-      '<text class="fc-ring-txt" x="32" y="36.5" text-anchor="middle">' + esc(centerText) + "</text>" +
-      "</svg>";
-  }
-  function sevToneOf(sev) { return sev >= 70 ? "bad" : sev >= 45 ? "warn" : sev >= 20 ? "muted" : "ok"; }
-  function kpiSpec(m) {
-    if (m.key === "cash") return { ring: m.score, center: String(m.score), num: String(m.score), unit: "점", cap: "건전성 100점 만점" };
-    if (m.key === "coverage") return { ring: m.score, center: String(m.score), num: String(m.score), unit: "점", cap: "보장 점수 100점 만점" };
-    if (m.key === "retirement") return { ring: m.readiness, center: m.readiness + "%", num: String(m.readiness), unit: "%", cap: "90세까지 필요자금 대비" };
-    return { ring: m.gauge, center: m.effectivePct + "%", num: m.tax > 0 ? fmtMan(m.tax) : "0원", unit: "", cap: "실효 세부담률 " + m.effectivePct + "%" };
-  }
-  function metricRowsHtml(m) {
-    if (m.key === "cash") {
-      return '<ul class="fc-metric-rows">' +
-          '<li><span>권장 비상금</span><b>3~6개월 (' + fmtMan(m.recommendedMin) + "~" + fmtMan(m.recommendedMax) + ")</b></li>" +
-          "<li><span>현재 비상금</span><b>" + esc(m.emergencyLabel) + (m.shortfall > 0 ? " · 부족 " + fmtMan(m.shortfall) : " · 충족") + "</b></li>" +
-          "<li><span>총부채</span><b>" + fmtMan(m.loanBalance) + " · 연소득의 " + m.debtRatio + "배</b></li>" +
-          "<li><span>추정 월 상환부담</span><b>" + fmtMan(m.monthlyRepay) + " (소득의 " + m.debtBurdenPct + "%) · 저축률 " + m.savingRate + "%</b></li>" +
-        "</ul>";
-    }
-    if (m.key === "coverage") {
-      return '<ul class="fc-metric-rows">' +
-          "<li><span>실손의료비</span><b>" + esc(m.silsonLabel) + (m.silsonKey === "unknown" ? " (증권 확인 필요)" : "") + "</b></li>" +
-          "<li><span>3대 진단비 체감</span><b>" + esc(m.dx3Label) + "</b></li>" +
-          "<li><span>권장 사망·장해</span><b>" + fmtMan(m.recDeath) + "</b></li>" +
-          "<li><span>3대 권장금액</span><b>암 " + fmtMan(m.recCancer) + " · 뇌 " + fmtMan(m.recBrain) + " · 심 " + fmtMan(m.recHeart) + "</b></li>" +
-          "<li><span>월 보험료</span><b>" + fmtMan(m.premium) + " (월소득의 " + m.premiumRatio + "%)</b></li>" +
-        "</ul>";
-    }
-    if (m.key === "retirement") {
-      return '<ul class="fc-metric-rows">' +
-          "<li><span>희망 은퇴나이</span><b>" + m.retireAge + "세 · 은퇴기간 " + m.retireYears + "년(90세까지)</b></li>" +
-          "<li><span>월 희망생활비 − 공적연금</span><b>" + fmtMan(m.retireMonthly) + " − " + fmtMan(m.publicPension) + " = " + fmtMan(m.monthlyGap) + "</b></li>" +
-          "<li><span>필요자금</span><b>" + fmtMan(m.need) + "</b></li>" +
-          "<li><span>준비 연금·퇴직자산</span><b>" + fmtMan(m.assets) + " (준비율 " + m.readiness + "%)</b></li>" +
-          (m.monthlySavingNeeded > 0
-            ? "<li><span>은퇴까지 " + m.yearsToRetire + "년</span><b>월 " + fmtMan(m.monthlySavingNeeded) + " 필요</b></li>"
-            : "<li><span>은퇴까지</span><b>" + m.yearsToRetire + "년 남음</b></li>") +
-        "</ul>";
-    }
-    return '<ul class="fc-metric-rows">' +
-        "<li><span>순자산 구간</span><b>" + esc(m.bandLabel) + " (중간값 " + fmtMan(m.netWorth) + " 가정)</b></li>" +
-        "<li><span>공제</span><b>일괄 5억" + (m.spouseDeduction ? " + 배우자 5억" : "") + " = " + fmtMan(m.deduction) + "</b></li>" +
-        "<li><span>과세표준</span><b>" + fmtMan(m.taxable) + "</b></li>" +
-        "<li><span>간이 예상 세액</span><b>약 " + fmtMan(m.tax) + " (실효 " + m.effectivePct + "%)</b></li>" +
-      "</ul>";
-  }
-  function metricCardHtml(m) {
-    const k = kpiSpec(m);
-    const st = sevToneOf(m.sev);
-    const longNum = String(k.num).length > 5;
-    return '<article class="fc-kpi fc-tone-' + m.tone + '">' +
-      '<div class="fc-kpi-top"><span class="fc-kpi-ico" aria-hidden="true">' + m.icon + "</span><h4>" + esc(m.title) + "</h4>" +
-        '<span class="fc-badge fc-badge--' + st + '">' + esc(sevLabel(m.sev)) + "</span></div>" +
-      '<div class="fc-kpi-main">' +
-        '<div class="fc-kpi-ring">' + ringSvg(k.ring, m.tone, k.center) + "</div>" +
-        '<div class="fc-kpi-num' + (longNum ? " is-long" : "") + '"><b>' + esc(k.num) + "</b>" +
-          (k.unit ? "<small>" + esc(k.unit) + "</small>" : "") +
-          "<span>" + esc(k.cap) + "</span></div>" +
-      "</div>" +
-      '<p class="fc-kpi-big">' + esc(m.big) + "</p>" +
-      '<ul class="fc-kpi-tags">' + (m.tags || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
-      '<details class="fc-more"><summary>상세 수치 · 산식</summary>' +
-        metricRowsHtml(m) +
-        '<p class="fc-formula">산식: ' + esc(m.formula) + "</p>" +
-      "</details>" +
-      "</article>";
-  }
-
   function recordsHtml() {
     const recs = state.store && state.store.records ? state.store.records : [];
     if (!recs.length) {
@@ -1079,7 +1164,6 @@
     const res = state.result || compute(state.answers);
     const a = res.answers;
     const bp = blueprint(res);
-    const metrics = res.metrics.map((m) => metricCardHtml(m)).join("");
     const checks = res.todayActions.map((t, idx) => {
       const on = !!state.checked[idx];
       return '<button type="button" class="fc-check' + (on ? " is-done" : "") + '" role="checkbox" aria-checked="' + (on ? "true" : "false") + '" data-act="chk" data-idx="' + idx + '">' +
@@ -1095,12 +1179,7 @@
         "</div>" +
       "</div>" +
 
-      '<section class="fc-bp-sec" aria-label="재무 밸런스 설계도">' + blueprintHtml(bp, "full") + "</section>" +
-
-      '<section class="fc-metrics-sec">' +
-        '<div class="fc-sec-head"><h4>📊 4대 핵심 KPI</h4><span>참고용 어림값 · 상세·산식은 카드 안 접힘</span></div>' +
-        '<div class="fc-kpis">' + metrics + "</div>" +
-      "</section>" +
+      '<section class="fc-bp-sec" aria-label="재무 밸런스 리포트">' + blueprintHtml(bp, "full") + "</section>" +
 
       '<section class="fc-today">' +
         '<div class="fc-sec-head"><h4>✅ 오늘 바로 챙길 1가지</h4><span>눌러서 체크</span></div>' +
@@ -1122,14 +1201,13 @@
       "</div>";
   }
 
-  /* ── A4 한 장 리포트 (인쇄/PDF 전용 · 재무 밸런스 설계도 한 장) ── */
+  /* ── A4 한 장 리포트 (인쇄/PDF 전용 · 재무 밸런스 리포트 한 장) ── */
   function buildReportHtml(res) {
-    const a = res.answers;
     const bp = blueprint(res);
     return '<div class="fcr-sheet">' +
       blueprintHtml(bp, "report") +
       '<footer class="fcr-foot">' +
-        "<p>※ 본 자료는 상담 정리를 위한 참고용 간이 어림값이며 보험 가입 권유·세무 자문이 아닙니다. 권장 보장금액은 일반적 재무설계 가이드라인을 참고한 자체 간이 기준이고, 은퇴 부족자금은 물가·운용수익을 반영하지 않은 단순 계산이며, 간이 상속세는 순자산 구간 중간값과 일괄공제 5억(배우자 있으면 +5억)만 반영한 어림값으로 실제 세액과 다릅니다. 실제 보장·세액은 증권과 세무 상담으로 확인하세요. 연금 안내는 공적·퇴직연금 및 일반·변액 연금보험 기준입니다. 이 리포트는 브라우저에만 저장된 입력값으로 만들었습니다.</p>" +
+        "<p>※ 본 자료는 상담 정리를 위한 참고용 간이 어림값이며 보험 가입 권유·세무 자문이 아닙니다. 권장 보장금액은 일반적 재무설계 가이드라인을 참고한 자체 간이 기준이고, 은퇴 부족자금은 은퇴나이부터 100세까지·물가·운용수익 미반영의 단순 계산이며, 간이 상속세는 순자산 구간 중간값과 일괄공제 5억(배우자 있으면 +5억)만 반영한 어림값으로 실제 세액과 다릅니다. 실제 보장·세액은 증권과 세무 상담으로 확인하세요. 연금 안내는 공적·퇴직연금 및 일반·변액 연금보험 기준입니다. 이 리포트는 브라우저에만 저장된 입력값으로 만들었습니다.</p>" +
         '<div class="fcr-sign"><span>상담 설계사 <i></i></span><span>고객 확인 <i></i></span><span>날짜 <i></i></span></div>' +
       "</footer>" +
       "</div>";
