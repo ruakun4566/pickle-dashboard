@@ -1,57 +1,81 @@
 {
   "meta": {
-    "generated_at": "2026-12-28T03:08:50+09:00",
-    "generated_date": "2026-12-28",
+    "generated_at": "2026-12-29T03:06:05+09:00",
+    "generated_date": "2026-12-29",
     "owner": "R",
-    "briefing": "12/28(월) 치아 3차 마지막 15건(10:00) · 조홍진 AP(15:00 합정) · 흥Good/운전자상해 자동이체 · 유니클로 재주문·토스뱅크 보안메일 도착",
-    "version": 46
+    "briefing": "12/29(화) 신세계 교환권 2매·어니스트펀드(15:00)·보험개발원 비번 오늘 마감 · 09:30 치아 2명 후속 문자 예약 · 레뷰/체리뷰 발표",
+    "version": 47
   },
   "schedule": [
     {
-      "date": "2026-12-28",
-      "time": "01:00",
-      "title": "조경아님 태아보험",
+      "date": "2026-12-29",
+      "time": "01:30",
+      "title": "조영정님, 강민모님 - 치아보험 모바일 발송",
       "category": "finance",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-28",
+      "date": "2026-12-29",
+      "time": "02:30",
+      "title": "010-7165-0531 치아보험 문의건 체크",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-29",
       "time": "04:00",
-      "title": "매월 25일까지 자동이체 연체관리",
+      "title": "계약건 - 비교확인서 확인",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-29",
+      "time": "05:15",
+      "title": "20억, 30억 문의",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-28",
-      "time": "06:30",
-      "title": "쇼핑리스트",
+      "date": "2026-12-29",
+      "time": "05:45",
+      "title": "엠코글로벌 대표전화 : 02-545-9395 l 이메일 : service@amkoadvisor.com",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-28",
+      "date": "2026-12-29",
+      "time": "06:15",
+      "title": "보장체크 프로 (https://bojangcheck.kr/start)",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-29",
       "time": "07:00",
-      "title": "개인 업무 (해야 되는 일)",
+      "title": "백수진님 가족 체크 -> 보험 점검",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2026-12-29",
+      "time": "07:45",
+      "title": "3차 치아db 리드 메시지 예약 발송",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-28",
+      "date": "2026-12-29",
       "time": "09:00",
       "title": "원수사 수납 (토스)",
       "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-28",
-      "time": "10:00",
-      "title": "3차 치아db 리드 메시지 예약 발송",
-      "category": "life",
       "place": "",
       "note": ""
     }
