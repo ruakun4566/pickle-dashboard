@@ -1343,7 +1343,8 @@
   /* ── 증권 텍스트 → 구조화 결과 ──────────────────────── */
   function parsePolicyText(text) {
     const rawText = String(text === null || text === undefined ? "" : text);
-    const clean = rawText.replace(/\r/g, "").replace(/\u00A0/g, " ")
+    const clean = rawText.replace(/\r/g, "").replace(/[\u00A0\u2007\u202F]/g, " ")
+      .replace(/[\u2010\u2011\u2012\u2013\u2014\u2212]/g, "-")
       .split(/\n/).map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n");
     const insurerHits = findInsurerHits(clean);
     const uniq = [];
