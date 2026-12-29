@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=40">
+<link rel="stylesheet" href="css/style.css?v=41">
 <link rel="stylesheet" href="css/stocks.css?v=1">
 <link rel="stylesheet" href="css/coverage.css?v=8">
 <link rel="stylesheet" href="css/coverage-report.css?v=1">
@@ -114,38 +114,60 @@
 
   <main class="shell">
 
-    <!-- 화면 전환: 6개 그룹 한 줄 + 활성 그룹의 하위 탭 한 줄 (2026-12-24 R 님 "위의 메뉴가 지저분하다" → 15개 탭을 그룹으로 정리,
-         같은 날 "웹앱도 제일 위에 탭 안으로" → 🧩 웹앱 그룹 추가 · 모니터링→영업·리드 · 비서팅→내 생활)
-         🏠 오늘(오늘·뉴스) · 📊 채널·마케팅(SNS·블로그·SEO·글감·체험단·제작물) · 📣 영업·리드(메타·리드·김미경 코칭·모니터링) · 🧮 연금·은퇴(화면 안 자체 서브탭) · 💰 내 생활(내 보험·기프티콘·마일리지·포인트·독서·비서팅) · 🧩 웹앱(내 웹앱·시트 바로가기) -->
+    <!-- 화면 전환: 6개 그룹 한 줄 + 활성 그룹의 하위 탭 한 줄 (2026-12-29 21:20 R 님 텔레그램 지시로 카테고리 개편 · 웹앱도 카테고리 안으로)
+         🥒 피클데일리(피클데일리 · 뉴스 브리핑) · 🏷️ 브랜딩(든든한금융파트너스↗ · 전산↗ · SNS, 블로그, SEO글감 · 이미지 제작 · 웹앱 모음)
+         · 🎓 코칭(김미경 코칭) · 💼 재무, 리드, 보장분석(메타광고 · 재무진단 · 보장분석 · 모바일 모니터링)
+         · 🧮 노후준비, 은퇴(2대연금 · 2대 vs 카드납 월적립 · 연금비교↗ · 은퇴자산계산기↗ · 종목 타점 · 연금 갭)
+         · ☕ 일상(체험단 · 기프티콘 · 마일리지, 포인트 · 하루연금 가계부↗ · 책장 · 비서팅 · 내 보험)
+         외부 웹앱은 a.subswitch-ext(↗ · 새 탭), 대시보드 안에서만 남는 보조 탭은 .subswitch-subtle -->
     <nav class="viewswitch" id="viewSwitch" aria-label="화면 그룹 선택">
-      <button type="button" class="navgroup-btn is-active" data-group="today" aria-current="true">🏠 <span class="vl">오늘</span><span class="vs">오늘</span></button>
-      <button type="button" class="navgroup-btn" data-group="channel">📊 <span class="vl">채널·마케팅</span><span class="vs">채널</span></button>
-      <button type="button" class="navgroup-btn" data-group="sales">📣 <span class="vl">영업·리드</span><span class="vs">영업</span></button>
-      <button type="button" class="navgroup-btn" data-group="pension">🧮 <span class="vl">연금·은퇴</span><span class="vs">연금</span></button>
-      <button type="button" class="navgroup-btn" data-group="life">💰 <span class="vl">내 생활</span><span class="vs">생활</span></button>
-      <button type="button" class="navgroup-btn" data-group="webapps">🧩 <span class="vl">웹앱</span><span class="vs">웹앱</span></button>
+      <button type="button" class="navgroup-btn is-active" data-group="daily" aria-current="true">🥒 <span class="vl">피클데일리</span><span class="vs">데일리</span></button>
+      <button type="button" class="navgroup-btn" data-group="brand">🏷️ <span class="vl">브랜딩</span><span class="vs">브랜딩</span></button>
+      <button type="button" class="navgroup-btn" data-group="coaching">🎓 <span class="vl">코칭</span><span class="vs">코칭</span></button>
+      <button type="button" class="navgroup-btn navgroup-btn--wide" data-group="finance">💼 <span class="vl">재무, 리드, 보장분석</span><span class="vs">재무</span></button>
+      <button type="button" class="navgroup-btn navgroup-btn--wide" data-group="retire">🧮 <span class="vl">노후준비, 은퇴</span><span class="vs">노후</span></button>
+      <button type="button" class="navgroup-btn" data-group="life">☕ <span class="vl">일상</span><span class="vs">일상</span></button>
     </nav>
 
-    <!-- 활성 그룹의 하위 탭 (그룹에 탭이 하나뿐인 🧮 연금·은퇴 · 🧩 웹앱은 숨김 · 화면 안 자체 서브탭 사용) -->
+    <!-- 활성 그룹의 하위 탭 (외부 웹앱은 ↗ · 새 탭 / 내부 화면은 대시보드 안에서 전환) -->
     <nav class="subswitch" id="subSwitch" aria-label="하위 화면 선택" hidden>
-      <button type="button" class="subswitch-btn is-active" data-view="today" data-group="today" aria-selected="true"><span class="sv-ico" aria-hidden="true">📋</span><span class="vl">오늘</span><span class="vs">오늘</span></button>
-      <button type="button" class="subswitch-btn" data-view="news" data-group="today" aria-selected="false"><span class="sv-ico" aria-hidden="true">📰</span><span class="vl">뉴스 브리핑</span><span class="vs">뉴스</span></button>
-      <button type="button" class="subswitch-btn" data-view="sns" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📊</span><span class="vl">SNS·블로그</span><span class="vs">SNS</span></button>
-      <button type="button" class="subswitch-btn" data-view="seo" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✍️</span><span class="vl">SEO·글감</span><span class="vs">글감</span></button>
-      <button type="button" class="subswitch-btn" data-view="trials" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎯</span><span class="vl">체험단</span><span class="vs">체험단</span></button>
-      <button type="button" class="subswitch-btn" data-view="creations" data-group="channel" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎨</span><span class="vl">제작물</span><span class="vs">제작물</span></button>
-      <button type="button" class="subswitch-btn" data-view="metaleads" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📣</span><span class="vl">메타·리드</span><span class="vs">메타·리드</span></button>
-      <button type="button" class="subswitch-btn" data-view="coverage" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">보장분석</span><span class="vs">보장분석</span></button>
-      <button type="button" class="subswitch-btn" data-view="fincheck" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🧭</span><span class="vl">1분 재무진단</span><span class="vs">재무진단</span></button>
-      <button type="button" class="subswitch-btn" data-view="coaching" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📋</span><span class="vl">김미경 코칭</span><span class="vs">코칭</span></button>
-      <button type="button" class="subswitch-btn" data-view="monitor" data-group="sales" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✅</span><span class="vl">모니터링</span><span class="vs">모니터링</span></button>
-      <button type="button" class="subswitch-btn" data-view="insurance" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">내 보험</span><span class="vs">보험</span></button>
+      <button type="button" class="subswitch-btn is-active" data-view="today" data-group="daily" aria-selected="true"><span class="sv-ico" aria-hidden="true">📋</span><span class="vl">피클데일리</span><span class="vs">데일리</span></button>
+      <button type="button" class="subswitch-btn" data-view="news" data-group="daily" aria-selected="false"><span class="sv-ico" aria-hidden="true">📰</span><span class="vl">뉴스 브리핑</span><span class="vs">뉴스</span></button>
+
+      <a class="subswitch-btn subswitch-ext" data-group="brand" href="https://your-ddpartners.vercel.app/" target="_blank" rel="noopener noreferrer" hidden><span class="sv-ico" aria-hidden="true">🏛️</span><span class="vl">든든한금융파트너스</span><span class="vs">브랜드</span><span class="sv-ext" aria-hidden="true">↗</span></a>
+      <a class="subswitch-btn subswitch-ext" data-group="brand" href="https://ruakun4566.github.io/ddpartners-infra/" target="_blank" rel="noopener noreferrer" hidden><span class="sv-ico" aria-hidden="true">🗂️</span><span class="vl">전산</span><span class="vs">전산</span><span class="sv-ext" aria-hidden="true">↗</span></a>
+      <button type="button" class="subswitch-btn" data-view="sns" data-views="sns,seo" data-group="brand" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📊</span><span class="vl">SNS, 블로그, SEO글감</span><span class="vs">SNS·SEO</span></button>
+      <button type="button" class="subswitch-btn" data-view="creations" data-group="brand" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎨</span><span class="vl">이미지 제작</span><span class="vs">이미지</span></button>
+      <button type="button" class="subswitch-btn subswitch-subtle" data-view="webapps" data-group="brand" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🧩</span><span class="vl">웹앱 모음</span><span class="vs">웹앱</span></button>
+
+      <button type="button" class="subswitch-btn" data-view="coaching" data-group="coaching" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📋</span><span class="vl">김미경 코칭</span><span class="vs">김미경</span></button>
+
+      <button type="button" class="subswitch-btn" data-view="metaleads" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📣</span><span class="vl">메타광고</span><span class="vs">메타광고</span></button>
+      <button type="button" class="subswitch-btn" data-view="fincheck" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🧭</span><span class="vl">재무진단</span><span class="vs">재무진단</span></button>
+      <button type="button" class="subswitch-btn" data-view="coverage" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">보장분석</span><span class="vs">보장분석</span></button>
+      <button type="button" class="subswitch-btn" data-view="monitor" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✅</span><span class="vl">모바일 모니터링</span><span class="vs">모니터링</span></button>
+
+      <button type="button" class="subswitch-btn" data-view="calc" data-calctab="twogen" data-group="retire" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">👨‍👧</span><span class="vl">2대연금</span><span class="vs">2대연금</span></button>
+      <button type="button" class="subswitch-btn" data-view="calc" data-calctab="compare" data-group="retire" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">⚖️</span><span class="vl">2대 vs 카드납 월적립</span><span class="vs">2대vs카드</span></button>
+      <a class="subswitch-btn subswitch-ext" data-group="retire" href="https://ruakun4566.github.io/pension-comparison-app/" target="_blank" rel="noopener noreferrer" hidden><span class="sv-ico" aria-hidden="true">📊</span><span class="vl">연금비교</span><span class="vs">연금비교</span><span class="sv-ext" aria-hidden="true">↗</span></a>
+      <a class="subswitch-btn subswitch-ext" data-group="retire" href="https://ruakun4566.github.io/retirement-calculator/" target="_blank" rel="noopener noreferrer" hidden><span class="sv-ico" aria-hidden="true">🧮</span><span class="vl">은퇴자산계산기</span><span class="vs">은퇴계산</span><span class="sv-ext" aria-hidden="true">↗</span></a>
+      <button type="button" class="subswitch-btn" data-view="stocks" data-group="retire" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📈</span><span class="vl">종목 타점</span><span class="vs">타점</span></button>
+      <button type="button" class="subswitch-btn" data-view="calc" data-calctab="gap" data-group="retire" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📉</span><span class="vl">연금 갭</span><span class="vs">연금 갭</span></button>
+
+      <button type="button" class="subswitch-btn" data-view="trials" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎯</span><span class="vl">체험단</span><span class="vs">체험단</span></button>
       <button type="button" class="subswitch-btn" data-view="gifti" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎁</span><span class="vl">기프티콘</span><span class="vs">기프티콘</span></button>
-      <button type="button" class="subswitch-btn" data-view="points" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✈️</span><span class="vl">마일리지·포인트</span><span class="vs">마일리지</span></button>
-      <button type="button" class="subswitch-btn" data-view="books" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📚</span><span class="vl">독서·책장</span><span class="vs">독서</span></button>
+      <button type="button" class="subswitch-btn" data-view="points" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✈️</span><span class="vl">마일리지, 포인트</span><span class="vs">마일리지</span></button>
+      <a class="subswitch-btn subswitch-ext" data-group="life" href="https://ruakun4566.github.io/haru-pension/" target="_blank" rel="noopener noreferrer" hidden><span class="sv-ico" aria-hidden="true">⏳</span><span class="vl">하루연금 가계부</span><span class="vs">하루연금</span><span class="sv-ext" aria-hidden="true">↗</span></a>
+      <button type="button" class="subswitch-btn" data-view="books" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📚</span><span class="vl">책장</span><span class="vs">책장</span></button>
       <button type="button" class="subswitch-btn" data-view="biseoting" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">💬</span><span class="vl">비서팅</span><span class="vs">비서팅</span></button>
-      <button type="button" class="subswitch-btn" data-view="stocks" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📈</span><span class="vl">종목 타점</span><span class="vs">타점</span></button>
+      <button type="button" class="subswitch-btn subswitch-subtle" data-view="insurance" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">내 보험</span><span class="vs">보험</span></button>
     </nav>
+
+    <!-- 브랜딩 › SNS, 블로그, SEO글감 화면 안 2-pill 전환 (SNS·블로그 ↔ SEO·글감) -->
+    <div class="content-switch" id="contentSwitch" role="tablist" aria-label="SNS·블로그 / SEO·글감 선택" hidden>
+      <button type="button" class="content-switch-btn is-active" data-view="sns" role="tab" aria-selected="true">📊 SNS·블로그</button>
+      <button type="button" class="content-switch-btn" data-view="seo" role="tab" aria-selected="false">✍️ SEO·글감</button>
+    </div>
 
     <!-- 공유 가능 탭에서만 보이는 공유 버튼 바 (로그인 상태) -->
     <div class="share-bar" id="shareBar" hidden>
@@ -983,7 +1005,7 @@
         <p class="hero-sub">2대연금(국내 변액연금·연금저축 아님) 계산기와 A4 리포트, 2대연금 vs 글로벌유배당 비교 계산기를 맨 앞에 두었어요. 세액공제 환급액·노후 부족액 계산, 핵심 기준도 이 탭 안에서 함께 확인하세요.</p>
         <div class="calc-subnav" id="calcSubNav" role="tablist" aria-label="계산기 선택">
           <button type="button" class="calc-sub-btn is-active" data-calctab="twogen" role="tab" aria-selected="true">👨‍👧 2대연금</button>
-          <button type="button" class="calc-sub-btn" data-calctab="compare" role="tab" aria-selected="false">⚖️ 2대연금 vs 글로벌유배당</button>
+          <button type="button" class="calc-sub-btn" data-calctab="compare" role="tab" aria-selected="false">⚖️ 2대 vs 카드납 월적립</button>
           <button type="button" class="calc-sub-btn" data-calctab="credit" role="tab" aria-selected="false">🧾 세액공제 환급</button>
           <button type="button" class="calc-sub-btn" data-calctab="gap" role="tab" aria-selected="false">📉 연금 갭</button>
           <button type="button" class="calc-sub-btn" data-calctab="rules" role="tab" aria-selected="false">📌 핵심 기준</button>
@@ -1146,7 +1168,7 @@
         <div class="block">
           <div class="block-head">
             <h2>⚖️ 2대연금 vs 글로벌유배당 비교</h2>
-            <span class="block-sub">2대연금(국내 변액연금) vs 글로벌유배당저축플랜 · 같은 5개 시점으로 비교</span>
+            <span class="block-sub">2대연금(국내 변액연금) vs 글로벌유배당저축플랜(카드납 월적립) · 같은 5개 시점으로 비교</span>
           </div>
           <div class="tg-product">
             <p><b>2대연금</b>은 엄마(계약자)가 납입하고 자녀(피보험자)가 평생 연금을 받는 <b>국내 변액연금(최저연금보증)</b>입니다 — <b>연금저축 아님</b>. <b>글로벌유배당저축플랜</b>은 15년(180개월) 매월 적립한 뒤, 만기 금액이 <b>$20,000</b> 쌓일 때마다 <b>글로벌유배당전환플랜(2년납)</b>으로 바로 전환해 인출하는 해외 저축 플랜입니다.</p>
@@ -1975,6 +1997,6 @@
 <script src="js/coverage.js?v=9"></script>
 <script src="js/coverage-report.js?v=1"></script>
 <script src="js/fincheck.js?v=7"></script>
-<script src="js/app.js?v=52"></script>
+<script src="js/app.js?v=53"></script>
 </body>
 </html>

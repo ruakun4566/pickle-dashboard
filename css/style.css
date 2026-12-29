@@ -977,6 +977,15 @@ p { margin: 0; }
   white-space: nowrap;
   transition: background .15s ease, color .15s ease, box-shadow .15s ease;
 }
+/* 긴 그룹 이름(재무, 리드, 보장분석 · 노후준비, 은퇴)은 좁은 한 칸 안에서 두 줄까지 줄바꿈해 잘리지 않게 */
+.navgroup-btn.navgroup-btn--wide { white-space: normal; line-height: 1.18; word-break: keep-all; padding: 5px 4px; gap: 3px; font-size: 12.5px; }
+.navgroup-btn--wide .vl { min-width: 0; text-align: center; }
+@media (min-width: 640px) {
+  .navgroup-btn.navgroup-btn--wide { padding: 5px 4px; font-size: 12.5px; }
+}
+@media (max-width: 520px) {
+  .navgroup-btn.navgroup-btn--wide { white-space: nowrap; font-size: 11.5px; padding: 7px 1px; gap: 2px; }
+}
 .navgroup-btn:hover { background: var(--card-soft); color: var(--ink); }
 .navgroup-btn.is-active {
   background: var(--card);
@@ -1025,6 +1034,49 @@ p { margin: 0; }
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
+/* 외부 웹앱 바로가기 탭(새 탭 · ↗)과 보조 탭 */
+.subswitch-btn.subswitch-ext { text-decoration: none; }
+.subswitch-btn .sv-ext { font-size: 11px; line-height: 1; opacity: .55; margin-left: 1px; }
+.subswitch-btn.subswitch-ext:hover .sv-ext { opacity: 1; }
+.subswitch-btn.subswitch-subtle { border-style: dashed; color: var(--muted); font-weight: 600; }
+.subswitch-btn.subswitch-subtle.is-active { color: var(--accent-ink); font-weight: 700; }
+
+/* 브랜딩 › SNS, 블로그, SEO글감 화면 안 2-pill 전환 (SNS·블로그 ↔ SEO·글감) */
+.content-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: -6px 0 12px;
+  padding: 3px;
+  background: var(--bg-veil);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+.content-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 5px 13px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.content-switch-btn:hover { color: var(--ink); }
+.content-switch-btn.is-active {
+  background: var(--card);
+  color: var(--accent-ink);
+  box-shadow: 0 1px 2px rgba(74, 56, 33, .09), 0 4px 12px -7px rgba(74, 56, 33, .38);
+}
+[data-theme="dark"] .content-switch-btn.is-active { background: var(--accent-soft); color: var(--accent-ink); }
 @media (max-width: 520px) {
   .viewswitch { gap: 3px; padding: 4px; }
   .navgroup-btn { min-height: 42px; padding: 7px 1px; font-size: 11.5px; gap: 2px; }
@@ -1549,7 +1601,8 @@ p { margin: 0; }
   .hero-card { padding: 22px 24px; }
   .stat-card { padding: 16px 17px; }
   .stat-value { font-size: 24px; }
-  .subswitch-btn { font-size: 13px; padding: 8px 15px; }
+  .subswitch { flex-wrap: wrap; overflow-x: visible; row-gap: 5px; gap: 4px; }
+  .subswitch-btn { font-size: 12px; padding: 7px 8px; gap: 4px; }
   .navgroup-btn { font-size: 13.5px; padding: 8px 10px; }
   .datatable { min-width: 720px; font-size: 12.5px; }
 }
@@ -3414,6 +3467,7 @@ textarea.ins-edit-input { resize: vertical; line-height: 1.5; }
 body.is-share-mode .topbar,
 body.is-share-mode .viewswitch,
 body.is-share-mode .subswitch,
+body.is-share-mode .content-switch,
 body.is-share-mode .share-bar,
 body.is-share-mode .foot,
 body.is-share-mode .item-del,
@@ -4188,7 +4242,7 @@ body.is-share-mode .deleted-box { display: none !important; }
   html, body { background: #ffffff !important; }
   body { font-size: 9.4pt; line-height: 1.45; }
   body::before { display: none !important; }
-  .lock, .modal, .toast, .topbar, .viewswitch, .subswitch, .share-bar, .share-head, .foot, .share-foot { display: none !important; }
+  .lock, .modal, .toast, .topbar, .viewswitch, .subswitch, .content-switch, .share-bar, .share-head, .foot, .share-foot { display: none !important; }
   body > *:not(#app) { display: none !important; }
   #app { display: block !important; }
   #app .shell { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }

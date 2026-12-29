@@ -5513,6 +5513,7 @@
     if (cmpRepSimple) cmpRepSimple.hidden = tab !== "compare";
     if (tab === "twogen" && window.TwoGen) window.TwoGen.render();
     if (tab === "compare" && window.CmpVsIta) window.CmpVsIta.render();
+    if (state.view === "calc") syncNav("calc"); // 상단 2대연금 · 2대 vs 카드납 월적립 · 연금 갭 활성 표시 동기화
   }
 
   function calcRenderCredit() {
@@ -6337,17 +6338,19 @@
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
   const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", coverage: "#viewCoverage", fincheck: "#viewFincheck", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", stocks: "#viewStocks", creations: "#viewCreations", webapps: "#viewWebApps" };
-  /* ── 상단 메뉴 그룹 (2026-12-24 R 님 "위의 메뉴가 지저분하다" → 15개 탭을 그룹으로, "웹앱도 제일위에 탭 안으로" → 🧩 웹앱 그룹 추가) ──
+  /* ── 상단 메뉴 그룹 (2026-12-24 그룹 메뉴 → 2026-12-29 21:20 R 님 텔레그램 지시로 카테고리 개편 · 웹앱도 카테고리 안으로)
      그룹 버튼·하위 탭 버튼은 index.html(#viewSwitch · #subSwitch)에 있고, 여기서는 그룹↔화면 연결만 한다.
      · 그룹을 누르면 그 그룹에서 마지막으로 보던 하위 탭(없으면 첫 탭)으로 간다.
-     · 탭이 하나뿐인 그룹(🧮 연금·은퇴 · 🧩 웹앱)은 하위 줄을 숨기고 화면 안의 자체 서브탭을 그대로 쓴다. */
+     · 하위 탭이 외부 웹앱이면 a.subswitch-ext(새 탭 · ↗) 라서 setView 대상이 아니다.
+     · 🧮 노후준비, 은퇴의 2대연금·2대 vs 카드납 월적립·연금 갭은 모두 calc 화면의 내부 서브탭(data-calctab)을 바꾼다.
+     · 브랜딩의 SNS, 블로그, SEO글감은 sns·seo 두 화면을 묶어 화면 안 2-pill(#contentSwitch)로 오간다. */
   const NAV_GROUPS = {
-    today: ["today", "news"],
-    channel: ["sns", "seo", "trials", "creations"],
-    sales: ["metaleads", "coverage", "fincheck", "coaching", "monitor"],
-    pension: ["calc"],
-    life: ["insurance", "gifti", "points", "books", "biseoting", "stocks"],
-    webapps: ["webapps"],
+    daily: ["today", "news"],
+    brand: ["sns", "seo", "creations", "webapps"],
+    coaching: ["coaching"],
+    finance: ["metaleads", "fincheck", "coverage", "monitor"],
+    retire: ["calc", "stocks"],
+    life: ["trials", "gifti", "points", "books", "biseoting", "insurance"],
   };
   const VIEW_GROUP = {};
   Object.keys(NAV_GROUPS).forEach((g) => NAV_GROUPS[g].forEach((v) => { VIEW_GROUP[v] = g; }));
@@ -6400,7 +6403,7 @@
   }
 
   function syncNav(v) {
-    const g = VIEW_GROUP[v] || "today";
+    const g = VIEW_GROUP[v] || "daily";
     $$("#viewSwitch .navgroup-btn").forEach((b) => {
       const on = b.dataset.group === g;
       b.classList.toggle("is-active", on);
@@ -6410,12 +6413,28 @@
     $$("#subSwitch .subswitch-btn").forEach((b) => {
       const mine = b.dataset.group === g;
       b.hidden = !mine;
-      const on = b.dataset.view === v;
+      let on = false;
+      if (!b.classList.contains("subswitch-ext")) {
+        const views = (b.dataset.views || b.dataset.view || "").split(",").filter(Boolean);
+        on = views.indexOf(v) >= 0;
+        // calc 화면의 세 탭(2대연금 · 2대 vs 카드납 월적립 · 연금 갭)은 지금 calcData.tab 으로 구분한다
+        if (on && b.dataset.calctab) on = !!(calcData && calcData.tab === b.dataset.calctab);
+      }
       b.classList.toggle("is-active", on);
       b.setAttribute("aria-selected", on ? "true" : "false");
     });
     const sub = $("#subSwitch");
-    if (sub) sub.hidden = !((NAV_GROUPS[g] || []).length > 1);
+    if (sub) sub.hidden = !((NAV_GROUPS[g] || []).length > 0);
+    // 브랜딩 › SNS, 블로그, SEO글감 화면 안 2-pill 전환
+    const cs = $("#contentSwitch");
+    if (cs) {
+      cs.hidden = !(v === "sns" || v === "seo");
+      $$("#contentSwitch .content-switch-btn").forEach((b) => {
+        const on = b.dataset.view === v;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    }
   }
 
   function setView(v) {
@@ -6473,7 +6492,29 @@
     if (ss) {
       ss.addEventListener("click", (e) => {
         const btn = e.target.closest(".subswitch-btn");
-        if (btn && !btn.hidden) setView(btn.dataset.view);
+        if (!btn || btn.hidden) return;
+        if (btn.dataset.calctab) {
+          // 🧮 노후준비, 은퇴 › 2대연금 · 2대 vs 카드납 월적립 · 연금 갭 → calc 화면 + 해당 내부 서브탭
+          if (!CALC_PANELS[btn.dataset.calctab]) return;
+          if (state.view !== "calc") setView("calc");
+          calcSetTab(btn.dataset.calctab);
+          calcSave();
+          syncNav("calc");
+          updateShareBar();
+          return;
+        }
+        if (!btn.dataset.view) return; // 외부 웹앱 링크(a.subswitch-ext)는 새 탭으로 그대로 이동
+        // 이미 SNS·SEO 묶음 안이면 그대로 둔다 (seo 보던 중 묶음 탭을 눌러도 sns 로 튀지 않게)
+        const combo = (btn.dataset.views || "").split(",").filter(Boolean);
+        if (combo.length && combo.indexOf(state.view) >= 0) return;
+        setView(btn.dataset.view);
+      });
+    }
+    const contentSwitch = $("#contentSwitch");
+    if (contentSwitch) {
+      contentSwitch.addEventListener("click", (e) => {
+        const btn = e.target.closest(".content-switch-btn");
+        if (btn && btn.dataset.view) setView(btn.dataset.view);
       });
     }
     syncNav(state.view); // 첫 화면(오늘)의 그룹·하위 탭 표시를 HTML 초기 상태와 맞춘다
