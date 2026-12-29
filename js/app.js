@@ -6337,7 +6337,7 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", coverage: "#viewCoverage", fincheck: "#viewFincheck", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", stocks: "#viewStocks", creations: "#viewCreations", webapps: "#viewWebApps" };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", coverage: "#viewCoverage", fincheck: "#viewFincheck", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", stocks: "#viewStocks", creations: "#viewCreations" };
   /* ── 상단 메뉴 그룹 (2026-12-24 그룹 메뉴 → 2026-12-29 21:20 R 님 텔레그램 지시로 카테고리 개편 · 웹앱도 카테고리 안으로)
      그룹 버튼·하위 탭 버튼은 index.html(#viewSwitch · #subSwitch)에 있고, 여기서는 그룹↔화면 연결만 한다.
      · 그룹을 누르면 그 그룹에서 마지막으로 보던 하위 탭(없으면 첫 탭)으로 간다.
@@ -6346,7 +6346,7 @@
      · 브랜딩의 SNS, 블로그, SEO글감은 sns·seo 두 화면을 묶어 화면 안 2-pill(#contentSwitch)로 오간다. */
   const NAV_GROUPS = {
     daily: ["today", "news"],
-    brand: ["sns", "seo", "creations", "webapps"],
+    brand: ["sns", "seo", "creations"],
     coaching: ["coaching"],
     finance: ["metaleads", "fincheck", "coverage", "monitor"],
     retire: ["calc", "stocks"],

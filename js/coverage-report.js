@@ -1,8 +1,10 @@
 /* =========================================================
-   📊 고객 리포트 (보장분석 6장 고객용 리포트) · 2026-12-29
+   📊 고객 리포트 (보장분석 5장 고객용 리포트) · 2026-12-29
    - 🛡️ 보장분석 탭 안의 새 서브탭 「📊 고객 리포트」
-   - 1장 추천 담보 총괄 · 2장 요약 비교표(전/후) · 3장 보장 집 다이어그램
-     4장 뇌·심장·수술·사고 상세 · 5장 암과 여성 질환 상세 · 6장 한 단계 낮춘 안(예산 시뮬레이션)
+   - 1장 추천 담보 총괄 · 2장 요약 비교표(전/후) · 3장 뇌·심장·수술·사고 상세
+     4장 암과 여성 질환 상세 · 5장 한 단계 낮춘 안(예산 시뮬레이션)
+   - 2026-12-29 21:53 R 님 텔레그램 지시로 「보장 집 다이어그램」였던 3장 슬라이드를 제거.
+     (s3 데이터가 남은 예전 백업 JSON·localStorage도 normalizeState에서 조용히 무시한다)
    - 🔒 모든 입력은 이 브라우저 localStorage(pickle-daily-coverage-report-v1)에만 저장.
      서버·외부로 보내지 않는다. 공개 저장소(pickle-dashboard)에는 가상 샘플만 들어간다.
    - 기존 보장분석 데이터(localStorage pickle-daily-coverage-v1)는 읽기만 하고 절대 고치지 않는다.
@@ -111,27 +113,6 @@
       ],
     };
 
-    const beforeTiles = [
-      { label: "암", value: "", on: false, partial: false, color: COLORS[1] },
-      { label: "뇌혈관", value: "", on: false, partial: false, color: COLORS[0] },
-      { label: "심혈관", value: "", on: false, partial: false, color: COLORS[0] },
-      { label: "간병", value: "하루 20만", on: true, partial: false, color: COLORS[2] },
-      { label: "수술비", value: "", on: false, partial: false, color: COLORS[0] },
-      { label: "후유장해", value: "", on: false, partial: false, color: COLORS[0] },
-      { label: "운전자", value: "", on: false, partial: false, color: COLORS[0] },
-      { label: "배상책임", value: "", on: false, partial: false, color: COLORS[0] },
-    ];
-    const afterTiles = [
-      { label: "암", value: "3,000만", on: true, partial: false, color: COLORS[1] },
-      { label: "뇌혈관", value: "1,000만", on: true, partial: false, color: COLORS[0] },
-      { label: "심혈관", value: "1,000만", on: true, partial: false, color: COLORS[0] },
-      { label: "간병", value: "하루 20만", on: true, partial: false, color: COLORS[2] },
-      { label: "수술비", value: "매번 100만+", on: true, partial: false, color: COLORS[0] },
-      { label: "후유장해", value: "중증만", on: true, partial: true, color: COLORS[0] },
-      { label: "운전자", value: "", on: false, partial: false, color: COLORS[0] },
-      { label: "배상책임", value: "", on: false, partial: false, color: COLORS[0] },
-    ];
-
     function r(id, sec, when, before, c0, c1, total, hl) {
       return { id: id, sec: sec, when: when, before: before, cells: [c0, c1], total: total, hl: hl !== false };
     }
@@ -218,13 +199,6 @@
           { id: "r2_12", group: "병원비 (실손)", before: "입원 한도 5,000만원", after: "입원 한도 5,000만원", source: "한화생명 그대로", hl: false },
         ],
       },
-      s3: {
-        beforeTitle: "실손과 간병만 있을 때",
-        afterTitle: "삼성화재와 한화손보를 더한 뒤",
-        foundation: "실손 · 집을 받치는 기초 · 한화생명",
-        before: beforeTiles,
-        after: afterTiles,
-      },
       s4: {
         title: "뇌 · 심장 · 수술 · 사고",
         sub: "노란 칸이 새로 생기거나 늘어난 보장입니다. 흰 칸은 지금 그대로입니다.",
@@ -263,16 +237,6 @@
         to: d.to !== undefined ? str(d.to) : (d.mode === "reduce" ? "" : "없음"),
         reduce: Math.max(0, Math.round(num(d.reduce))),
       },
-    };
-  }
-  function normalizeTile(raw) {
-    const t = raw && typeof raw === "object" ? raw : {};
-    return {
-      label: str(t.label),
-      value: str(t.value),
-      on: !!t.on,
-      partial: !!t.partial,
-      color: /^#[0-9a-fA-F]{6}$/.test(str(t.color)) ? str(t.color) : COLORS[0],
     };
   }
   function normalizeRow(raw, detail) {
@@ -318,15 +282,6 @@
         insBefore: Math.max(0, Math.round(num(raw.s2.insBefore))),
         premBefore: Math.max(0, Math.round(num(raw.s2.premBefore))),
         rows: (Array.isArray(raw.s2.rows) ? raw.s2.rows : []).map((r) => normalizeRow(r, false)),
-      };
-    }
-    if (raw.s3 && typeof raw.s3 === "object") {
-      out.s3 = {
-        beforeTitle: str(raw.s3.beforeTitle),
-        afterTitle: str(raw.s3.afterTitle),
-        foundation: str(raw.s3.foundation),
-        before: (Array.isArray(raw.s3.before) ? raw.s3.before : []).map(normalizeTile),
-        after: (Array.isArray(raw.s3.after) ? raw.s3.after : []).map(normalizeTile),
       };
     }
     if (raw.s4 && typeof raw.s4 === "object") {
@@ -405,7 +360,7 @@
     return (state.s6.chart || []).filter((x) => x.id === id)[0] || null;
   }
 
-  /* ── 6장 그래프 값 (연결 담보가 낮춰지면 down 값으로 바뀜) ── */
+  /* ── 5장 그래프 값 (연결 담보가 낮춰지면 down 값으로 바뀜) ── */
   function chartAfter(row) {
     if (row.link) {
       const it = findItemAnywhere(row.link);
@@ -486,30 +441,7 @@
     return h;
   }
 
-  /* ── 슬라이드 3 ─────────────────────────────────────── */
-  function tileHtml(t) {
-    const on = !!t.on;
-    const cls = "crp-tile " + (on ? "is-on" : "is-off") + (on && t.partial ? " is-partial" : "");
-    const strip = on ? '<span class="crp-tile-strip" style="background:' + esc(t.color || COLORS[0]) + '"></span>' : "";
-    return '<div class="' + cls + '"><span class="crp-tile-l">' + esc(t.label) + '</span>' +
-      '<b class="crp-tile-v">' + esc(on ? (t.value || "있음") : "없음") + '</b>' + strip + '</div>';
-  }
-  function houseHtml(title, tiles, foundation) {
-    return '<div class="crp-house">' +
-      '<div class="crp-roof"><span>' + esc(title) + '</span></div>' +
-      '<div class="crp-housebody"><div class="crp-tiles">' + (tiles || []).map(tileHtml).join("") + '</div></div>' +
-      '<div class="crp-found">' + esc(foundation) + '</div>' +
-      '</div>';
-  }
-  function slide3Html() {
-    let h = '<section class="crp-slide crp-s3" data-slide="3">';
-    h += houseHtml(state.s3.beforeTitle, state.s3.before, state.s3.foundation);
-    h += houseHtml(state.s3.afterTitle, state.s3.after, state.s3.foundation);
-    h += '</section>';
-    return h;
-  }
-
-  /* ── 슬라이드 4 · 5 (공통 상세 비교표) ───────────────── */
+  /* ── 슬라이드 3 · 4 (공통 상세 비교표) ───────────────── */
   function detailTableHtml(slide) {
     const ins = state.insurers || [];
     const insPct = ins.length ? (36 / ins.length).toFixed(2) : 0;
@@ -545,8 +477,8 @@
     h += '</tbody></table>';
     return h;
   }
-  function slide4Html() {
-    let h = '<section class="crp-slide crp-s4" data-slide="4">';
+  function slide3Html() {
+    let h = '<section class="crp-slide crp-s4" data-slide="3">';
     if (state.s4.title) h += '<h2 class="crp-h1">' + esc(state.s4.title) + '</h2>';
     if (state.s4.sub) h += '<p class="crp-sub">' + esc(state.s4.sub) + '</p>';
     h += detailTableHtml(state.s4);
@@ -555,8 +487,8 @@
     h += '</section>';
     return h;
   }
-  function slide5Html() {
-    let h = '<section class="crp-slide crp-s5" data-slide="5">';
+  function slide4Html() {
+    let h = '<section class="crp-slide crp-s5" data-slide="4">';
     if (state.s5.title) h += '<h2 class="crp-h1">' + esc(state.s5.title) + '</h2>';
     if (state.s5.sub) h += '<p class="crp-sub">' + esc(state.s5.sub) + '</p>';
     h += detailTableHtml(state.s5);
@@ -564,7 +496,7 @@
     return h;
   }
 
-  /* ── 슬라이드 6 ─────────────────────────────────────── */
+  /* ── 슬라이드 5 ─────────────────────────────────────── */
   function simBoxHtml() {
     let h = '<details class="crp-sim crp-noprint"' + (ui.simOpen ? ' open' : '') + '>' +
       '<summary>🧪 낮출 항목 고르기 <span>체크하면 바로 다시 계산돼요 · 인쇄에는 빠져요</span></summary><div class="crp-sim-body">';
@@ -591,7 +523,7 @@
     h += '</div></details>';
     return h;
   }
-  function slide6Html() {
+  function slide5Html() {
     const added = addedTotal();
     const premBefore = Math.round(num(state.s2.premBefore));
     const redAdded = reducedAdded();
@@ -600,7 +532,7 @@
     const premTotalAfter = premBefore + redAdded;
     const brand = str(state.brand).trim() || "든든파트너스";
 
-    let h = '<section class="crp-slide crp-s6" data-slide="6">';
+    let h = '<section class="crp-slide crp-s6" data-slide="5">';
     if (state.s6.badge) h += '<div class="crp-badge">' + esc(state.s6.badge) + '</div>';
     if (state.s6.title) h += '<h2 class="crp-h1">' + esc(state.s6.title) + '</h2>';
     if (state.s6.sub) h += '<p class="crp-sub">' + esc(state.s6.sub) + '</p>';
@@ -677,7 +609,7 @@
   }
 
   function slidesHtml() {
-    return slide1Html() + slide2Html() + slide3Html() + slide4Html() + slide5Html() + slide6Html();
+    return slide1Html() + slide2Html() + slide3Html() + slide4Html() + slide5Html();
   }
   function renderSlides() {
     const box = $("#crpSlides");
@@ -719,22 +651,6 @@
   }
   function topAttrs(sec, field) {
     return 'data-crp="top" data-sec="' + sec + '" data-field="' + field + '"';
-  }
-
-  function tileColHtml(side, title) {
-    let h = '<div class="crp-ed-tilecol"><h4>' + esc(title) + '</h4>' +
-      '<div class="crp-ed-tile crp-ed-tile--head"><span>이름</span><span>값 (채울 때)</span><span>채움</span><span>부분</span><span>색</span></div>';
-    (state.s3[side] || []).forEach((t, i) => {
-      const at = 'data-crp="tile" data-side="' + side + '" data-idx="' + i + '" data-field=';
-      h += '<div class="crp-ed-tile">' +
-        inp(at + '"label"', t.label) +
-        inp(at + '"value"', t.value) +
-        '<label class="crp-ed-chk"><input type="checkbox" ' + at + '"on"' + (t.on ? " checked" : "") + '>있음</label>' +
-        '<label class="crp-ed-chk"><input type="checkbox" ' + at + '"partial"' + (t.partial ? " checked" : "") + '>부분</label>' +
-        '<input type="color" ' + at + '"color"' + ' value="' + esc(t.color || COLORS[0]) + '">' +
-        '</div>';
-    });
-    return h + '</div>';
   }
 
   function detailEditorHtml(key, label) {
@@ -780,7 +696,7 @@
       '</section>';
 
     /* 보험사 · 담보 */
-    h += '<section class="crp-ed-sec"><h3>보험사·담보 <span class="crp-ed-hint">1~3곳 · 담보 추가/삭제 · 낮춤 설정(6장 시뮬레이션)</span></h3>' +
+    h += '<section class="crp-ed-sec"><h3>보험사·담보 <span class="crp-ed-hint">1~3곳 · 담보 추가/삭제 · 낮춤 설정(5장 시뮬레이션)</span></h3>' +
       '<div class="crp-ed-actions"><button type="button" class="crp-btn is-accent" data-crp-act="add-ins"' + (state.insurers.length >= 3 ? ' disabled' : '') + '>＋ 보험사 추가 (' + state.insurers.length + '/3)</button></div>';
     (state.insurers || []).forEach((ins, idx) => {
       h += '<div class="crp-ed-ins">' +
@@ -838,29 +754,19 @@
       '<p class="crp-ed-note">「어디서」에 보험사 이름을 쓰면 그 보험사 대표색으로 표시되고, 「OO 그대로」로 쓰면 회색으로 표시돼요.</p>' +
       '</section>';
 
-    /* 3장 */
-    h += '<section class="crp-ed-sec"><h3>3장 · 보장 집 다이어그램</h3>' +
-      '<div class="crp-ed-grid3">' +
-      '<label class="crp-ed-f"><span>위 집 제목 (전)</span>' + inp(topAttrs("s3", "beforeTitle"), state.s3.beforeTitle) + '</label>' +
-      '<label class="crp-ed-f"><span>아래 집 제목 (후)</span>' + inp(topAttrs("s3", "afterTitle"), state.s3.afterTitle) + '</label>' +
-      '<label class="crp-ed-f"><span>기초 바 문구</span>' + inp(topAttrs("s3", "foundation"), state.s3.foundation) + '</label>' +
-      '</div>' +
-      '<div class="crp-ed-tiles">' + tileColHtml("before", "전 (실손과 간병만 있을 때)") + tileColHtml("after", "후 (더한 뒤)") + '</div>' +
-      '</section>';
+    /* 3장 · 4장 */
+    h += detailEditorHtml("s4", "3장 · 뇌·심장·수술·사고 상세");
+    h += detailEditorHtml("s5", "4장 · 암과 여성 질환 상세");
 
-    /* 4장 · 5장 */
-    h += detailEditorHtml("s4", "4장 · 뇌·심장·수술·사고 상세");
-    h += detailEditorHtml("s5", "5장 · 암과 여성 질환 상세");
-
-    /* 6장 */
+    /* 5장 */
     const linkOpts = (cur) => '<option value="">연결 없음</option>' + (state.insurers || []).map((ins) => (ins.items || []).map((it) => '<option value="' + esc(it.id) + '"' + (it.id === cur ? " selected" : "") + '>' + esc((ins.name || "보험사") + " · " + it.name) + '</option>').join("")).join("");
-    h += '<section class="crp-ed-sec"><h3>6장 · 한 단계 낮춘 안</h3>' +
+    h += '<section class="crp-ed-sec"><h3>5장 · 한 단계 낮춘 안</h3>' +
       '<div class="crp-ed-grid3">' +
       '<label class="crp-ed-f"><span>작은 배지 문구</span>' + inp(topAttrs("s6", "badge"), state.s6.badge) + '</label>' +
       '<label class="crp-ed-f"><span>제목</span>' + inp(topAttrs("s6", "title"), state.s6.title) + '</label>' +
       '<label class="crp-ed-f"><span>부제</span>' + inp(topAttrs("s6", "sub"), state.s6.sub) + '</label>' +
       '</div>' +
-      '<p class="crp-ed-note">「무엇을 줄이나」 표와 보험료 계산은 위 보험사·담보의 「낮춤」 설정에서 자동으로 만들어져요. 6장 화면의 「🧪 낮출 항목 고르기」에서 체크만 바꿔도 바로 다시 계산됩니다.</p>' +
+      '<p class="crp-ed-note">「무엇을 줄이나」 표와 보험료 계산은 위 보험사·담보의 「낮춤」 설정에서 자동으로 만들어져요. 5장 화면의 「🧪 낮출 항목 고르기」에서 체크만 바꿔도 바로 다시 계산됩니다.</p>' +
       '<div class="crp-ed-rows"><div class="crp-ed-row crp-ed-row--chart crp-ed-row--head"><span>이럴 때 (보장)</span><span>추천안 (만원)</span><span>낮춘 안 (만원)</span><span>연결 담보</span><span>연결 시 낮춘 값 (만원)</span><span></span></div>';
     (state.s6.chart || []).forEach((r) => {
       h += '<div class="crp-ed-row crp-ed-row--chart">' +
@@ -990,15 +896,6 @@
       r[f] = val;
       return true;
     }
-    if (kind === "tile") {
-      const list = state.s3[el.dataset.side];
-      if (!Array.isArray(list)) return false;
-      const t = list[num(el.dataset.idx)];
-      if (!t) return false;
-      const f = el.dataset.field;
-      t[f] = el.type === "checkbox" ? !!val : val;
-      return true;
-    }
     if (kind === "chart") {
       const r = findChart(el.dataset.row);
       if (!r) return false;
@@ -1037,7 +934,7 @@
   function onRootInput(e) {
     const el = e.target.closest ? e.target.closest("[data-crp]") : null;
     if (!el) return;
-    if (el.dataset.crp === "sim") return; // 6장 시뮬레이션 조작은 change 에서 한 번만
+    if (el.dataset.crp === "sim") return; // 5장 시뮬레이션 조작은 change 에서 한 번만
     if (el.type === "checkbox") return;    // 체크박스는 change 에서
     if (!applyField(el)) return;
     saveSoon();
@@ -1278,13 +1175,6 @@
       });
     }));
 
-    const labels = next.s3.before.map((t) => t.label);
-    next.s3.before = labels.map((l, i) => ({ label: l, value: "", on: false, partial: false, color: COLORS[i % COLORS.length] }));
-    next.s3.after = labels.map((l, i) => ({ label: l, value: "", on: false, partial: false, color: COLORS[i % COLORS.length] }));
-    next.s3.beforeTitle = "지금 가입한 보장";
-    next.s3.afterTitle = "보장을 더한 뒤";
-    next.s3.foundation = "실손 · 집을 받치는 기초";
-
     next.s4.rows = []; next.s4.foot = ""; next.s4.empty = "";
     next.s5.rows = [];
     next.s6.chart = []; next.s6.keep = "";
@@ -1292,7 +1182,7 @@
     state = next;
     save();
     renderAllContent();
-    setMsg("📥 보장분석 탭의 「" + (c.name || "고객") + "」 입력을 불러왔어요 · 4~6장 표는 비워 두었으니 ✏️ 편집에서 고객 보장에 맞게 채워 주세요.");
+    setMsg("📥 보장분석 탭의 「" + (c.name || "고객") + "」 입력을 불러왔어요 · 3~5장 표는 비워 두었으니 ✏️ 편집에서 고객 보장에 맞게 채워 주세요.");
   }
 
   /* ── 서브탭 · 마운트 ─────────────────────────────────── */

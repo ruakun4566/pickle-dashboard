@@ -9,10 +9,10 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=41">
+<link rel="stylesheet" href="css/style.css?v=42">
 <link rel="stylesheet" href="css/stocks.css?v=1">
 <link rel="stylesheet" href="css/coverage.css?v=8">
-<link rel="stylesheet" href="css/coverage-report.css?v=1">
+<link rel="stylesheet" href="css/coverage-report.css?v=2">
 <link rel="stylesheet" href="css/fincheck.css?v=6">
 </head>
 <body>
@@ -114,11 +114,11 @@
 
   <main class="shell">
 
-    <!-- 화면 전환: 6개 그룹 한 줄 + 활성 그룹의 하위 탭 한 줄 (2026-12-29 21:20 R 님 텔레그램 지시로 카테고리 개편 · 웹앱도 카테고리 안으로)
-         🥒 피클데일리(피클데일리 · 뉴스 브리핑) · 🏷️ 브랜딩(든든한금융파트너스↗ · 전산↗ · SNS, 블로그, SEO글감 · 이미지 제작 · 웹앱 모음)
-         · 🎓 코칭(김미경 코칭) · 💼 재무, 리드, 보장분석(메타광고 · 재무진단 · 보장분석 · 모바일 모니터링)
+    <!-- 화면 전환: 6개 그룹 한 줄 + 활성 그룹의 하위 탭 한 줄 (2026-12-29 21:20 카테고리 개편 → 21:53 R 님 텔레그램 지시로 「웹앱 모음」 정리)
+         🥒 피클데일리(피클데일리 · 뉴스 브리핑) · 🏷️ 브랜딩(든든한금융파트너스↗ · 전산↗ · SNS, 블로그, SEO글감 · 이미지 제작)
+         · 🎓 코칭(김미경 코칭) · 💼 재무, 리드, 보장분석(메타광고 · 재무진단 · 보장분석 · 모바일 모니터링 · 치아 리드 DB↗)
          · 🧮 노후준비, 은퇴(2대연금 · 2대 vs 카드납 월적립 · 연금비교↗ · 은퇴자산계산기↗ · 종목 타점 · 연금 갭)
-         · ☕ 일상(체험단 · 기프티콘 · 마일리지, 포인트 · 하루연금 가계부↗ · 책장 · 비서팅 · 내 보험)
+         · ☕ 일상(체험단 · 기프티콘 · 마일리지, 포인트 · 하루연금 가계부↗ · 영어 학습↗ · 책장 · 비서팅 · 내 보험)
          외부 웹앱은 a.subswitch-ext(↗ · 새 탭), 대시보드 안에서만 남는 보조 탭은 .subswitch-subtle -->
     <nav class="viewswitch" id="viewSwitch" aria-label="화면 그룹 선택">
       <button type="button" class="navgroup-btn is-active" data-group="daily" aria-current="true">🥒 <span class="vl">피클데일리</span><span class="vs">데일리</span></button>
@@ -138,7 +138,6 @@
       <a class="subswitch-btn subswitch-ext" data-group="brand" href="https://ruakun4566.github.io/ddpartners-infra/" target="_blank" rel="noopener noreferrer" hidden><span class="sv-ico" aria-hidden="true">🗂️</span><span class="vl">전산</span><span class="vs">전산</span><span class="sv-ext" aria-hidden="true">↗</span></a>
       <button type="button" class="subswitch-btn" data-view="sns" data-views="sns,seo" data-group="brand" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📊</span><span class="vl">SNS, 블로그, SEO글감</span><span class="vs">SNS·SEO</span></button>
       <button type="button" class="subswitch-btn" data-view="creations" data-group="brand" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎨</span><span class="vl">이미지 제작</span><span class="vs">이미지</span></button>
-      <button type="button" class="subswitch-btn subswitch-subtle" data-view="webapps" data-group="brand" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🧩</span><span class="vl">웹앱 모음</span><span class="vs">웹앱</span></button>
 
       <button type="button" class="subswitch-btn" data-view="coaching" data-group="coaching" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📋</span><span class="vl">김미경 코칭</span><span class="vs">김미경</span></button>
 
@@ -146,6 +145,7 @@
       <button type="button" class="subswitch-btn" data-view="fincheck" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🧭</span><span class="vl">재무진단</span><span class="vs">재무진단</span></button>
       <button type="button" class="subswitch-btn" data-view="coverage" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">보장분석</span><span class="vs">보장분석</span></button>
       <button type="button" class="subswitch-btn" data-view="monitor" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✅</span><span class="vl">모바일 모니터링</span><span class="vs">모니터링</span></button>
+      <a class="subswitch-btn subswitch-ext" data-group="finance" href="https://docs.google.com/spreadsheets/d/1NV2rQoiy1bEhUpXXh2-0Animt839KJSiXilHpnfrYOU/edit" target="_blank" rel="noopener noreferrer" hidden><span class="sv-ico" aria-hidden="true">📊</span><span class="vl">치아 리드 DB</span><span class="vs">치아DB</span><span class="sv-ext" aria-hidden="true">↗</span></a>
 
       <button type="button" class="subswitch-btn" data-view="calc" data-calctab="twogen" data-group="retire" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">👨‍👧</span><span class="vl">2대연금</span><span class="vs">2대연금</span></button>
       <button type="button" class="subswitch-btn" data-view="calc" data-calctab="compare" data-group="retire" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">⚖️</span><span class="vl">2대 vs 카드납 월적립</span><span class="vs">2대vs카드</span></button>
@@ -158,6 +158,7 @@
       <button type="button" class="subswitch-btn" data-view="gifti" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🎁</span><span class="vl">기프티콘</span><span class="vs">기프티콘</span></button>
       <button type="button" class="subswitch-btn" data-view="points" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✈️</span><span class="vl">마일리지, 포인트</span><span class="vs">마일리지</span></button>
       <a class="subswitch-btn subswitch-ext" data-group="life" href="https://ruakun4566.github.io/haru-pension/" target="_blank" rel="noopener noreferrer" hidden><span class="sv-ico" aria-hidden="true">⏳</span><span class="vl">하루연금 가계부</span><span class="vs">하루연금</span><span class="sv-ext" aria-hidden="true">↗</span></a>
+      <a class="subswitch-btn subswitch-ext" data-group="life" href="https://english-study-app-livid.vercel.app/" target="_blank" rel="noopener noreferrer" hidden><span class="sv-ico" aria-hidden="true">🦉</span><span class="vl">영어 학습</span><span class="vs">영어</span><span class="sv-ext" aria-hidden="true">↗</span></a>
       <button type="button" class="subswitch-btn" data-view="books" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📚</span><span class="vl">책장</span><span class="vs">책장</span></button>
       <button type="button" class="subswitch-btn" data-view="biseoting" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">💬</span><span class="vl">비서팅</span><span class="vs">비서팅</span></button>
       <button type="button" class="subswitch-btn subswitch-subtle" data-view="insurance" data-group="life" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">내 보험</span><span class="vs">보험</span></button>
@@ -229,94 +230,6 @@
     </section>
 
     </div><!-- /viewToday -->
-
-    <!-- ── 🧩 웹앱 (내 웹앱 · 시트 바로가기 · 2026-12-24 상단 그룹 메뉴로 이동) ── -->
-    <section class="view" id="viewWebApps" hidden aria-labelledby="webAppsTitle">
-
-      <div class="hero-card">
-        <p class="hero-eyebrow">라이브 웹앱 · 시트 바로가기 · 새 탭</p>
-        <h2 id="webAppsTitle">🧩 웹앱</h2>
-        <p class="hero-sub">R 님이 만든 웹앱과 시트를 한눈에 누를 수 있는 바로가기예요.</p>
-      </div>
-
-      <!-- 내 웹앱 바로가기 · 고정 영역 ---------------------------------
-           data/dashboard.json 을 갱신해도 지워지지 않도록 index.html 에 직접 적어 둡니다.
-           새 웹앱이 배포되면 아래 목록에 카드를 하나 더 추가하세요. -->
-      <section class="block apps-shortcuts" id="appsShortcuts" aria-labelledby="appsShortcutsTitle">
-        <div class="block-head">
-          <h2 id="appsShortcutsTitle">내 웹앱 · 시트 바로가기</h2>
-          <span class="block-sub">라이브 7개 · 시트 1개 · 새 탭</span>
-        </div>
-        <div class="apps-grid">
-          <a class="app-card" href="https://ruakun4566.github.io/pickle-dashboard/" target="_blank" rel="noopener noreferrer">
-            <span class="app-ico" aria-hidden="true">🥒</span>
-            <span class="app-body">
-              <strong>피클 데일리</strong>
-              <small>지금 보는 이 화면 · 오늘 일정과 마감</small>
-            </span>
-            <span class="app-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="app-card" href="https://ruakun4566.github.io/haru-pension/" target="_blank" rel="noopener noreferrer">
-            <span class="app-ico" aria-hidden="true">⏳</span>
-            <span class="app-body">
-              <strong>하루연금</strong>
-              <small>시간 기록 → 노후 자산 장부</small>
-            </span>
-            <span class="app-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="app-card" href="https://ruakun4566.github.io/ddpartners-infra/" target="_blank" rel="noopener noreferrer">
-            <span class="app-ico" aria-hidden="true">🗂️</span>
-            <span class="app-body">
-              <strong>든든파트너스 전산</strong>
-              <small>보험 비교·계산 도구 + 보험사 47개사</small>
-            </span>
-            <span class="app-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="app-card" href="https://ruakun4566.github.io/pension-comparison-app/" target="_blank" rel="noopener noreferrer">
-            <span class="app-ico" aria-hidden="true">📊</span>
-            <span class="app-body">
-              <strong>연금 비교 웹앱</strong>
-              <small>국내·해외 연금 한눈 비교</small>
-            </span>
-            <span class="app-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="app-card" href="https://ruakun4566.github.io/retirement-calculator/" target="_blank" rel="noopener noreferrer">
-            <span class="app-ico" aria-hidden="true">🧮</span>
-            <span class="app-body">
-              <strong>은퇴자산계산기</strong>
-              <small>은퇴 시점·생활비 부족액</small>
-            </span>
-            <span class="app-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="app-card" href="https://english-study-app-livid.vercel.app/" target="_blank" rel="noopener noreferrer">
-            <span class="app-ico" aria-hidden="true">🦉</span>
-            <span class="app-body">
-              <strong>영어 학습 웹앱</strong>
-              <small>여행 영어 플래시카드 + 게임 복습</small>
-            </span>
-            <span class="app-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="app-card" href="https://your-ddpartners.vercel.app/" target="_blank" rel="noopener noreferrer">
-            <span class="app-ico" aria-hidden="true">🏛️</span>
-            <span class="app-body">
-              <strong>든든한금융파트너스</strong>
-              <small>브랜드 공식 사이트</small>
-            </span>
-            <span class="app-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="app-card" href="https://docs.google.com/spreadsheets/d/1NV2rQoiy1bEhUpXXh2-0Animt839KJSiXilHpnfrYOU/edit" target="_blank" rel="noopener noreferrer">
-            <span class="app-ico" aria-hidden="true">📊</span>
-            <span class="app-body">
-              <strong>치아보험 리드 DB</strong>
-              <small>[메타광고] 든든파트너스 치아보험 리드 DB · 리드DB 시트</small>
-            </span>
-            <span class="app-arrow" aria-hidden="true">↗</span>
-          </a>
-        </div>
-        <p class="apps-soon">모든 카드는 새 탭에서 열려요.</p>
-      </section>
-
-    </section>
 
     <!-- ── 📰 보험·경제·연금 뉴스 브리핑 ─────────────────── -->
     <section class="view" id="viewNews" hidden aria-labelledby="newsTitle">
@@ -1995,8 +1908,8 @@
 <script src="js/compare.js?v=3"></script>
 <script src="js/stocks.js?v=1"></script>
 <script src="js/coverage.js?v=9"></script>
-<script src="js/coverage-report.js?v=1"></script>
+<script src="js/coverage-report.js?v=2"></script>
 <script src="js/fincheck.js?v=7"></script>
-<script src="js/app.js?v=53"></script>
+<script src="js/app.js?v=54"></script>
 </body>
 </html>
