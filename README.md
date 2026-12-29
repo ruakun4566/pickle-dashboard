@@ -31,6 +31,8 @@
 | `css/stocks.css` · `js/stocks.js` | 📈 종목 타점 전용 스타일·렌더 (`.stk-` 접두사, 외부 CDN 없음) |
 | `css/coverage.css` · `js/coverage.js` | 🛡️ 보장분석 전용 스타일·렌더 (`.cov-` 접두사, 공개 저장소에는 가명 샘플만 · 고객 데이터는 브라우저 `localStorage` 전용) — 2026-12-28 추가 |
 | `css/fincheck.css` · `js/fincheck.js` | 🧭 1분 재무진단 전용 스타일·렌더 (`.fc-` 화면 / `.fcr-` A4 리포트, 독자 설계 · 입력·결과는 브라우저 `localStorage` `pickle-daily-fincheck-v1` 전용) — 2026-12-28 추가 |
+| `css/client-profile.css` · `js/client-profile.js` · `js/retire-engine.js` | 🔗 고객 통합 파이프라인 (2026-12-29 추가) — 공통 고객 프로필(`pickle-daily-client-profile-v1`)로 재무진단·보장분석·고객리포트 5장을 한 명의 정보로 양방향 동기화, 상단 단계 바 ①→④, 재무진단 「기존 → 변경안」 카드, ④ 전/후 & 은퇴 연동(은퇴자산계산기 자동 입력 URL · 통합 최종 리포트 인쇄/PDF). `retire-engine.js` 는 retirement-calculator 계산 엔진 미러 |
+| `js/coverage-report.js` · `css/coverage-report.css` | 📊 고객리포트 5장 (`.crp-`) — 2026-12-29 설계안 업로드(PDF 텍스트 pdf.js · 이미지 OCR Tesseract.js · 숫자 검수 화면) 추가 |
 | `scripts/update_stock_signals.py` | Yahoo Finance chart API 로 `stock-signals.json` 을 한 번에 갱신 |
 | `scripts/update_dashboard.py` | 아침 브리핑에서 `dashboard.json` 을 갱신하고 커밋·푸시 |
 | `scripts/add_creation.py` | 새로 만든 이미지·영상·문서를 `creations.json` 에 누적 (원본은 `assets/` 로 복사) |

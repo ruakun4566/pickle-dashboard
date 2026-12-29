@@ -1299,6 +1299,62 @@
     if (!state.store) state.store = emptyStore();
     state.store.draft = { answers: state.answers, step: state.step, screen: state.screen, at: Date.now() };
     saveStore(state.store);
+    pushProfile();
+  }
+
+  /* ── 🔗 공통 고객 프로필 연동 (js/client-profile.js) · 2026-12-29 ──
+     재무진단 값을 프로필(pickle-daily-client-profile-v1)로 보내고, 다른 화면에서 바뀐 프로필 값을 받아 반영한다. */
+  function pushProfile() {
+    const CP = root.PickleClientProfile;
+    if (!CP || !state.answers) return;
+    const a = state.answers;
+    const p = CP.get();
+    const patch = {
+      ageBand: a.ageBand,
+      birthYear: a.birthYear || null,
+      income: Math.round(num(a.annualIncome, 0) / 12),
+      expense: a.monthlyExpense,
+      saving: a.monthlySaving,
+      financialAssets: a.financialAssets,
+      retirementAssets: a.retirementAssets,
+      loanBalance: a.loanBalance,
+      retireAge: a.retireAge,
+      retireMonthly: a.retireMonthly,
+      publicPension: a.publicPension,
+      household: a.household
+    };
+    if (a.alias && a.alias !== "상담 고객") patch.name = a.alias;
+    else if (!p.name || p.name === "상담 고객") patch.name = a.alias || "상담 고객";
+    if (a.silson && a.silson !== "unknown") patch.silson = a.silson;
+    /* 보험료는 프로필이 원 단위 — 반올림 만원이 같으면 건드리지 않는다(고객리포트의 원 단위 보험료가 밀리지 않게) */
+    if (Math.round(num(p.monthlyPremium, 0) / 10000) !== a.monthlyPremium) patch.monthlyPremium = Math.round(a.monthlyPremium * 10000);
+    CP.update(patch, "fincheck");
+  }
+
+  function applyProfileFromCP(p, patch) {
+    if (!p) return;
+    const a = Object.assign({}, state.answers);
+    const has = (k) => (!patch || Object.prototype.hasOwnProperty.call(patch, k));
+    if (has("name") && p.name && p.name !== "상담 고객") a.alias = p.name;
+    if (has("birthYear")) a.birthYear = p.birthYear ? Number(p.birthYear) : null;
+    if (has("ageBand") && p.ageBand) a.ageBand = String(p.ageBand);
+    if (has("income") && Math.round(num(a.annualIncome, 0) / 12) !== num(p.income, 0)) a.annualIncome = Math.round(num(p.income, 0) * 12);
+    if (has("expense")) a.monthlyExpense = num(p.expense, 0);
+    if (has("saving")) a.monthlySaving = num(p.saving, 0);
+    if (has("financialAssets")) a.financialAssets = num(p.financialAssets, 0);
+    if (has("retirementAssets")) a.retirementAssets = num(p.retirementAssets, 0);
+    if (has("loanBalance")) a.loanBalance = num(p.loanBalance, 0);
+    if (has("retireAge")) a.retireAge = num(p.retireAge, 65);
+    if (has("retireMonthly")) a.retireMonthly = num(p.retireMonthly, 250);
+    if (has("publicPension")) a.publicPension = num(p.publicPension, 100);
+    if (has("household") && p.household) a.household = String(p.household);
+    if (has("silson") && p.silson && p.silson !== "unknown") a.silson = String(p.silson);
+    if (has("monthlyPremium")) a.monthlyPremium = Math.round(num(p.monthlyPremium, 0) / 10000);
+    state.answers = normalizeAnswers(a);
+    persistDraft();
+    if (state.screen === "result") state.result = compute(state.answers);
+    const view = document.getElementById(VIEW_ID);
+    if (view && !view.hidden) render();
   }
   function saveRecord() {
     const res = state.result;
@@ -1462,7 +1518,8 @@
     if (t.dataset.range || t.dataset.text) {
       state.answers = normalizeAnswers(state.answers);
       persistDraft();
-      if (t.dataset.text === "birthYear") render(); // 만 나이 파생값 표시 갱신
+      // 만 나이 파생값 표시 갱신 — 바로 render() 하면 blur 중 누른 ‘다음’ 버튼이 교체되며 클릭이 먹히지 않아 한 틱 늦춘다
+      if (t.dataset.text === "birthYear") setTimeout(render, 0);
     }
   }
 
@@ -1492,6 +1549,41 @@
       state.recordId = d.recordId || null;
       if (state.screen === "result") state.result = compute(state.answers);
     }
+    /* 🔗 공통 고객 프로필 — 다른 화면에서 바뀐 값이 있으면 반영하고, 앞으로의 변경을 구독한다 */
+    const CP = root.PickleClientProfile;
+    if (CP) {
+      CP.onChange("fincheck", applyProfileFromCP);
+      const p = CP.get();
+      const draftAt = d && d.at ? Number(d.at) : 0;
+      if (p && p.updatedAt && (!d || p.updatedAt >= draftAt) && (num(p.income, 0) > 0 || num(p.monthlyPremium, 0) > 0 || (p.name && p.name !== "상담 고객"))) {
+        state.answers = normalizeAnswers(appliedAnswers(p));
+        if (state.screen === "result") state.result = compute(state.answers);
+      } else if (p && !num(p.income, 0) && !num(p.monthlyPremium, 0) && !(p.name && p.name !== "상담 고객")) {
+        /* 프로필이 비어 있으면(첫 사용) 재무진단 기본값으로 프로필을 채운다 */
+        pushProfile();
+      }
+    }
+  }
+
+  /* 프로필 → 답변 (초기 로드용 · patch 없이 전체 반영) */
+  function appliedAnswers(p) {
+    const a = Object.assign({}, state.answers);
+    if (p.name && p.name !== "상담 고객") a.alias = p.name;
+    a.birthYear = p.birthYear ? Number(p.birthYear) : null;
+    if (p.ageBand) a.ageBand = String(p.ageBand);
+    if (Math.round(num(a.annualIncome, 0) / 12) !== num(p.income, 0)) a.annualIncome = Math.round(num(p.income, 0) * 12);
+    a.monthlyExpense = num(p.expense, 0);
+    a.monthlySaving = num(p.saving, 0);
+    a.financialAssets = num(p.financialAssets, 0);
+    a.retirementAssets = num(p.retirementAssets, 0);
+    a.loanBalance = num(p.loanBalance, 0);
+    a.retireAge = num(p.retireAge, 65);
+    a.retireMonthly = num(p.retireMonthly, 250);
+    a.publicPension = num(p.publicPension, 100);
+    if (p.household) a.household = String(p.household);
+    if (p.silson && p.silson !== "unknown") a.silson = String(p.silson);
+    if (num(p.monthlyPremium, 0) > 0) a.monthlyPremium = Math.round(num(p.monthlyPremium, 0) / 10000);
+    return a;
   }
 
   function render() {

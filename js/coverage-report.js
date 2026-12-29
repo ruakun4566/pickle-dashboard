@@ -624,6 +624,7 @@
       '<label class="crp-ed-f"><span>고객 표시명 (화면 · 백업용 · 인쇄 안 됨)</span><input type="text" autocomplete="off" data-crp="custName" value="' + esc(state.custName) + '" placeholder="예: 홍길동 (샘플)"></label>' +
       '</div>' +
       '<div class="crp-bar-btns">' +
+      '<button type="button" class="crp-btn is-accent" data-crp-act="upload-toggle">📄 설계안 업로드</button>' +
       '<button type="button" class="crp-btn is-accent" data-crp-act="edit-toggle">✏️ 편집</button>' +
       '<button type="button" class="crp-btn is-primary" data-crp-act="print">🖨️ 인쇄 / PDF 저장</button>' +
       '<button type="button" class="crp-btn" data-crp-act="export">⬇ JSON 백업</button>' +
@@ -833,9 +834,10 @@
       const raw = localStorage.getItem(LS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.insurers)) return normalizeState(parsed);
+        if (parsed && Array.isArray(parsed.insurers)) { freshSample = false; return normalizeState(parsed); }
       }
     } catch (e) { /* ignore */ }
+    freshSample = true;
     return defaultState();
   }
 
@@ -932,12 +934,15 @@
 
   /* ── 이벤트 ─────────────────────────────────────────── */
   function onRootInput(e) {
+    const upEl = e.target.closest ? e.target.closest("[data-up]") : null;
+    if (upEl) { applyUpField(upEl); return; }
     const el = e.target.closest ? e.target.closest("[data-crp]") : null;
     if (!el) return;
     if (el.dataset.crp === "sim") return; // 5장 시뮬레이션 조작은 change 에서 한 번만
     if (el.type === "checkbox") return;    // 체크박스는 change 에서
     if (!applyField(el)) return;
     saveSoon();
+    pushProfile();
     renderSlides();
   }
 
@@ -949,11 +954,20 @@
       try { fileEl.value = ""; } catch (err) { /* ignore */ }
       return;
     }
+    if (fileEl && fileEl.dataset.crpFile === "upload") {
+      const fl = fileEl.files ? Array.prototype.slice.call(fileEl.files) : [];
+      handleUploadFiles(fl);
+      try { fileEl.value = ""; } catch (err) { /* ignore */ }
+      return;
+    }
+    const upEl = e.target.closest ? e.target.closest("[data-up]") : null;
+    if (upEl) { applyUpField(upEl); return; }
     const el = e.target.closest ? e.target.closest("[data-crp]") : null;
     if (!el) return;
     if (el.dataset.crp !== "sim" && el.type !== "checkbox" && el.tagName !== "SELECT") return;
     if (!applyField(el)) return;
     saveSoon();
+    pushProfile();
     renderSlides();
   }
 
@@ -968,6 +982,21 @@
     const btn = e.target.closest ? e.target.closest("[data-crp-act]") : null;
     if (!btn) return;
     const act = btn.dataset.crpAct;
+
+    if (act === "upload-toggle") { toggleUpload(); return; }
+    if (act === "upload-close") { ui.upload.open = false; renderUpload(); return; }
+    if (act === "up-add") {
+      const last = ui.upload.rows[ui.upload.rows.length - 1] || {};
+      ui.upload.rows.push({ id: uid("up"), insurer: last.insurer || "", name: "", amount: "", premium: 0 });
+      renderUpload();
+      return;
+    }
+    if (act === "up-del") {
+      ui.upload.rows = ui.upload.rows.filter((x) => x.id !== btn.dataset.row);
+      renderUpload();
+      return;
+    }
+    if (act === "up-apply") { applyUpload(); return; }
 
     if (act === "edit-toggle") {
       ui.editorOpen = !ui.editorOpen;
@@ -984,6 +1013,7 @@
       if (!window.confirm("샘플 상태로 되돌릴까요?\n지금 리포트 편집 내용은 지워져요.")) return;
       state = defaultState();
       state.ui = { tab: "report" };
+      freshSample = false;
       save();
       renderAllContent();
       setMsg("↺ 샘플 상태로 되돌렸어요.");
@@ -1099,9 +1129,11 @@
       state = normalizeState(parsed);
       state.ui = { tab: "report" };
       ui.tab = "report";
+      freshSample = false;
       save();
       renderAllContent();
       applyTab();
+      pushProfile();
       setMsg("⬆ JSON 백업을 불러왔어요.");
     };
     reader.onerror = () => setMsg("⚠️ 파일을 읽지 못했어요.");
@@ -1180,15 +1212,425 @@
     next.s6.chart = []; next.s6.keep = "";
 
     state = next;
+    freshSample = false;
     save();
     renderAllContent();
+    pushProfile();
     setMsg("📥 보장분석 탭의 「" + (c.name || "고객") + "」 입력을 불러왔어요 · 3~5장 표는 비워 두었으니 ✏️ 편집에서 고객 보장에 맞게 채워 주세요.");
+  }
+
+  /* =========================================================
+     🔗 공통 고객 프로필 연동 (js/client-profile.js) · 2026-12-29
+     - 프로필 → 리포트: 고객 표시명 · 기존 월 보험료(s2.premBefore)
+     - 리포트 → 프로필: 고객명 · 기존 월 보험료 · 추천안/낮춘 안 월 보험료
+     - 기본 샘플 상태(freshSample)는 프로필로 내보내지 않는다 (가상 샘플이 실제 고객 값을 덮지 않게)
+     ========================================================= */
+  let freshSample = false;
+
+  function isSampleName(n) { return !str(n).trim() || /샘플/.test(str(n)); }
+
+  function pushProfile() {
+    const CP = window.PickleClientProfile;
+    if (!CP || !state || freshSample) return;
+    const added = addedTotal();
+    const premBefore = Math.max(0, Math.round(num(state.s2 && state.s2.premBefore)));
+    const patch = {
+      monthlyPremium: premBefore,
+      proposedBase: Math.round(premBefore + added),
+      proposedDown: Math.round(premBefore + reducedAdded())
+    };
+    if (!isSampleName(state.custName)) patch.name = str(state.custName).trim().slice(0, 30);
+    CP.update(patch, "report");
+  }
+
+  function applyProfileFromCP(p, patch) {
+    if (!state || !p) return;
+    let changed = false;
+    const inPatch = "name" in patch;
+    if (p.name && p.name !== state.custName && (inPatch || isSampleName(state.custName))) {
+      state.custName = p.name;
+      changed = true;
+    }
+    if ("monthlyPremium" in patch) {
+      const v = Math.max(0, Math.round(num(p.monthlyPremium)));
+      if (v !== Math.round(num(state.s2.premBefore))) { state.s2.premBefore = v; changed = true; }
+    }
+    if (changed) {
+      freshSample = false;
+      save();
+      renderToolbar();
+      renderSlides();
+      pushProfile();   // premBefore 가 바뀌었으면 추천안/낮춘 안 보험료도 다시 계산해 알린다
+    }
+  }
+
+  /* =========================================================
+     📄 설계안 업로드 (텍스트 PDF · 이미지 OCR · 숫자 검수 화면) · 2026-12-29
+     - 텍스트 PDF: pdf.js(CDN)로 글자 추출 → 보험사·월 보험료·담보명·가입금액 후보 파싱
+     - 이미지·스캔 PDF: Tesseract.js(CDN · kor+eng) OCR
+     - 결과는 바로 반영하지 않고 [숫자 검수] 표에서 확인·수정한 뒤 [리포트에 반영]을 눌러야 적용된다.
+     ========================================================= */
+  const PDFJS_BASE = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  const TESS_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js";
+
+  /* 보험사 이름 사전 (자주 보는 보험사 · 먼저 나온 것부터) */
+  const INSURER_DICT = [
+    ["삼성화재", /삼성\s*화재|삼섬\s*화재/], ["삼성생명", /삼성\s*생명|삼섬\s*생명/],
+    ["한화손보", /한화\s*손해|한화\s*손보/], ["한화생명", /한화\s*생명/],
+    ["현대해상", /현대\s*해상/], ["KB손보", /KB\s*손해|KB\s*손보/], ["KB생명", /KB\s*생명/],
+    ["메리츠화재", /메리츠\s*화재|메리츠\s*손해/], ["DB손보", /DB\s*손해|DB\s*손보|디비\s*손해/], ["DB생명", /DB\s*생명/],
+    ["NH농협생명", /농협\s*생명|NH\s*생명/], ["NH농협손보", /농협\s*손해|NH\s*손해/],
+    ["흥국화재", /흥국\s*화재/], ["흥국생명", /흥국\s*생명/], ["롯데손보", /롯데\s*손해|롯데\s*손보/],
+    ["MG손보", /MG\s*손해|MG\s*손보/], ["교보생명", /교보\s*생명/], ["신한생명", /신한\s*생명/],
+    ["동양생명", /동양\s*생명/], ["미래에셋생명", /미래에셋\s*생명/], ["AIA생명", /AIA\s*생명|에이아이에이\s*생명/],
+    ["라이나생명", /라이나/], ["처브라이프", /처브/], ["상아생명", /상아\s*생명/], ["하나손보", /하나\s*손해|하나\s*손보/]
+  ];
+
+  /* 담보명 후보 키워드 */
+  const COV_KEY_RE = /(암\s*진단|유사암|소액암|뇌혈관|뇌출혈|뇌경색|심혈관|심근경색|협심증|수술비|수술\s*\d+\s*종|\d+\s*종\s*수술|입원일당|입원일|입원\s*일당|사망보험금|사망|후유장해|장해|실손|의료비|치아|치매|간병|배상책임|운전자|골절|화상|태아|임신|출산|여성질환|여성\s*질환|진단비|치료비|항암|방사선|약물|로봇수술|중입자|통원|처방|조영|MRI|PET|수술|진단)/;
+
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      const ex = document.querySelector('script[data-crp-lib="' + src + '"]');
+      if (ex) {
+        if (ex.dataset.loaded === "1") { resolve(); return; }
+        ex.addEventListener("load", () => resolve(), { once: true });
+        ex.addEventListener("error", () => reject(new Error("외부 라이브러리를 불러오지 못했어요")), { once: true });
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = src; s.async = true;
+      s.dataset.crpLib = src;
+      s.onload = () => { s.dataset.loaded = "1"; resolve(); };
+      s.onerror = () => reject(new Error("외부 라이브러리를 불러오지 못했어요 — 네트워크를 확인하고 다시 시도해 주세요"));
+      document.head.appendChild(s);
+    });
+  }
+
+  function setUploadStatus(status, progress) {
+    ui.upload.status = status || "";
+    if (progress !== undefined) ui.upload.progress = Math.max(0, Math.min(100, Math.round(progress)));
+    renderUpload();
+  }
+
+  async function pdfTextOf(file) {
+    await loadScriptOnce(PDFJS_BASE + "pdf.min.js");
+    const lib = window.pdfjsLib;
+    if (!lib) throw new Error("pdf.js를 초기화하지 못했어요");
+    try { lib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + "pdf.worker.min.js"; } catch (e) { /* ignore */ }
+    const buf = await file.arrayBuffer();
+    const pdf = await lib.getDocument({ data: new Uint8Array(buf) }).promise;
+    let text = "";
+    const pages = Math.min(pdf.numPages, 12);
+    for (let i = 1; i <= pages; i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      /* pdf.js 는 한글을 글자 단위 아이템으로 주기도 해서 아이템 사이에 공백을 강제로 넣지 않고 그대로 붙인다
+         (원본 PDF 의 공백은 별도 아이템으로 들어 있음) */
+      let line = "";
+      tc.items.forEach((it) => { line += (it.str || "") + (it.hasEOL ? "\n" : ""); });
+      text += line + "\n";
+      setUploadStatus("PDF 글자 읽는 중… (" + i + "/" + pages + "쪽)", (i / pages) * 60);
+    }
+    return { text: text, pdf: pdf, pages: pages };
+  }
+
+  async function renderPdfPagesToDataUrls(pdf, pages) {
+    const out = [];
+    const n = Math.min(pages || 1, 3);
+    for (let i = 1; i <= n; i++) {
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale: 2.0 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+      out.push(canvas.toDataURL("image/png"));
+    }
+    return out;
+  }
+
+  async function ocrTextOf(imageLike) {
+    await loadScriptOnce(TESS_SRC);
+    const T = window.Tesseract;
+    if (!T || !T.createWorker) throw new Error("Tesseract.js 를 초기화하지 못했어요");
+    const worker = await T.createWorker("kor+eng", 1, {
+      logger: (m) => {
+        if (m && m.status && typeof m.progress === "number") {
+          const label = m.status === "recognizing text" ? "OCR 글자 인식 중…" : "OCR 모델 준비 중… (" + m.status + ")";
+          setUploadStatus(label, m.progress * 100);
+        }
+      }
+    });
+    try {
+      const res = await worker.recognize(imageLike);
+      return (res && res.data && res.data.text) || "";
+    } finally {
+      try { await worker.terminate(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  /* 글자 → 숫자 (만원 등 단위를 함께 돌려준다) */
+  function parseAmounts(line) {
+    const out = [];
+    const re = /(\d{1,3}(?:,\d{3})+|\d+)\s*(억|만)\s*원?/g;
+    let m;
+    while ((m = re.exec(line))) {
+      out.push({ text: m[1] + m[2] + "원", value: num(m[1]) * (m[2] === "억" ? 10000 : 1) });
+    }
+    return out;
+  }
+  function parseWon(line) {
+    const out = [];
+    const re = /(\d{1,3}(?:,\d{3})+|\d{4,})\s*원/g;
+    let m;
+    while ((m = re.exec(line))) out.push(num(m[1]));
+    return out;
+  }
+  function insurerIn(line) {
+    for (let i = 0; i < INSURER_DICT.length; i++) if (INSURER_DICT[i][1].test(line)) return INSURER_DICT[i][0];
+    return "";
+  }
+
+  /* 설계안 글자 → 후보 담보 행 (보험사 · 담보명 · 보장 금액 · 월 보험료(원)) */
+  function parseProposalText(rawText) {
+    const text = str(rawText).replace(/\r/g, "");
+    const lines = text.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l.length > 1);
+    const rows = [];
+    let curInsurer = "";
+    let totalPremium = 0;
+
+    lines.forEach((line) => {
+      const ins = insurerIn(line);
+      if (ins) curInsurer = ins;
+      const amts = parseAmounts(line);
+      const wons = parseWon(line);
+      const nums = (line.match(/\d{1,3}(?:,\d{3})+|\d{4,}/g) || []).map((x) => num(x));
+      const hasCov = COV_KEY_RE.test(line);
+      const looksTotal = /(합계|총\s*보험료|월\s*납입|납입\s*보험료|합\s*계)/.test(line);
+      if (looksTotal && wons.length) {
+        const big = Math.max.apply(null, wons);
+        if (big > totalPremium) totalPremium = big;
+      }
+      if (!hasCov) return;
+      /* 담보명: 숫자·원·특수문자를 뺀 글자 중 첫 키워드 주변 */
+      let name = line.replace(/[\d,]+(?:\.\d+)?\s*(?:억|만)?\s*(?:원|뭔|몬|웜)?/g, " ")
+        .replace(/[|:;\[\]()]/g, " ").replace(/\s+/g, " ")
+        .replace(/^(?:월|납|보험료|담보|가입|가입금액|보장금액|보장)\s*/g, "").trim()
+        .replace(/\s*(?:원|뭔|몬|웜)$/g, "").trim();
+      if (!name) return;
+      if (name.length > 34) {
+        const km = line.match(COV_KEY_RE);
+        name = km ? km[0] : name.slice(0, 34);
+      }
+      /* 월 보험료: 같은 줄의 원 단위 숫자 중 보장금액(만원·억)으로 안 잡힌 것 */
+      let premium = 0;
+      if (wons.length) premium = Math.max.apply(null, wons);
+      const amount = amts.length ? amts[amts.length - 1].text : "";
+      const amtVal = amts.length ? amts[amts.length - 1].value : 0;   // 만원 단위
+      if (!premium) {
+        /* OCR 이 ‘원’을 다른 글자로 읽어도(예: 뭔) 보장금액이 아닌 숫자를 월 보험료로 잡는다 */
+        nums.forEach((n) => { if (n !== amtVal && n > premium) premium = n; });
+      }
+      if (premium > 0 && amts.length && premium === amtVal * 10000) premium = 0; // 같은 숫자를 보장금액과 보험료로 두 번 잡은 경우
+      if (!premium && !amount) return;
+      rows.push({ id: uid("up"), insurer: curInsurer || "", name: name.slice(0, 40), amount: amount, premium: premium });
+    });
+
+    /* 너무 많은 행(글자 노이즈)은 앞 30개까지만 */
+    const trimmed = rows.slice(0, 30);
+    const sumPrem = trimmed.reduce((s, r) => s + num(r.premium), 0) || totalPremium;
+    return { rows: trimmed, sumPremium: sumPrem, hit: trimmed.length };
+  }
+
+  function toggleUpload() {
+    ui.upload.open = !ui.upload.open;
+    if (ui.upload.open) {
+      if (!ui.upload.premBefore) ui.upload.premBefore = Math.max(0, Math.round(num(state.s2 && state.s2.premBefore)));
+      if (!ui.upload.name) {
+        const CP = window.PickleClientProfile;
+        const p = CP ? CP.get() : null;
+        ui.upload.name = (p && p.name) ? p.name : (isSampleName(state.custName) ? "" : state.custName);
+      }
+    }
+    renderUpload();
+    const el = $("#crpUpload");
+    if (ui.upload.open && el && el.scrollIntoView) { try { el.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { /* ignore */ } }
+  }
+
+  async function handleUploadFiles(files) {
+    const list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+    ui.upload.open = true;
+    ui.upload.busy = true;
+    ui.upload.error = "";
+    ui.upload.rows = [];
+    ui.upload.done = false;
+    ui.upload.progress = 0;
+    ui.upload.status = "파일 준비 중…";
+    ui.upload.source = list.map((f) => f.name).join(", ");
+    renderUpload();
+
+    let text = "";
+    try {
+      for (let i = 0; i < list.length; i++) {
+        const f = list[i];
+        const isPdf = /\.pdf$/i.test(f.name) || f.type === "application/pdf";
+        const basePct = (i / list.length) * 100;
+        if (isPdf) {
+          setUploadStatus("📄 " + f.name + " · PDF 글자 추출 중…", basePct);
+          const res = await pdfTextOf(f);
+          const t = str(res.text).replace(/\s+/g, "").length;
+          if (t >= 20) {
+            text += res.text + "\n";
+          } else {
+            setUploadStatus("📄 " + f.name + " · 글자가 없는 스캔 PDF예요 — 이미지로 바꿔 OCR 중…", basePct + 5);
+            const urls = await renderPdfPagesToDataUrls(res.pdf, res.pages);
+            for (let k = 0; k < urls.length; k++) {
+              text += (await ocrTextOf(urls[k])) + "\n";
+            }
+          }
+        } else if (/^image\//.test(f.type) || /\.(png|jpe?g|webp|bmp)$/i.test(f.name)) {
+          setUploadStatus("🖼️ " + f.name + " · OCR 글자 인식 중…", basePct);
+          const dataUrl = await new Promise((resolve, reject) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(String(fr.result || ""));
+            fr.onerror = () => reject(new Error("이미지 파일을 읽지 못했어요"));
+            fr.readAsDataURL(f);
+          });
+          text += (await ocrTextOf(dataUrl)) + "\n";
+        } else {
+          throw new Error("PDF·이미지(PNG·JPG) 파일만 지원해요: " + f.name);
+        }
+      }
+      setUploadStatus("담보·보험료 찾는 중…", 100);
+      const parsed = parseProposalText(text);
+      ui.upload.rows = parsed.rows;
+      ui.upload.sumPremium = parsed.sumPremium;
+      ui.upload.charCount = text.replace(/\s+/g, "").length;
+      ui.upload.rawText = text.slice(0, 4000);
+      if (!parsed.rows.length) {
+        ui.upload.error = "자동으로 담보·보험료를 찾지 못했어요. 글자는 읽었으니 아래 [+ 행 추가]로 직접 넣거나, [읽힌 글자 보기]를 참고해 주세요.";
+      }
+      ui.upload.done = true;
+    } catch (err) {
+      ui.upload.error = "업로드 처리에 실패했어요: " + (err && err.message ? err.message : "알 수 없는 오류") + " — [다시 시도] 또는 [+ 행 추가]로 직접 입력할 수 있어요.";
+      ui.upload.done = true;
+    }
+    ui.upload.busy = false;
+    renderUpload();
+  }
+
+  function applyUpField(el) {
+    const kind = el.dataset.up;
+    const v = el.value;
+    if (kind === "name") { ui.upload.name = String(v); return; }
+    if (kind === "premBefore") { ui.upload.premBefore = Math.max(0, Math.round(num(v))); return; }
+    const row = ui.upload.rows.filter((r) => r.id === el.dataset.row)[0];
+    if (!row) return;
+    if (kind === "insurer") row.insurer = String(v);
+    else if (kind === "itemName") row.name = String(v);
+    else if (kind === "amount") row.amount = String(v);
+    else if (kind === "premium") row.premium = Math.max(0, Math.round(num(v)));
+  }
+
+  function applyUpload() {
+    const rows = (ui.upload.rows || []).filter((r) => str(r.name).trim() || num(r.premium) > 0 || str(r.amount).trim());
+    if (!rows.length) {
+      ui.upload.error = "반영할 행이 없어요. [+ 행 추가]로 담보를 적어 주세요.";
+      renderUpload();
+      return;
+    }
+    /* 보험사별로 묶기 (최대 3곳 · 남는 보험사는 마지막 곳에 합침) */
+    const groups = [];
+    rows.forEach((r) => {
+      const nm = str(r.insurer).trim() || "보험사 미입력";
+      let g = groups.filter((x) => x.name === nm)[0];
+      if (!g) {
+        if (groups.length >= 3) g = groups[2];
+        else { g = { name: nm, items: [] }; groups.push(g); }
+      }
+      g.items.push(mkItem(uid("it"), str(r.name).trim() || "담보", str(r.amount).trim() || "-", num(r.premium)));
+    });
+    state.insurers = groups.map((g, i) => ({ id: uid("ins"), name: g.name, color: COLORS[i % COLORS.length], items: g.items }));
+    state.s2.premBefore = Math.max(0, Math.round(num(ui.upload.premBefore)));
+    if (str(ui.upload.name).trim()) state.custName = str(ui.upload.name).trim();
+    state.s2.rows = [];
+    state.insurers.forEach((ins) => (ins.items || []).forEach((it) => {
+      state.s2.rows.push({
+        id: uid("r"), group: it.name, before: "—",
+        after: (it.amount && it.amount !== "-") ? it.amount : "추가",
+        source: ins.name, hl: true
+      });
+    }));
+    state.s4.rows = []; state.s4.foot = ""; state.s4.empty = "";
+    state.s5.rows = [];
+    state.s6.chart = []; state.s6.keep = "";
+    state.s1.callout = "설계안에서 읽은 담보를 보험사별로 정리했습니다.\n겹치는 보장은 줄이고 필요한 보장만 남겼습니다.";
+    freshSample = false;
+    ui.upload.open = false;
+    save();
+    renderAllContent();
+    pushProfile();
+    setMsg("📄 설계안을 반영했어요 · 담보 " + rows.length + "개 / 보험사 " + state.insurers.length + "곳 · 3~5장 표는 비워 두었으니 ✏️ 편집에서 채워 주세요.");
+  }
+
+  function renderUpload() {
+    const box = $("#crpUpload");
+    if (!box) return;
+    if (!ui.upload.open) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    const u = ui.upload;
+    const sumPrem = (u.rows || []).reduce((s, r) => s + num(r.premium), 0);
+    let h = '<div class="crp-up-head"><h3>📄 설계안 업로드 — 숫자 검수 화면</h3>' +
+      '<button type="button" class="crp-btn crp-btn--sm" data-crp-act="upload-close">닫기 ✕</button></div>' +
+      '<p class="crp-up-guide">텍스트 PDF는 글자를 그대로 뽑고, 사진·캡처·스캔 PDF는 브라우저 안에서 OCR(한국어+영어)로 읽어요. ' +
+      '읽은 결과는 <b>아래 표에서 확인·수정한 뒤 [리포트에 반영]</b>을 눌러야 적용됩니다. 파일은 서버로 보내지 않아요.</p>' +
+      '<div class="crp-up-file"><label class="crp-btn is-accent crp-filebtn">📎 파일 선택 (PDF · PNG · JPG)' +
+      '<input type="file" accept=".pdf,application/pdf,image/*" multiple data-crp-file="upload" hidden' + (u.busy ? " disabled" : "") + '></label>' +
+      (u.source ? '<span class="crp-up-src">' + esc(u.source) + '</span>' : '') + '</div>';
+    if (u.busy || u.status) {
+      h += '<div class="crp-up-prog"><div class="crp-up-bar"><i style="width:' + (u.busy ? u.progress : (u.done ? 100 : 0)) + '%"></i></div>' +
+        '<span>' + esc(u.status || "") + '</span></div>';
+    }
+    if (u.error) h += '<p class="crp-up-err">⚠️ ' + esc(u.error) + '</p>';
+    if (u.rawText) {
+      h += '<details class="crp-up-raw"><summary>읽힌 글자 보기 (참고용 · ' + (u.charCount || 0) + '자)</summary><pre>' + esc(u.rawText) + '</pre></details>';
+    }
+    if (u.done && (u.rows || []).length) {
+      h += '<div class="crp-up-review">' +
+        '<div class="crp-up-top">' +
+        '<label class="crp-ed-f"><span>고객명</span><input type="text" autocomplete="off" data-up="name" value="' + esc(u.name) + '"></label>' +
+        '<label class="crp-ed-f"><span>기존 월 보험료 (원) — 지금 내고 있는 보험료</span><input type="number" inputmode="numeric" min="0" data-up="premBefore" value="' + esc(u.premBefore) + '"></label>' +
+        '<div class="crp-up-sum"><span>설계안 월 보험료 합계</span><b>' + won(sumPrem) + '</b></div>' +
+        '</div>' +
+        '<div class="crp-up-table-wrap"><table class="crp-table crp-up-table"><thead><tr><th>보험사</th><th>담보명 (보장)</th><th>보장 금액</th><th>월 보험료(원)</th><th></th></tr></thead><tbody>';
+      (u.rows || []).forEach((r) => {
+        h += '<tr>' +
+          '<td><input type="text" autocomplete="off" data-up="insurer" data-row="' + esc(r.id) + '" value="' + esc(r.insurer) + '" placeholder="삼성화재"></td>' +
+          '<td><input type="text" autocomplete="off" data-up="itemName" data-row="' + esc(r.id) + '" value="' + esc(r.name) + '" placeholder="담보명"></td>' +
+          '<td><input type="text" autocomplete="off" data-up="amount" data-row="' + esc(r.id) + '" value="' + esc(r.amount) + '" placeholder="3,000만원"></td>' +
+          '<td><input type="number" inputmode="numeric" min="0" step="100" data-up="premium" data-row="' + esc(r.id) + '" value="' + num(r.premium) + '"></td>' +
+          '<td><button type="button" class="crp-x" data-crp-act="up-del" data-row="' + esc(r.id) + '" aria-label="행 삭제">✕</button></td>' +
+          '</tr>';
+      });
+      h += '</tbody></table></div>' +
+        '<div class="crp-up-acts">' +
+        '<button type="button" class="crp-btn crp-btn--sm" data-crp-act="up-add">+ 행 추가</button>' +
+        '<button type="button" class="crp-btn is-primary" data-crp-act="up-apply">✅ 리포트에 반영</button>' +
+        '<span class="crp-up-note">반영하면 1·2장의 보험사·담보·보험료와 기존 월 보험료가 바꿔지고, 공통 고객 프로필의 ‘변경 월 보험료’도 함께 계산됩니다.</span>' +
+        '</div></div>';
+    }
+    box.innerHTML = h;
   }
 
   /* ── 서브탭 · 마운트 ─────────────────────────────────── */
   let state = null;
   let mounted = false;
-  const ui = { tab: "original", editorOpen: false, simOpen: false };
+  const ui = { tab: "original", editorOpen: false, simOpen: false,
+    upload: { open: false, busy: false, done: false, status: "", progress: 0, rows: [], premBefore: 0, name: "", source: "", error: "", rawText: "", charCount: 0, sumPremium: 0 } };
 
   function applyTab() {
     const view = document.getElementById(VIEW_ID);
@@ -1212,6 +1654,7 @@
     }
     applyTab();
     if (ui.tab === "report") renderSlides();
+    if (window.PickleClientProfile && window.PickleClientProfile.syncSteps) window.PickleClientProfile.syncSteps();
   }
 
   function bindRoot(root) {
@@ -1251,6 +1694,7 @@
       root.innerHTML =
         '<div class="crp-toolbar crp-noprint" id="crpToolbar"></div>' +
         '<p class="crp-msg crp-noprint" id="crpMsg" role="status" aria-live="polite" hidden></p>' +
+        '<div class="crp-upload crp-noprint" id="crpUpload" hidden></div>' +
         '<details class="crp-editor crp-noprint" id="crpEditor"></details>' +
         '<div class="crp-slides" id="crpSlides"></div>';
       view.appendChild(root);
@@ -1268,6 +1712,20 @@
     ui.tab = state.ui && state.ui.tab === "report" ? "report" : "original";
     ui.editorOpen = false;
     ui.simOpen = false;
+    ui.upload = { open: false, busy: false, done: false, status: "", progress: 0, rows: [], premBefore: 0, name: "", source: "", error: "", rawText: "", charCount: 0, sumPremium: 0 };
+
+    /* 🔗 공통 고객 프로필 워밍 스타트: 고객리포트를 한 번도 저장한 적이 없으면(freshSample)
+       프로필의 이름·기존 월 보험료를 기본값으로 채워 둔다. */
+    const CP = window.PickleClientProfile;
+    if (CP) {
+      const p = CP.get();
+      if (freshSample && p) {
+        if (p.name && isSampleName(state.custName)) state.custName = p.name;
+        if (num(p.monthlyPremium) > 0) state.s2.premBefore = Math.round(num(p.monthlyPremium));
+      }
+      CP.onChange("report", applyProfileFromCP);
+    }
+
     if (!ensureMounted()) return;
     renderAllContent();
     applyTab();
@@ -1286,6 +1744,10 @@
     setTab: setTab,
     openOriginal: function () { setTab("original"); },
     storeKey: LS_KEY,
+    slidesHtml: slidesHtml,
+    getState: function () { return state; },
+    parseProposalText: parseProposalText,
+    isFreshSample: function () { return freshSample; }
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

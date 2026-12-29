@@ -6337,7 +6337,7 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", coverage: "#viewCoverage", fincheck: "#viewFincheck", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", stocks: "#viewStocks", creations: "#viewCreations" };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", coverage: "#viewCoverage", fincheck: "#viewFincheck", final: "#viewFinal", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", stocks: "#viewStocks", creations: "#viewCreations" };
   /* ── 상단 메뉴 그룹 (2026-12-24 그룹 메뉴 → 2026-12-29 21:20 R 님 텔레그램 지시로 카테고리 개편 · 웹앱도 카테고리 안으로)
      그룹 버튼·하위 탭 버튼은 index.html(#viewSwitch · #subSwitch)에 있고, 여기서는 그룹↔화면 연결만 한다.
      · 그룹을 누르면 그 그룹에서 마지막으로 보던 하위 탭(없으면 첫 탭)으로 간다.
@@ -6348,7 +6348,7 @@
     daily: ["today", "news"],
     brand: ["sns", "seo", "creations"],
     coaching: ["coaching"],
-    finance: ["metaleads", "fincheck", "coverage", "monitor"],
+    finance: ["metaleads", "fincheck", "coverage", "final", "monitor"],
     retire: ["calc", "stocks"],
     life: ["trials", "gifti", "points", "books", "biseoting", "insurance"],
   };
@@ -6457,11 +6457,19 @@
     } else if (v === "fincheck") {
       // 🧭 1분 재무진단 (2026-12-28) — 입력·결과는 localStorage 전용, JS 모듈이 자체 렌더
       if (window.PickleFincheck && window.PickleFincheck.render) window.PickleFincheck.render();
+    } else if (v === "final") {
+      // 🔗 ④ 전/후 & 은퇴 연동 (2026-12-29) — js/client-profile.js 가 자체 렌더
+      if (window.PickleClientProfile && window.PickleClientProfile.renderFinal) window.PickleClientProfile.renderFinal();
     } else if (v !== "today") {
       ensureSub(v);
     }
     updateShareBar();
+    // 🔗 고객 파이프라인 스텝 바(①→④) 활성 표시 동기화 (js/client-profile.js)
+    if (window.PickleClientProfile && window.PickleClientProfile.syncSteps) window.PickleClientProfile.syncSteps();
   }
+
+  /* 다른 모듈(js/client-profile.js 등)이 화면 전환을 부를 수 있게 공개 */
+  window.PickleApp = { setView: setView, currentView: () => state.view };
 
   let subResizeTimer = null;
   function onResize() {

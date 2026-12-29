@@ -599,6 +599,39 @@
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({ version: 1, activeId: store.activeId, customers: store.customers }));
     } catch (e) { /* 저장 공간 부족 등은 무시 */ }
+    if (!suppressPush) pushProfileFromActive();
+  }
+
+  /* ── 🔗 공통 고객 프로필 연동 (js/client-profile.js) · 2026-12-29
+     보장분석의 현재 고객(이름·출생연도·성별·실손) ↔ 공통 프로필. 가상 샘플 고객은 내보내지 않는다. */
+  let suppressPush = false;
+  function pushProfileFromActive() {
+    const CP = window.PickleClientProfile;
+    if (!CP) return;
+    const c = activeCustomer();
+    if (!c || !c.name || /샘플/.test(String(c.name))) return;
+    const patch = { name: String(c.name).slice(0, 30) };
+    if (c.birthYear) patch.birthYear = num(c.birthYear);
+    if (c.gender === "M" || c.gender === "F") patch.gender = c.gender;
+    if (c.silson && c.silson !== "unknown") patch.silson = String(c.silson);
+    CP.update(patch, "coverage");
+  }
+  function applyProfileFromCP(p, patch) {
+    const c = activeCustomer();
+    if (!c || !p) return;
+    const has = (k) => (!patch || Object.prototype.hasOwnProperty.call(patch, k));
+    let ch = false;
+    if (has("name") && p.name && p.name !== c.name) { c.name = p.name; ch = true; }
+    if (has("birthYear") && p.birthYear && num(p.birthYear) !== num(c.birthYear)) { c.birthYear = num(p.birthYear); ch = true; }
+    if (has("gender") && (p.gender === "M" || p.gender === "F") && p.gender !== c.gender) { c.gender = p.gender; ch = true; }
+    if (has("silson") && SILSON_KEYS.indexOf(String(p.silson)) >= 0 && String(p.silson) !== c.silson) { c.silson = String(p.silson); ch = true; }
+    if (!ch) return;
+    suppressPush = true;
+    try {
+      touch(c);
+      save();
+      renderAll();
+    } finally { suppressPush = false; }
   }
   function activeCustomer() {
     if (!store.activeId) return null;
@@ -3717,9 +3750,16 @@
   }
   /* ── 공개 API ───────────────────────────────────────── */
   store = loadStore();
+  let cpBound = false;
 
   function render() {
     bind();
+    if (!cpBound && window.PickleClientProfile) {
+      cpBound = true;
+      window.PickleClientProfile.onChange("coverage", applyProfileFromCP);
+      /* 다른 화면에서 이미 바꿔 둔 프로필이 있으면 현재 고객에 반영 (재무진단 → 보장분석 자동 이어가기) */
+      try { applyProfileFromCP(window.PickleClientProfile.get(), null); } catch (e) { /* ignore */ }
+    }
     renderAll();
     /* 📊 고객 리포트 서브탭(js/coverage-report.js) — 마운트·서브탭 상태 동기화 */
     if (window.PickleCoverageReport) window.PickleCoverageReport.onView();

@@ -6,7 +6,7 @@
    ========================================================= */
 
 /* 보장분석 탭이 「고객 리포트」 모드일 때 기존 보장분석 화면 숨김 (서브탭 바·리포트 루트만 남김) */
-#viewCoverage.crp-on > *:not(.crp-subnav):not(#covReportRoot) { display: none !important; }
+#viewCoverage.crp-on > *:not(.crp-subnav):not(#covReportRoot):not(.cp-steps):not(.cp-bar) { display: none !important; }
 
 .crp-root {
   --crp-cream: #FFF8EE;
@@ -295,6 +295,45 @@
   .crp-t1 .crp-cprem { white-space: normal; }
   .crp-premcell { flex-wrap: wrap; }
 }
+
+/* ── 📄 설계안 업로드 · 숫자 검수 화면 (2026-12-29) ─────── */
+.crp-upload {
+  margin: 10px 0 0;
+  padding: 12px 12px 14px;
+  background: #fff;
+  border: 1px solid #E5BA45;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(74, 56, 33, .06);
+}
+.crp-up-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.crp-up-head h3 { margin: 0; font-size: 14px; font-weight: 800; color: var(--crp-navy); }
+.crp-up-guide { margin: 0 0 8px; font-size: 11.5px; color: #6b7280; line-height: 1.55; }
+.crp-up-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.crp-up-src { font-size: 11.5px; color: #7b8794; word-break: break-all; }
+.crp-up-prog { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 12px; color: #5a4500; }
+.crp-up-bar { flex: 1 1 120px; height: 8px; border-radius: 6px; background: #F0EADB; overflow: hidden; }
+.crp-up-bar i { display: block; height: 100%; background: #E5BA45; border-radius: 6px; transition: width .25s; }
+.crp-up-err { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #FDECEA; border: 1px solid #F2C4BF; color: #8A1C14; font-size: 12px; line-height: 1.5; }
+.crp-up-raw { margin: 8px 0 0; font-size: 11.5px; color: #6b7280; }
+.crp-up-raw summary { cursor: pointer; font-weight: 700; }
+.crp-up-raw pre { max-height: 180px; overflow: auto; background: #FAF7EF; border: 1px solid #EDE7DA; border-radius: 8px; padding: 8px; white-space: pre-wrap; word-break: break-all; font-size: 11px; }
+.crp-up-review { margin-top: 10px; }
+.crp-up-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.crp-up-top .crp-ed-f { flex: 1 1 180px; }
+.crp-up-sum { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #6b7280; font-weight: 600; padding: 0 0 6px; }
+.crp-up-sum b { font-size: 14px; color: var(--crp-navy); }
+.crp-up-table-wrap { overflow-x: auto; margin-top: 8px; border: 1px solid #EDE7DA; border-radius: 10px; }
+.crp-up-table { min-width: 620px; }
+.crp-up-table th { background: #F7F3E8; color: #6b7280; font-size: 11px; font-weight: 800; padding: 6px 6px; }
+.crp-up-table td { padding: 4px 4px; border-top: 1px solid #F1ECE0; }
+.crp-up-table input { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; border: 1px solid #DAD3C3; border-radius: 7px; padding: 5px 6px; background: #fff; color: var(--crp-ink); min-width: 0; }
+.crp-up-table th:nth-child(1), .crp-up-table td:nth-child(1) { width: 15%; }
+.crp-up-table th:nth-child(2), .crp-up-table td:nth-child(2) { width: 32%; }
+.crp-up-table th:nth-child(3), .crp-up-table td:nth-child(3) { width: 17%; }
+.crp-up-table th:nth-child(4), .crp-up-table td:nth-child(4) { width: 16%; }
+.crp-up-table th:nth-child(5), .crp-up-table td:nth-child(5) { width: 36px; }
+.crp-up-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.crp-up-note { flex: 1 1 200px; font-size: 11px; color: #7b8794; line-height: 1.45; }
 
 /* ── 인쇄: A4 1장 = 슬라이드 1장 ─────────────────────── */
 @page crp { size: A4 portrait; margin: 0; }

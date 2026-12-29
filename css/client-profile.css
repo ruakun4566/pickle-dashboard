@@ -1,0 +1,286 @@
+/* =========================================================
+   🔗 고객 통합 파이프라인 스타일 · 2026-12-29 · css/client-profile.css
+   - .cp- : 단계 바(①→④) · 공통 고객 프로필 바 · 기존→변경안 카드 · ④ 통합 최종 화면
+   - .fin-: 통합 최종 리포트(인쇄 / PDF 전용, A4 1장 단위 .fin-page · body.print-final)
+   ========================================================= */
+
+/* ── 단계 바 ①→②→③→④ ─────────────────────────────────── */
+.cp-steps {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  margin: 10px 0 6px;
+  padding: 6px;
+  border: 1px solid var(--line, #e5e0d5);
+  border-radius: 14px;
+  background: var(--card, #fff);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.cp-step {
+  appearance: none;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-2, #3b4a63);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cp-step:hover { background: var(--accent-soft, #f2f6f2); }
+.cp-step-n {
+  flex: none;
+  width: 20px; height: 20px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: var(--line, #e5e0d5);
+  color: var(--ink-2, #3b4a63);
+  font-size: 11px; font-weight: 800;
+}
+.cp-step.is-active {
+  border-color: var(--accent, #0f5132);
+  background: var(--accent-soft, #eaf3ec);
+  color: var(--accent-ink, #0f5132);
+}
+.cp-step.is-active .cp-step-n { background: var(--accent, #0f5132); color: #fff; }
+.cp-step-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cp-step .vs { display: none; }
+.cp-step-arrow { flex: none; align-self: center; color: #b6bcc8; font-size: 11px; }
+
+@media (max-width: 640px) {
+  .cp-step { font-size: 11px; padding: 7px 5px; gap: 4px; }
+  .cp-step .vl { display: none; }
+  .cp-step .vs { display: inline; }
+  .cp-step-arrow { font-size: 10px; }
+}
+
+/* ── 공통 고객 프로필 바 ───────────────────────────────── */
+.cp-bar {
+  margin: 8px 0 4px;
+  border: 1px solid var(--line, #e5e0d5);
+  border-radius: 14px;
+  background: var(--card, #fff);
+  overflow: hidden;
+}
+.cp-bar-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-2, #3b4a63);
+}
+.cp-bar-sum::-webkit-details-marker { display: none; }
+.cp-bar-sum::before { content: "▸"; color: #8a94a6; font-size: 11px; }
+.cp-bar[open] > .cp-bar-sum::before { content: "▾"; }
+.cp-bar-t { font-weight: 800; color: var(--ink, #1f2937); }
+.cp-bar-v { font-weight: 700; color: var(--accent-ink, #0f5132); }
+.cp-bar-hint { flex: 1 1 100%; font-size: 11px; color: #7b8794; }
+.cp-bar-body { padding: 2px 12px 12px; border-top: 1px dashed var(--line, #e5e0d5); }
+.cp-bar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+}
+.cp-f { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: #6b7280; min-width: 0; }
+.cp-f input, .cp-f select {
+  font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink, #1f2937);
+  border: 1px solid var(--line-strong, #d6d3c8); border-radius: 8px;
+  padding: 7px 8px; background: var(--card, #fff); min-width: 0; width: 100%;
+  box-sizing: border-box;
+}
+.cp-f input[readonly] { background: var(--accent-soft, #f2f6f2); color: var(--accent-ink, #0f5132); }
+.cp-der { margin: 10px 0 0; font-size: 11.5px; color: var(--ink-2, #3b4a63); line-height: 1.5; }
+
+/* ── 「기존 → 변경안」 카드 ─────────────────────────────── */
+.cp-ba-card {
+  margin: 10px 0 4px;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--line, #e5e0d5);
+  border-radius: 14px;
+  background: var(--card, #fff);
+  color: var(--ink, #1f2937);
+}
+.cp-ba-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-bottom: 8px; }
+.cp-ba-head h3 { margin: 0; font-size: 14px; font-weight: 800; }
+.cp-ba-mode { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--accent-soft, #f2f6f2); }
+.cp-mode-btn {
+  appearance: none; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: 11.5px; font-weight: 700; color: var(--ink-2, #3b4a63);
+  padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+}
+.cp-mode-btn.is-on { background: var(--accent, #0f5132); color: #fff; }
+.cp-ba-empty { margin: 0 0 8px; padding: 9px 10px; border-radius: 10px; background: #fff7e0; color: #6b4e00; font-size: 12px; line-height: 1.5; }
+.cp-ba-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cp-ba-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 480px; }
+.cp-ba-table th, .cp-ba-table td { padding: 7px 8px; border-bottom: 1px solid var(--line, #ece7da); text-align: left; vertical-align: middle; }
+.cp-ba-table thead th { font-size: 11px; color: #7b8794; font-weight: 700; background: var(--accent-soft, #f7f5ee); }
+.cp-ba-table tbody th { font-weight: 700; color: var(--ink-2, #3b4a63); }
+.cp-ba-table td:nth-child(2) { color: #7b8794; white-space: nowrap; }
+.cp-ba-table td:nth-child(3) { font-weight: 800; white-space: nowrap; }
+.cp-ba-d { font-weight: 800; white-space: nowrap; color: var(--ink-2, #3b4a63); }
+.cp-ba-d.is-good { color: #0f7a45; }
+.cp-ba-d.is-warn { color: #b45309; }
+.cp-ba-note { margin: 8px 0 0; font-size: 11px; color: #7b8794; line-height: 1.5; }
+
+/* ── ④ 통합 최종 화면 ──────────────────────────────────── */
+.cp-final-sec {
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid var(--line, #e5e0d5);
+  border-radius: 14px;
+  background: var(--card, #fff);
+  color: var(--ink, #1f2937);
+}
+.cp-final-sec > h3 { margin: 0 0 8px; font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.cp-n { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent, #0f5132); color: #fff; font-size: 11px; }
+.cp-final-p { margin: 0 0 8px; font-size: 12px; color: var(--ink-2, #3b4a63); line-height: 1.55; }
+.cp-cond { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.cp-cond span { font-size: 11.5px; padding: 5px 8px; border-radius: 8px; background: var(--accent-soft, #f2f6f2); color: var(--ink-2, #3b4a63); }
+.cp-cond b { color: var(--ink, #1f2937); }
+.cp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.cp-kpi { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--line, #e5e0d5); border-radius: 12px; background: var(--card-soft, #faf9f5); }
+.cp-kpi span { font-size: 11px; color: #7b8794; font-weight: 700; }
+.cp-kpi b { font-size: 17px; font-weight: 800; color: var(--ink, #1f2937); letter-spacing: -.01em; }
+.cp-kpi i { font-style: normal; font-size: 11px; color: #7b8794; line-height: 1.4; }
+.cp-kpi.is-accent { border-color: #b9d8c3; background: var(--accent-soft, #eaf3ec); }
+.cp-kpi.is-accent b { color: var(--accent-ink, #0f5132); }
+.cp-kpi.is-warn b { color: #b45309; }
+.cp-kpi.is-bad b { color: #b91c1c; }
+.cp-kpi.is-good b { color: #0f7a45; }
+.cp-stored { margin: 8px 0 0; font-size: 11.5px; color: var(--ink-2, #3b4a63); }
+.cp-final-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.cp-url { font-size: 10.5px; color: #8a94a6; word-break: break-all; }
+.cp-btn {
+  appearance: none; display: inline-flex; align-items: center; gap: 5px;
+  padding: 9px 12px; border: 1px solid var(--line-strong, #d6d3c8); border-radius: 10px;
+  background: var(--card, #fff); color: var(--ink-2, #3b4a63);
+  font: inherit; font-size: 12.5px; font-weight: 800; line-height: 1.2; cursor: pointer;
+  text-decoration: none; white-space: nowrap;
+}
+.cp-btn.is-accent { background: #ffe9a8; border-color: #e5ba45; color: #4a3800; }
+.cp-btn.is-primary { background: var(--accent, #0f5132); border-color: var(--accent, #0f5132); color: #fff; }
+.cp-final-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 6px; }
+.cp-print-btn { font-size: 14px; padding: 12px 16px; }
+.cp-final-hint { font-size: 11.5px; color: #7b8794; }
+.cp-empty { font-size: 12px; color: #7b8794; }
+
+/* ── 통합 최종 리포트 (인쇄 전용 #finReport) ─────────────── */
+.fin-report { display: none; }
+#finReport { display: none; }
+
+.fin-page {
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: 296mm;
+  padding: 12mm;
+  background: #fff;
+  color: #1f2937;
+  font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", sans-serif;
+  font-size: 11px;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.fin-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px; border-bottom: 2px solid #0f5132; margin-bottom: 8px; }
+.fin-brand { font-weight: 900; font-size: 15px; color: #0f5132; }
+.fin-kind { font-weight: 700; font-size: 11px; color: #4b5563; margin-left: 6px; }
+.fin-head-r { font-weight: 800; font-size: 11.5px; color: #1f2937; }
+.fin-sec-t { font-size: 13.5px; font-weight: 900; color: #0f5132; margin: 10px 0 6px; padding-left: 6px; border-left: 3px solid #0f5132; }
+.fin-t1 { font-size: 15px; margin-top: 2px; }
+.fin-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+.fin-metric { display: flex; gap: 6px; padding: 6px 8px; border: 1px solid #d9dfd9; border-radius: 6px; background: #f7faf7; }
+.fin-m-ico { font-size: 15px; }
+.fin-metric i { display: block; font-style: normal; font-size: 9.5px; color: #6b7280; font-weight: 700; }
+.fin-metric b { display: block; font-size: 11.5px; font-weight: 800; color: #0f5132; }
+.fin-metric small { display: block; font-size: 9.5px; color: #4b5563; }
+.fin-ba, .fin-prio { width: 100%; border-collapse: collapse; font-size: 10.5px; table-layout: fixed; }
+.fin-ba th, .fin-ba td, .fin-prio th, .fin-prio td { border: 1px solid #d9dfd9; padding: 4px 6px; text-align: left; vertical-align: middle; }
+.fin-ba thead th, .fin-prio thead th { background: #eaf3ec; color: #0f5132; font-weight: 800; }
+.fin-ba tbody th { width: 30%; background: #f7faf7; font-weight: 700; }
+.fin-prio td:nth-child(1) { width: 6%; text-align: center; font-weight: 800; }
+.fin-prio td:nth-child(2) { width: 15%; font-weight: 700; }
+.fin-prio td:nth-child(3) { width: 43%; }
+.fin-prio small { font-size: 9px; color: #6b7280; }
+.fin-info { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.fin-info span { font-size: 10px; padding: 3px 6px; border: 1px solid #d9dfd9; border-radius: 4px; background: #f7faf7; }
+.fin-info b { color: #111827; }
+.fin-note { margin: 8px 0 0; font-size: 9px; color: #6b7280; line-height: 1.5; }
+.fin-empty { font-size: 11px; color: #6b7280; }
+.fin-page .cp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fin-page .cp-kpi { padding: 8px 10px; border-radius: 8px; }
+
+/* 인쇄: body.print-final 이면 #finReport 만 출력 (A4 1장 = .fin-page 한 장 · 고객리포트 5장은 .crp-slide 한 장씩) */
+@page fin { size: A4 portrait; margin: 0; }
+
+@media print {
+  body.print-final { background: #fff !important; }
+  body.print-final .topbar,
+  body.print-final #shareHead,
+  body.print-final .viewswitch,
+  body.print-final .subswitch,
+  body.print-final .toast,
+  body.print-final .lock,
+  body.print-final .foot,
+  body.print-final .share-foot { display: none !important; }
+  body.print-final .shell { max-width: none !important; width: auto !important; padding: 0 !important; margin: 0 !important; }
+  body.print-final .shell > *:not(#viewFinal) { display: none !important; }
+  body.print-final .shell > #viewFinal { display: block !important; animation: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+  body.print-final #viewFinal > *:not(#finReport) { display: none !important; }
+  body.print-final #finReport,
+  body.print-final #finReport[hidden] { display: block !important; margin: 0 !important; padding: 0 !important; }
+
+  body.print-final #finReport .fin-page {
+    page: fin;
+    width: 210mm;
+    min-height: 296mm;
+    max-width: none;
+    margin: 0;
+    padding: 12mm;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  body.print-final #finReport .fin-page-last { break-after: auto; page-break-after: auto; }
+  body.print-final #finReport .fin-slides { margin: 0 !important; }
+  body.print-final #finReport .crp-slide {
+    page: fin;
+    width: 210mm;
+    min-height: 296mm;
+    max-width: none;
+    margin: 0;
+    padding: 10mm 11mm;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  body.print-final #finReport .crp-slide:last-child { break-after: auto; page-break-after: auto; }
+  body.print-final #finReport .crp-noprint,
+  body.print-final #finReport .crp-sim { display: none !important; }
+  body.print-final #finReport .crp-t1 tr,
+  body.print-final #finReport .crp-t2 tr,
+  body.print-final #finReport .crp-dt tr,
+  body.print-final #finReport .crp-t6a tr,
+  body.print-final #finReport .crp-t6b tr { break-inside: avoid; page-break-inside: avoid; }
+}

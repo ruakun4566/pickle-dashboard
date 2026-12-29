@@ -12,8 +12,9 @@
 <link rel="stylesheet" href="css/style.css?v=42">
 <link rel="stylesheet" href="css/stocks.css?v=1">
 <link rel="stylesheet" href="css/coverage.css?v=8">
-<link rel="stylesheet" href="css/coverage-report.css?v=2">
+<link rel="stylesheet" href="css/coverage-report.css?v=3">
 <link rel="stylesheet" href="css/fincheck.css?v=6">
+<link rel="stylesheet" href="css/client-profile.css?v=1">
 </head>
 <body>
 
@@ -669,10 +670,33 @@
       <!-- 마법사 / 결과 상담카드 (js/fincheck.js 가 렌더) -->
       <div class="fc-root" id="fcRoot"></div>
 
+      <!-- 🔁 기존 → 변경안 비교 섹션 (js/client-profile.js 가 렌더 · 2026-12-29) -->
+      <div class="fc-beforeafter" id="fcBeforeAfter"></div>
+
       <!-- A4 한 장 리포트 시트 (인쇄/PDF 전용) -->
       <article class="fc-report" id="fcReport" aria-label="1분 재무진단 A4 리포트" hidden></article>
 
       <p class="footnote" id="fincheckNote">권장 보장금액·은퇴 부족자금·간이 상속세는 일반적 기준을 참고한 어림값으로 실제와 다를 수 있고, 상담 정리용 참고 자료이며 보험 가입 권유·세무 자문이 아닙니다. 입력한 고객 정보는 이 브라우저에만 저장됩니다.</p>
+
+    </section>
+
+    <!-- ── 🔗 ④ 전/후 & 은퇴 연동 (2026-12-29) — js/client-profile.js 가 자체 렌더
+         기존 → 변경안 · 고객리포트 5장 · 은퇴자산계산기 자동 입력 · 통합 최종 리포트(인쇄/PDF)
+         🔒 모든 값은 브라우저 localStorage 전용 -->
+    <section class="view fin-view" id="viewFinal" hidden aria-labelledby="finalTitle">
+
+      <div class="hero-card">
+        <p class="hero-eyebrow">재무진단 → 보장분석 → 고객리포트 → 전/후 · 은퇴 연동</p>
+        <h2 id="finalTitle">🔗 전/후 &amp; 은퇴 연동</h2>
+        <p class="hero-sub">고객리포트의 기존·변경 보험료를 재무진단의 「기존 → 변경안」으로 보여주고, 은퇴자산계산기 자동 입력과 통합 최종 리포트(인쇄 · PDF)를 한 곳에 모읍니다.</p>
+      </div>
+
+      <div class="fin-root" id="finRoot"></div>
+
+      <!-- 통합 최종 리포트 (인쇄/PDF 전용) -->
+      <article class="fin-report" id="finReport" aria-label="통합 최종 리포트" hidden></article>
+
+      <p class="footnote">※ 이 화면의 수치는 상담 정리를 위한 참고 자료이며 보험 가입 권유 · 세무 자문이 아닙니다. 입력한 고객 정보는 이 브라우저에만 저장됩니다.</p>
 
     </section>
 
@@ -1907,9 +1931,11 @@
 <script src="js/twogen.js?v=2"></script>
 <script src="js/compare.js?v=3"></script>
 <script src="js/stocks.js?v=1"></script>
-<script src="js/coverage.js?v=9"></script>
-<script src="js/coverage-report.js?v=2"></script>
-<script src="js/fincheck.js?v=7"></script>
-<script src="js/app.js?v=54"></script>
+<script src="js/coverage.js?v=10"></script>
+<script src="js/coverage-report.js?v=3"></script>
+<script src="js/fincheck.js?v=8"></script>
+<script src="js/retire-engine.js?v=1"></script>
+<script src="js/client-profile.js?v=1"></script>
+<script src="js/app.js?v=55"></script>
 </body>
 </html>
