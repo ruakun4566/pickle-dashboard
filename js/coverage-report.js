@@ -819,7 +819,8 @@
   /* ── 저장 ───────────────────────────────────────────── */
   let saveTimer = null;
   function save() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    /* _sample: 아직 손대지 않은 샘플 상태인지 — 샘플 값을 공통 프로필(변경안 보험료)로 내보내지 않으려고 함께 저장 */
+    try { localStorage.setItem(LS_KEY, JSON.stringify(Object.assign({}, state, { _sample: freshSample ? 1 : 0 }))); } catch (e) { /* ignore */ }
   }
   function saveSoon() {
     if (saveTimer) clearTimeout(saveTimer);
@@ -834,7 +835,7 @@
       const raw = localStorage.getItem(LS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.insurers)) { freshSample = false; return normalizeState(parsed); }
+        if (parsed && Array.isArray(parsed.insurers)) { freshSample = !!parsed._sample; return normalizeState(parsed); }
       }
     } catch (e) { /* ignore */ }
     freshSample = true;
@@ -941,6 +942,7 @@
     if (el.dataset.crp === "sim") return; // 5장 시뮬레이션 조작은 change 에서 한 번만
     if (el.type === "checkbox") return;    // 체크박스는 change 에서
     if (!applyField(el)) return;
+    freshSample = false;
     saveSoon();
     pushProfile();
     renderSlides();
@@ -966,6 +968,7 @@
     if (!el) return;
     if (el.dataset.crp !== "sim" && el.type !== "checkbox" && el.tagName !== "SELECT") return;
     if (!applyField(el)) return;
+    freshSample = false;
     saveSoon();
     pushProfile();
     renderSlides();
@@ -1013,7 +1016,7 @@
       if (!window.confirm("샘플 상태로 되돌릴까요?\n지금 리포트 편집 내용은 지워져요.")) return;
       state = defaultState();
       state.ui = { tab: "report" };
-      freshSample = false;
+      freshSample = true;   // 샘플 상태 — 공통 프로필로 내보내지 않는다
       save();
       renderAllContent();
       setMsg("↺ 샘플 상태로 되돌렸어요.");
@@ -1256,11 +1259,11 @@
       if (v !== Math.round(num(state.s2.premBefore))) { state.s2.premBefore = v; changed = true; }
     }
     if (changed) {
-      freshSample = false;
+      /* 프로필에서 받아 온 것이므로 샘플 여부(freshSample)는 그대로 둔다 — 샘플 담보로 만든 ‘변경안’을 되돌려 보내지 않게 */
       save();
       renderToolbar();
       renderSlides();
-      pushProfile();   // premBefore 가 바뀌었으면 추천안/낮춘 안 보험료도 다시 계산해 알린다
+      pushProfile();   // 샘플이 아닐 때만: premBefore 가 바뀌었으면 추천안/낮춘 안 보험료를 다시 계산해 알린다
     }
   }
 
