@@ -3710,6 +3710,7 @@
     touch(c);
     st.tab = "report";
     st.reportPreview = false;
+    if (window.PickleCoverageReport) window.PickleCoverageReport.openOriginal();
     save();
     renderAll();
     return true;
@@ -3720,6 +3721,8 @@
   function render() {
     bind();
     renderAll();
+    /* 📊 고객 리포트 서브탭(js/coverage-report.js) — 마운트·서브탭 상태 동기화 */
+    if (window.PickleCoverageReport) window.PickleCoverageReport.onView();
   }
 
   window.PickleCoverage = {
