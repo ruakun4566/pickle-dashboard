@@ -1,105 +1,25 @@
 {
   "meta": {
-    "generated_at": "2026-12-31T03:08:34+09:00",
+    "generated_at": "2026-12-31T03:08:57+09:00",
     "generated_date": "2026-12-31",
     "owner": "R",
     "briefing": "12-31 연말 마감일: 메리츠 2건 실효 예고·연금저축/IRP 900만 입금 마감·다이소 5p 소멸·원수사 수납(토스) 13시까지. 치아 DB 실질 미착수 34건·오늘 콜백 0건.",
-    "version": 50
+    "version": 51
   },
   "schedule": [
     {
-      "date": "2026-12-30",
-      "time": "00:30",
-      "title": "효진님 퇴근시간 맞춰서 갈게요!!! 빵 사갈까?",
+      "date": "2026-12-31",
+      "time": "03:45",
+      "title": "설계ez",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-30",
-      "time": "02:00",
-      "title": "별이 보험금청구",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-30",
-      "time": "02:30",
-      "title": "이아름님 보장 체크",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-30",
-      "time": "03:00",
-      "title": "백수진님 가족 체크 -> 보험 점검",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-30",
-      "time": "04:30",
-      "title": "보험료 납부 필요 (메리츠)",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-30",
-      "time": "05:15",
-      "title": "20억, 30억 문의",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-30",
-      "time": "05:45",
-      "title": "엠코글로벌 대표전화 : 02-545-9395 l 이메일 : service@amkoadvisor.com",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-30",
-      "time": "06:15",
-      "title": "보장체크 프로 (https://bojangcheck.kr/start)",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-30",
-      "time": "07:30",
-      "title": "김진성님 보험금 계좌받았나? 보험금청구 했나? 증권전달은 언제?",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-30",
-      "time": "08:00",
-      "title": "채용하면 3개월 추가 수당",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "time": "09:00",
       "title": "원수사 수납 (토스)",
       "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2026-12-30",
-      "time": "15:30",
-      "title": "이동 -> 서울아산병원",
-      "category": "life",
       "place": "",
       "note": ""
     }
