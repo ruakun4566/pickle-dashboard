@@ -3714,6 +3714,10 @@ body.is-share-mode .deleted-box { display: none !important; }
 .coach-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow); overflow: hidden; }
 .coach-card.is-need { border-left: 4px solid var(--amber); }
 .coach-card.is-urgent { border-left-color: var(--red); }
+/* 2026-12-30 D-Day 긴급도 4단계 — 가까울수록 더 눈에 띄게 */
+.coach-card.coach-tier-critical { border-color: var(--overdue); border-left: 5px solid var(--overdue); background: linear-gradient(90deg, var(--overdue-tint) 0%, var(--card) 52%); }
+.coach-card.coach-tier-warn { border-color: var(--amber); border-left: 5px solid var(--amber); background: linear-gradient(90deg, var(--amber-soft) 0%, var(--card) 52%); }
+.coach-card.coach-tier-soon { border-left: 4px solid var(--blue); }
 .coach-card.is-done { opacity: .85; }
 .coach-card.is-hold { opacity: .72; }
 .coach-head { display: flex; width: 100%; align-items: center; gap: 10px; background: none; border: 0; padding: 12px 13px; text-align: left; font-family: inherit; color: inherit; cursor: pointer; }
@@ -3725,10 +3729,13 @@ body.is-share-mode .deleted-box { display: none !important; }
 .coach-meta { font-size: 11.5px; font-weight: 600; color: var(--ink-2); line-height: 1.5; word-break: keep-all; }
 .coach-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
 .coach-dd { font-size: 10.5px; font-weight: 800; border-radius: var(--radius-pill); padding: 2px 8px; white-space: nowrap; background: var(--bg-veil); color: var(--ink-2); }
-.coach-dd.is-hot { background: var(--overdue); color: var(--badge-ink); }
-.coach-dd.is-soon { background: var(--amber-soft); color: var(--amber); }
+.coach-dd.is-over { background: var(--overdue); color: var(--badge-ink); }
+.coach-dd.is-hot { background: var(--badge-red); color: var(--badge-ink); }
+.coach-dd.is-soon { background: var(--amber); color: var(--badge-ink); }
+.coach-dd.is-week { background: var(--blue); color: var(--badge-ink); }
 .coach-dd.is-past { background: var(--bg-veil); color: var(--muted); }
 .coach-dd.is-soft { background: var(--bg-veil); color: var(--ink-2); }
+.coach-dd.is-over, .coach-dd.is-hot { font-size: 11px; box-shadow: 0 0 0 2px var(--overdue-tint); }
 .coach-st { font-size: 10.5px; font-weight: 800; border-radius: var(--radius-pill); padding: 2px 8px; white-space: nowrap; }
 .coach-st.is-need { background: var(--amber-soft); color: var(--amber); }
 .coach-st.is-done { background: var(--green-soft); color: var(--green); }
@@ -3743,6 +3750,8 @@ body.is-share-mode .deleted-box { display: none !important; }
   background: var(--card-soft); border: 1px solid var(--line); border-radius: 9px; padding: 8px 9px;
 }
 .coach-draft { resize: vertical; min-height: 74px; word-break: break-word; }
+.coach-copy-hint { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--accent-ink); line-height: 1.5; word-break: keep-all; }
+.coach-main-link { margin-top: 0; }
 .coach-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 7px; }
 .coach-actions .btn-primary { font-size: 12px; padding: 8px 11px; }
 .coach-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink-2); cursor: pointer; }

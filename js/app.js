@@ -2565,18 +2565,34 @@
     const n = dayDiffKst(u.at);
     return n !== null && n <= 3;
   }
+  /* 2026-12-30 R 님: D-Day 가 가까울수록 더 눈에 띄게 — 긴급도 4단계.
+     critical(마감 지남 D+N · D-0 · D-1) > warn(D-2~3) > soon(D-4~7) > calm(D-8+) / 보류는 강조 없음(hold). */
   function coachDday(c) {
+    const held = coachStageOf(c) === "보류";
+    let at = null;
     const u = coachUpcoming(c);
-    if (u) {
-      const n = dayDiffKst(u.at);
-      return { cls: n <= 1 ? "is-hot" : n <= 3 ? "is-soon" : "is-soft", label: shortDday(n) };
+    if (u) at = u.at;
+    else {
+      const dates = [c.pc, c.ap].filter(Boolean).map((x) => String(x).slice(0, 10)).sort();
+      if (dates.length) at = dates[dates.length - 1];
     }
-    const dates = [c.pc, c.ap].filter(Boolean).map((x) => String(x).slice(0, 10)).sort();
-    if (dates.length) {
-      const n = dayDiffKst(dates[dates.length - 1]);
-      return { cls: "is-past", label: shortDday(n) };
-    }
-    return null;
+    if (!at) return null;
+    const n = dayDiffKst(at);
+    if (n === null) return null;
+    let tier, cls;
+    if (n < 0) { tier = "critical"; cls = "is-over"; }
+    else if (n <= 1) { tier = "critical"; cls = "is-hot"; }
+    else if (n <= 3) { tier = "warn"; cls = "is-soon"; }
+    else if (n <= 7) { tier = "soon"; cls = "is-week"; }
+    else { tier = "calm"; cls = "is-soft"; }
+    if (held) { tier = "hold"; cls = n < 0 ? "is-past" : "is-soft"; }
+    return { cls: cls, tier: tier, n: n, label: n < 0 ? "D+" + Math.abs(n) + " 지남" : shortDday(n) };
+  }
+  /* 2026-12-30 R 님: 방향성 초안을 복사하면 누구의 코멘트인지 헤더를 자동으로 붙인다. */
+  const COACH_COMMENT_AUTHOR = "전경일";
+  function coachCopyHeader(c) {
+    const nm = String((c && c.name) || "").trim();
+    return "[" + COACH_COMMENT_AUTHOR + " 방향성 코멘트" + (nm ? " · " + nm + " 고객님" : "") + "]";
   }
   function coachMetaLine(c) {
     const parts = [coachStageOf(c) || "단계 미지정"];
@@ -2595,7 +2611,7 @@
     const dd = coachDday(c);
     const open = coachState.open.has(c.key);
 
-    const card = el("article", "coach-card" + (need ? " is-need" : "") + (urgent ? " is-urgent" : "") + (held ? " is-hold" : "") + (done ? " is-done" : "") + (open ? " is-open" : ""));
+    const card = el("article", "coach-card" + (need ? " is-need" : "") + (urgent ? " is-urgent" : "") + (dd && dd.tier !== "hold" ? " coach-tier-" + dd.tier : "") + (held ? " is-hold" : "") + (done ? " is-done" : "") + (open ? " is-open" : ""));
     const head = el("button", "coach-head");
     head.type = "button";
     head.setAttribute("aria-expanded", open ? "true" : "false");
@@ -2617,6 +2633,7 @@
     const detail = el("div", "coach-detail");
     if (c.note) detail.appendChild(el("p", "coach-note", "⚠ " + c.note));
 
+    const copyHdr = coachCopyHeader(c);
     const fld = el("div", "coach-fld");
     fld.appendChild(el("span", "coach-lbl", "방향성 (전경일) 초안"));
     const ta = document.createElement("textarea");
@@ -2627,6 +2644,7 @@
     ta.setAttribute("aria-label", (c.name || "") + " 방향성 초안");
     ta.addEventListener("input", () => coachSet("dir-" + c.key, ta.value));
     fld.appendChild(ta);
+    fld.appendChild(el("span", "coach-copy-hint", "복사 시 맨 앞에 " + copyHdr + " 가 자동으로 붙어요"));
 
     const acts = el("div", "coach-actions");
     const copyBtn = el("button", "btn-primary coach-copy", "📋 초안 복사");
@@ -2634,8 +2652,8 @@
     copyBtn.addEventListener("click", () => {
       const text = ta.value.trim();
       if (!text) { toast("먼저 방향성 초안을 적어 주세요."); ta.focus(); return; }
-      copyTextSafe(text).then((ok) => {
-        if (ok) toast("초안을 복사했어요 · 노션에 붙여넣으세요");
+      copyTextSafe(copyHdr + "\n" + text).then((ok) => {
+        if (ok) toast(copyHdr + " 초안을 복사했어요 · 노션에 붙여넣으세요");
         else { try { ta.focus(); ta.select(); } catch (e) { /* ignore */ } toast("자동 복사가 안 됐어요 · 길게 눌러 복사해 주세요"); }
       });
     });
@@ -2744,7 +2762,7 @@
         hd.appendChild(el("span", "coach-tldate", kstDateLong(e.ymd)));
         const n = dayDiffKst(e.ymd);
         const past = n !== null && n < 0;
-        hd.appendChild(el("span", "coach-dd " + (past ? "is-past" : n === 0 ? "is-hot" : n <= 3 ? "is-soon" : "is-soft"), past ? "지남" : shortDday(n)));
+        hd.appendChild(el("span", "coach-dd " + (past ? "is-over" : n <= 1 ? "is-hot" : n <= 3 ? "is-soon" : n <= 7 ? "is-week" : "is-soft"), past ? "지남" : shortDday(n)));
         dayBox.appendChild(hd);
         box.appendChild(dayBox);
       }
@@ -2785,6 +2803,11 @@
       return;
     }
     if (asOf) asOf.textContent = d.asOfLabel || d.updatedAtLabel || "";
+    const mainNotion = $("#coachMainNotion");
+    if (mainNotion) {
+      const cu = (Array.isArray(d.links) ? d.links : []).find((lk) => lk && lk.key === "customer");
+      if (cu && cu.url) mainNotion.href = cu.url;
+    }
     renderCoachLinks(d);
     const customers = Array.isArray(d.customers) ? d.customers : [];
     const stages = Array.isArray(d.stages) ? d.stages : [];
@@ -2858,13 +2881,16 @@
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
       });
     } else {
-      const grp = (c) => (coachStageOf(c) === "보류" ? 2 : coachUpcoming(c) ? 0 : 1);
+      /* 2026-12-30: D-Day 긴급도 순으로 위에서부터 정렬 (보류·일정 미정은 아래로). */
+      const tierRank = { critical: 0, warn: 1, soon: 2, calm: 3, hold: 8 };
+      const rankOf = (c) => { const dd = coachDday(c); return dd ? (tierRank[dd.tier] ?? 4) : 5; };
+      const sortKeyOf = (c) => { const dd = coachDday(c); if (!dd) return 1e9; return dd.n >= 0 ? dd.n : 1e6 + Math.abs(dd.n); };
       list.sort((a, b) => {
-        const ga = grp(a), gb = grp(b);
-        if (ga !== gb) return ga - gb;
-        const ua = coachUpcoming(a), ub = coachUpcoming(b);
-        const ka = ua ? String(ua.at) : "", kb = ub ? String(ub.at) : "";
-        return ka < kb ? -1 : ka > kb ? 1 : 0;
+        const ra = rankOf(a), rb = rankOf(b);
+        if (ra !== rb) return ra - rb;
+        const ka = sortKeyOf(a), kb = sortKeyOf(b);
+        if (ka !== kb) return ka - kb;
+        return String(a.name || "").localeCompare(String(b.name || ""), "ko");
       });
     }
 

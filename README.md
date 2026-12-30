@@ -283,8 +283,11 @@ KB손해보험 완전판매 모니터링 문항을 **상담 전 고객과 10초 
 
 2026-12-23 추가 — R 님 요청으로 '김미경님 코칭 탭'을 데일리 대시보드에 통합했습니다(`work/kim-mikyung-coaching-miniapp` 데이터·구조 참고, 원본 미니앱은 수정하지 않음).
 
-- **화면**: hero → **바로가기 링크 5장** → KPI 4장(전체 고객 · 코멘트 필요 · D-3 임박 · 코멘트 완료) → 고객 코멘트 보드(필터: 전체 / 코멘트 필요 / D-3 임박 / 단계별 + 단계 칩) → 일정 타임라인(노션 AP·PC + 공유 캘린더) → 각주
+- **화면**: hero(＋ **코칭 노션 메인 페이지 열기** 버튼) → **바로가기 링크 5장** → KPI 4장(전체 고객 · 코멘트 필요 · D-3 임박 · 코멘트 완료) → 고객 코멘트 보드(필터: 전체 / 코멘트 필요 / D-3 임박 / 단계별 + 단계 칩) → 일정 타임라인(노션 AP·PC + 공유 캘린더) → 각주
+- **코칭 노션 메인 주소 (2026-12-30 R 님)**: 김미경님 코칭 노션 페이지 메인 주소 `https://vivid-offer-d34.notion.site/4ed1c84582a582cbb087816a5a0f22be?v=4bc1c84582a582688ab9882a904a6d99` — hero의 `#coachMainNotion` 버튼과 바로가기 `고객정보`(`links[key=customer]`)가 이 주소를 씁니다(`linksUpdatedAt: 2026-12-30`).
 - **바로가기 링크 5개 (2026-12-24 추가 · 2026-12-29 단축 URL을 원래 URL로 복원, 고객정보는 새 주소로 변경)**: `data/coaching.json` 의 `links[]` — 💻 코드 `https://app.notion.com/p/4361c84582a58016b758c8b0415511be` · 👤 고객정보 `https://vivid-offer-d34.notion.site/4ed1c84582a582cbb087816a5a0f22be?v=4bc1c84582a582688ab9882a904a6d99` · 📅 캘린더 `https://calendar.google.com/calendar/u/0/r?cid=ODkxNzEyNTQ0MzFhMzE5YjViMzFiMTdkZmQ1MmFkMjc5Y2U1YzQ1OGFiNzM4MWM3MDM3ODc2MGM5YmJmNGYxNUBncm91cC5jYWxlbmRhci5nb29nbGUuY29t&ctok=cnVha3VuQGdtYWlsLmNvbQ&es=3` · 📁 구글드라이브 `https://drive.google.com/drive/folders/1D6EY2CZ5UR34mVeuuGuEzb_ltrNGPE0w` · 📘 온보딩자료 `https://junkyungil.notion.site/42fb6f008676807dbf64c079add5b9d2?source=copy_link` · `bit.ly/` 단축 URL 없음 (모두 새 창 `target="_blank" rel="noopener noreferrer"`, 모바일에서는 3열 2줄).
+- **방향성 초안 복사 헤더 (2026-12-30 R 님)**: 복사 버튼을 누르면 본문 맨 앞에 `[전경일 방향성 코멘트 · 고객명 고객님]` 헤더가 자동으로 붙습니다(예: `[전경일 방향성 코멘트 · 김훈 고객님]`). 입력칸 아래 미리보기 문구와 복사 완료 토스트에도 같은 헤더가 표시됩니다.
+- **D-Day 긴급도 강조 (2026-12-30 R 님)**: 현재 계산 중인 D-Day(다음 AP·PC 일정, 없으면 가장 최근 마감일) 기준 4단계 — **critical** `D+N 지남 · D-0 · D-1`(버건디 뱃지 + 5px 좌측 바 + 배경 틴트) > **warn** `D-2~3`(앰버 뱃지 + 5px 좌측 바 + 틴트) > **soon** `D-4~7`(블루 뱃지 + 파란 좌측 바) > **calm** `D-8+`(기본 톤) · 보류는 강조 없음. 전체 목록은 긴급도 순으로 위에서부터 정렬합니다(보류·일정 미정은 맨 아래).
 - **고객 카드**: 고객명 · 수정 차수 · 영업단계 · AP/PC 마감 · D-day · 코멘트 상태(코멘트 필요/완료/보류). 카드를 누르면 펼쳐져 **`방향성 (전경일)` 초안 작성·복사(클립보드 API → `execCommand('copy')` 폴백)**, 코멘트 완료 체크, 영업단계 변경, 메모, 노션 원문 열기를 할 수 있습니다.
 - **저장**: 초안·완료·단계·메모는 이 브라우저 `localStorage`(`pickle-daily-kmk-dir-<key>` · `-done-` · `-stage-` · `-memo-`)에만 저장. 초기 완료 상태는 기존 `dirR`(방향성 초안)이 있는 고객(`김수진`)만 완료로 파생합니다.
 - **민감정보 제외**: 노션 원문의 주민번호·병력·기존 보험·재무 상세는 **담지 않았습니다**. 고객명·단계·일정·코멘트 상태와 복사 확인용 메모(예: "복사된 문구 같아요")만 기록. 연령·성별·지역 문구는 제거하고 수정 차수만 표시합니다.
