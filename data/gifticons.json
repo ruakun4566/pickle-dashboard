@@ -1,20 +1,20 @@
 {
-  "updatedAt": "2026-12-23T10:10:00+09:00",
-  "asOfLabel": "2026-12-23 10:10 주간 전수 점검 기준",
+  "updatedAt": "2026-12-30T10:17:00+09:00",
+  "asOfLabel": "2026-12-30 10:17 주간 전수 점검 기준",
   "summary": {
-    "totalCount": 26,
-    "totalValueApprox": 161100,
+    "totalCount": 27,
+    "totalValueApprox": 181100,
     "kakaoCount": 17,
     "kakaoValue": 76100,
-    "teraboxCount": 9,
-    "teraboxValue": 85000,
-    "kakaoStatusNote": "카카오 선물함은 6주 연속 조회가 막혀 있습니다(gift.kakao.com → 카카오 로그인 리다이렉트). 17건은 2026-11-11 전수 조사 확정분이라 실제 사용·잔액 변동은 미확인입니다.",
-    "expiredCount": 3,
-    "expiredValueApprox": 16000,
-    "usableCount": 23,
-    "usableValueApprox": 145100,
-    "valueNote": "우지커피 ICE 아메리카노는 가액 미표기라 합계에서 제외했습니다. 만료(사용·환불 여부 미확인) 3건 — 네이버페이 5천원(12-15), 메가 2만원권 잔액 1,000원(12-17), 이마트 1만원(12-18) — 은 사용 가능 집계에서 뺐습니다. 12-23 테라박스에서 메가MGC커피 디지털상품권 5천원권(Add CON)을 신규 발굴했습니다.",
-    "teraboxNote": "2026-12-23 테라박스 전수 점검: 12-16 이후 신규 업로드 5건 판독 결과 신규 기프티콘 1건 발굴(메가MGC커피 디지털상품권 5천원권·Add CON·2027-02-13까지·8591 7311 0871 2766, DCIM/Download/729693.jpg). 사용량 85.5GB/1024GB."
+    "teraboxCount": 10,
+    "teraboxValue": 105000,
+    "kakaoStatusNote": "카카오 선물함은 7주 연속 조회가 막혀 있습니다(gift.kakao.com → 카카오 로그인 리다이렉트). 17건은 2026-11-11 전수 조사 확정분이라 실제 사용·잔액 변동은 미확인입니다.",
+    "expiredCount": 7,
+    "expiredValueApprox": 42800,
+    "usableCount": 20,
+    "usableValueApprox": 138300,
+    "valueNote": "우지커피 ICE 아메리카노는 가액 미표기라 합계에서 제외했습니다. 만료(사용·환불 여부 미확인) 7건 — 네이버페이 5천원(12-15), 메가 2만원권 잔액 1,000원(12-17), 이마트 1만원(12-18), 메가 HOT 2잔×2(12-23), 신세계 1만원×2(12-29) — 은 사용 가능 집계에서 뺐습니다. 12-30 테라박스에서 hy 에치와이 모바일상품권 20,000원권을 신규 발굴했습니다.",
+    "teraboxNote": "2026-12-30 테라박스 전수 점검: 12-23 이후 신규 업로드 판독 결과 신규 기프티콘 1건 발굴(hy 에치와이 모바일상품권 20,000원권·2027-12-18까지·3331 3100 0351 6935, DCIM/Download/media_0(3).jpg). 사용량 86GB/1024GB."
   },
   "items": [
     {
@@ -36,8 +36,8 @@
       "value": 3400,
       "expiresAt": "2026-12-23",
       "barcodeOrOrder": "주문 …7735",
-      "note": "본인 선물 (2025-12-22 받음) · 오늘 12-23 마감(D-Day)",
-      "status": "available"
+      "note": "본인 선물 (2025-12-22 받음) · 12-23 마감 — 사용·환불 여부 미확인(만료)",
+      "status": "expired"
     },
     {
       "id": "mega-3184687734",
@@ -47,8 +47,8 @@
       "value": 3400,
       "expiresAt": "2026-12-23",
       "barcodeOrOrder": "주문 …7734",
-      "note": "본인 선물 (2025-12-22 받음) · 오늘 12-23 마감(D-Day)",
-      "status": "available"
+      "note": "본인 선물 (2025-12-22 받음) · 12-23 마감 — 사용·환불 여부 미확인(만료)",
+      "status": "expired"
     },
     {
       "id": "mega-3198448867",
@@ -234,8 +234,8 @@
       "value": 10000,
       "expiresAt": "2026-12-29",
       "barcodeOrOrder": "9995 6111 …4577",
-      "note": "모바일교환권",
-      "status": "available"
+      "note": "모바일교환권 · 12-29 마감 — 사용·환불 여부 미확인(만료)",
+      "status": "expired"
     },
     {
       "id": "shinsegae-4463",
@@ -245,8 +245,8 @@
       "value": 10000,
       "expiresAt": "2026-12-29",
       "barcodeOrOrder": "9995 9218 …4463",
-      "note": "모바일교환권",
-      "status": "available"
+      "note": "모바일교환권 · 12-29 마감 — 사용·환불 여부 미확인(만료)",
+      "status": "expired"
     },
     {
       "id": "naverpay-gsmo-9652",
@@ -301,6 +301,17 @@
       "expiresAt": "2027-11-20",
       "barcodeOrOrder": "3331 2100 …5763",
       "note": "프레딧 앱/웹에서 적립금 전환 (문의 1566-0123)",
+      "status": "available"
+    },
+    {
+      "id": "hy-3331-6935",
+      "source": "terabox",
+      "brand": "hy 에치와이 프레딧",
+      "title": "모바일상품권 20,000원권 (12-30 신규 발굴)",
+      "value": 20000,
+      "expiresAt": "2027-12-18",
+      "barcodeOrOrder": "3331 3100 …6935",
+      "note": "유효 2026-12-18~2027-12-18 · 12-29 DCIM/Download/media_0(3).jpg 업로드 · 프레딧 앱/웹에서 적립금 전환 (문의 1566-0123)",
       "status": "available"
     }
   ],
