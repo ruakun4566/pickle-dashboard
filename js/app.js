@@ -981,7 +981,8 @@
   const CREATIONS_URL = "data/creations.json";
   const INS_URL = "data/insurance.json";
   const BISO_URL = "data/biseoting.json";
-  const COACH_URL = "data/coaching.json";
+  /* 2026-12-30: 노션 고객별 개별 링크 교체 — 캐시에 옛 URL이 남지 않도록 버전 쿼리를 붙인다(loadSub는 cache:"no-store"). */
+  const COACH_URL = "data/coaching.json?v=20261230";
   const LEADS_URL = "data/leads.json";
   const STOCKS_URL = "data/stock-signals.json";
 
