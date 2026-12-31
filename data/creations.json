@@ -1,7 +1,49 @@
 {
-  "updatedAt": "2026-12-17",
-  "asOfLabel": "2026-12-17(목) 20:25 KST · 누적 1건",
+  "updatedAt": "2026-12-31",
+  "asOfLabel": "2026-12-31(목) 13:56 KST · 누적 3건",
   "items": [
+    {
+      "id": "20261231-복리효과-그래프-고화질-워터마크-제외",
+      "title": "복리효과 그래프 (고화질 · 워터마크 제외)",
+      "kind": "image",
+      "kindLabel": "이미지",
+      "typeLabel": "이미지 (PNG · 1600×1760)",
+      "madeAt": "2026-12-31",
+      "madeAtLabel": "2026-12-31",
+      "file": "assets/compound-effect-no-watermark.png",
+      "download": "assets/compound-effect-no-watermark.png",
+      "fileLabel": "PNG · 1600×1760 · 100KB",
+      "summary": "텔레그램으로 받은 저화질 복리효과 그래프 원본을 고화질로 재제작한 워터마크 제외 버전. Y축 「원금 + 이자」, X축 「시간」, 주황 곡선 「복리」, 파란 직선 「은행이자」(단리 → 은행이자로 변경). 순백색 배경.",
+      "captions": [],
+      "tags": [
+        "복리효과",
+        "은행이자",
+        "그래프",
+        "상담자료",
+        "든든파트너스"
+      ]
+    },
+    {
+      "id": "20261231-복리효과-그래프-고화질-워터마크-포함",
+      "title": "복리효과 그래프 (고화질 · 워터마크 포함)",
+      "kind": "image",
+      "kindLabel": "이미지",
+      "typeLabel": "이미지 (PNG · 1600×1910)",
+      "madeAt": "2026-12-31",
+      "madeAtLabel": "2026-12-31",
+      "file": "assets/compound-effect-with-watermark.png",
+      "download": "assets/compound-effect-with-watermark.png",
+      "fileLabel": "PNG · 1600×1910 · 262KB",
+      "summary": "고화질 복리효과 그래프 워터마크 포함 버전. 그래프 뒤 배경에 옅은 대각선 반복 워터마크 「든든파트너스 전경일대표」, 하단에 「든든파트너스 전경일대표 · 채널톡 상담: http://pf.kakao.com/_QZdWX」 푸터 바.",
+      "captions": [],
+      "tags": [
+        "복리효과",
+        "은행이자",
+        "그래프",
+        "상담자료",
+        "든든파트너스"
+      ]
+    },
     {
       "id": "20261217-4tier-pension-1p",
       "title": "4층 연금 안내 1p 인포그래픽 (국민연금 최상단)",
@@ -36,7 +78,13 @@
           "note": "내 집을 평생 월급으로 바꾸는 마지막 안전판 · 부부 모두 평생 거주 보장 · 사후 잔여 자산 상속"
         }
       ],
-      "tags": ["연금", "4층 연금", "인포그래픽", "상담자료", "든든파트너스"]
+      "tags": [
+        "연금",
+        "4층 연금",
+        "인포그래픽",
+        "상담자료",
+        "든든파트너스"
+      ]
     }
   ],
   "note": "이미지·영상·문서·웹앱 무엇이든 새로 만들면 이 파일(items[])에 한 건씩 누적합니다. 원본 파일은 assets/ 에 함께 두고 file·download 경로로 연결해요. 추가는 scripts/add_creation.py 로 합니다."
