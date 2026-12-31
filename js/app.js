@@ -43,8 +43,9 @@
     monitor: { title: "모바일 모니터링", icon: "✅" },
     news: { title: "뉴스 브리핑", icon: "📰" },
     creations: { title: "제작물", icon: "🎨" },
+    guide: { title: "상담자료", icon: "📚" },
   };
-  let shareMode = null; // null | "calc" | "monitor" | "news" | "creations"
+  let shareMode = null; // null | "calc" | "monitor" | "news" | "creations" | "guide"
   // 공유 모드에서 저장하는 값은 개인 localStorage 키와 부딪히지 않게 따른 키를 쓴다
   function shareKey(key) {
     return shareMode ? SHARE_PREFIX + String(key).replace(/^pickle-daily-/, "") : key;
@@ -6364,7 +6365,7 @@
   }
 
   /* ── 뷰 전환·불러오기 ──────────────────────────────── */
-  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", coverage: "#viewCoverage", fincheck: "#viewFincheck", final: "#viewFinal", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", stocks: "#viewStocks", creations: "#viewCreations" };
+  const VIEW_SEL = { today: "#viewToday", news: "#viewNews", sns: "#viewSns", seo: "#viewSeo", trials: "#viewTrials", gifti: "#viewGifti", points: "#viewPoints", insurance: "#viewInsurance", calc: "#viewCalc", monitor: "#viewMonitor", metaleads: "#viewMetaLeads", coverage: "#viewCoverage", fincheck: "#viewFincheck", final: "#viewFinal", biseoting: "#viewBiseoting", coaching: "#viewCoaching", books: "#viewBooks", stocks: "#viewStocks", creations: "#viewCreations", guide: "#viewGuide" };
   /* ── 상단 메뉴 그룹 (2026-12-24 그룹 메뉴 → 2026-12-29 21:20 R 님 텔레그램 지시로 카테고리 개편 · 웹앱도 카테고리 안으로)
      그룹 버튼·하위 탭 버튼은 index.html(#viewSwitch · #subSwitch)에 있고, 여기서는 그룹↔화면 연결만 한다.
      · 그룹을 누르면 그 그룹에서 마지막으로 보던 하위 탭(없으면 첫 탭)으로 간다.
@@ -6375,7 +6376,7 @@
     daily: ["today", "news"],
     brand: ["sns", "seo", "creations"],
     coaching: ["coaching"],
-    finance: ["metaleads", "fincheck", "coverage", "final", "monitor"],
+    finance: ["metaleads", "fincheck", "coverage", "final", "monitor", "guide"],
     retire: ["calc", "stocks"],
     life: ["trials", "gifti", "points", "books", "biseoting", "insurance"],
   };

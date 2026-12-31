@@ -28,6 +28,7 @@
 | `data/insurance.json` | 🛡️ 내 보험 **가입 계약 · 월별 인출 이력 · 실효 D-day** — 별도 파일 |
 | `data/books.json` | 📚 독서 · **소장 도서·독서록·독파 챌린지** 초기/예시 데이터 — 별도 파일 (수정분은 기기 localStorage) |
 | `data/stock-signals.json` | 📈 종목 타점 **일봉 지표·가격 5칸·거시 4지표·탈출/회복 단계** (`scripts/update_stock_signals.py` 가 생성) — 별도 파일 (2026-12-25 추가) |
+| `assets/consulting-guide/` | 📚 상담자료 **든든파트너스 고객상담 가이드북 PDF 9종(통합본 99쪽 + 파트별 8종) + 표지 썸네일 WebP 9장** — 정적 파일, 별도 JSON 없음 (2026-12-31 추가) |
 | `css/stocks.css` · `js/stocks.js` | 📈 종목 타점 전용 스타일·렌더 (`.stk-` 접두사, 외부 CDN 없음) |
 | `css/coverage.css` · `js/coverage.js` | 🛡️ 보장분석 전용 스타일·렌더 (`.cov-` 접두사, 공개 저장소에는 가명 샘플만 · 고객 데이터는 브라우저 `localStorage` 전용) — 2026-12-28 추가 |
 | `css/fincheck.css` · `js/fincheck.js` | 🧭 1분 재무진단 전용 스타일·렌더 (`.fc-` 화면 / `.fcr-` A4 리포트, 독자 설계 · 입력·결과는 브라우저 `localStorage` `pickle-daily-fincheck-v1` 전용) — 2026-12-28 추가 |
@@ -191,6 +192,17 @@ R 님 지시(2026-12-25 23:54) — 네이버 블로그 「종목 타점 대시�
 - **결과 상담카드**: **우선순위 TOP 3**(점수·부족도 기반 자동 정렬 + 각각 "지금 바로" 액션) + **4대 핵심 지표 게이지**(① 비상금·부채 건전성 ② 보장 점검 ③ 은퇴 부족자금 `(월 희망생활비 − 공적연금) × 12 × (90−은퇴나이) − 보유 연금·퇴직자산` ④ 간이 상속세 `순자산 − (일괄공제 5억 + 배우자 5억)` 현행 누진세율 어림) + **오늘 바로 챙길 1가지** 체크리스트. 각 카드 하단에 산식·어림값 주의 문구 표시.
 - **상담 활용 버튼**: 📋 카톡 발송용 5줄 요약 복사(+미리보기 토글) · 🖨️ A4 한 장 리포트 인쇄/PDF(`@media print`, `body.print-fincheck`) · 🛡️ 보장분석 탭으로 이어가기(`PickleCoverage.handoff()` — 별칭·출생연도·실손 세대·메모를 보장분석 고객으로 반영, 같은 이름·출생연도면 업데이트) · 최근 진단 기록 불러오기/삭제.
 - **연금 안내 기준**: 연금저축은 제외하고 공적·퇴직연금과 일반·변액 연금보험 중심으로 안내합니다.
+
+## 📚 상담자료 (`assets/consulting-guide/` · 2026-12-31 추가)
+
+2026-12-31 신규 — **💼 재무, 리드, 보장분석(영업) › 📚 상담자료** 서브탭. 든든파트너스 전경일대표의 **고객상담 가이드북** PDF를 상담 현장에서 바로 열어 보는 정적 목록입니다(데이터 JSON·localStorage 없음).
+
+- **통합본 1권**: `assets/consulting-guide/ddpartners-guide-all-99p.pdf` — **99쪽** · 8개 파트 순서 병합(공통편 8 → PART 1 암 25 → PART 2 뇌 11 → PART 3 심장 11 → PART 4 수술 11 → PART 5 후유장해 11 → PART 6 실손의료 11 → PART 7 노후·은퇴준비 11) · 상위 책갈피 8개 + 하위 슬라이드 책갈피 99개(총 107개) · PDF 제목 `든든파트너스 고객상담 가이드북 통합본 (8개 파트 · 99쪽)` · 약 6.3MB. 병합 스크립트는 `work/consulting-deck-2026/merge_all.py`.
+- **파트별 8종**: `ddpartners-guide-part0-common.pdf`(8쪽) · `part1-cancer`(25쪽) · `part2-brain` · `part3-heart` · `part4-surgery` · `part5-disability` · `part6-indemnity` · `part7-retirement`(각 11쪽).
+- **카드 구성**: 표지 썸네일(`thumb-all.webp` = 8개 파트 표지 4×2 몽타주, `thumb-part0~7.webp` = 640×360 WebP) · 배지 · 쪽수 · 제목 · 핵심 요약 · **[📖 PDF 보기]**(새 탭) / **[⬇ 다운로드]**(`download`) 버튼. 모바일은 1열(≤640px) → 펼침 화면 2열 자동 그리드(`repeat(auto-fill, minmax(232px, 1fr))`).
+- **하단 안내**: 채널톡 상담 버튼(`http://pf.kakao.com/_QZdWX`) + *"본 자료는 일반적인 정보 제공용이며 개별 상품의 보장·약관·조건은 보험사·상품별로 다릅니다."* 문구.
+- **공유**: `?share=guide` 허용(정적 HTML 목록뿐 · 개인 정보 없음 · 공개 PDF 9종만 링크). 에셋 생성 스크립트는 `work/consulting-deck-2026/publish_to_dashboard.py`.
+- **CSS**: `css/style.css` 끝의 `.guide-*` 블록(다른 화면과 충돌하지 않는 `guide-` 접두사).
 
 ## 🧮 노후준비, 은퇴 › 연금 계산기 (👨‍👧 2대연금 · ⚖️ 2대 vs 카드납 월적립 · 세액공제 환급 · 연금 갭 · 핵심 기준)
 
@@ -411,8 +423,9 @@ python3 scripts/add_creation.py --json /tmp/creations.json --push
 | `monitor` | ✅ 모바일 모니터링 (완전판매 모니터링 가이드) | https://ruakun4566.github.io/pickle-dashboard/?share=monitor |
 | `news` | 📰 뉴스 브리핑 | https://ruakun4566.github.io/pickle-dashboard/?share=news |
 | `creations` | 🎨 제작물 | https://ruakun4566.github.io/pickle-dashboard/?share=creations |
+| `guide` | 📚 상담자료 (든든파트너스 고객상담 가이드북 PDF 9종) | https://ruakun4566.github.io/pickle-dashboard/?share=guide |
 
-- **허용 목록(화이트리스트)**: `js/app.js`의 `SHARE_VIEWS` — `calc`·`monitor`는 앱에 내장된 데이터만 쓰고(네트워크 요청 없음), `news`·`creations`는 공개용 자료 JSON(`data/news.json`·`data/creations.json`)만 읽습니다. 개인·업무·계정 정보가 있는 나머지 탭(`today`·`sns`·`seo`·`trials`·`gifti`·`points`·`insurance`·`metaleads`·`biseoting`·`coaching`·`books`)은 절대 공유 목록에 넣지 않습니다.
+- **허용 목록(화이트리스트)**: `js/app.js`의 `SHARE_VIEWS` — `calc`·`monitor`는 앱에 내장된 데이터만 쓰고(네트워크 요청 없음), `news`·`creations`는 공개용 자료 JSON(`data/news.json`·`data/creations.json`)만 읽습니다. `guide`는 정적 HTML 목록과 `assets/consulting-guide/` PDF만 링크합니다(2026-12-31 추가). 개인·업무·계정 정보가 있는 나머지 탭(`today`·`sns`·`seo`·`trials`·`gifti`·`points`·`insurance`·`metaleads`·`biseoting`·`coaching`·`books`)은 절대 공유 목록에 넣지 않습니다.
 - **공유 모드(`?share=<view>`)**: 비밀번호 잠금을 건너뛰고 그 탭 1개만 표시합니다. 상단 탭 내비·설정(🔒)·기본 풋터·다른 `#view*` 섹션은 숨김·비활성. 대신 공유 헤더(`든든한금융파트너스 · 전경일` 배지)와 풋터(`※ 본 화면은 안내용 공유 페이지입니다.`)가 표시됩니다. 개인 데이터 JSON(`dashboard.json` 등)은 fetch하지 않습니다.
 - **차단**: `?share=` 값이 없거나 허용 목록에 없으면(예: `?share=insurance`·`?share=today`) 파라미터를 무시하고 **무조건 `1112` 잠금 화면**이 뜹니다(이미 로그인된 브라우저라도 잠금). URL에서 `?share=`를 지우고 열어도 잠금 화면입니다.
 - **공유 UI(로그인 상태)**: 공유 가능 탭 상단의 `🔗 이 페이지 공유` 바, 우상단 `🔗`(공유 관리) 버튼 → 공유 링크 모달(현재 페이지 링크 · [링크 복사](`navigator.clipboard` 실패 시 선택 가능한 textarea 폴백) · [새 창으로 미리보기] · 전체 공유 가능 링크 목록).

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#faf7f2">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23faf7f2'/%3E%3Cellipse cx='32' cy='36' rx='17' ry='18' fill='%23a9c9a4'/%3E%3Ccircle cx='26' cy='33' r='2.2' fill='%233b3226'/%3E%3Ccircle cx='38' cy='33' r='2.2' fill='%233b3226'/%3E%3Cpath d='M27 40c3 3 7 3 10 0' stroke='%233b3226' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=43">
+<link rel="stylesheet" href="css/style.css?v=44">
 <link rel="stylesheet" href="css/stocks.css?v=1">
 <link rel="stylesheet" href="css/coverage.css?v=8">
 <link rel="stylesheet" href="css/coverage-report.css?v=3">
@@ -146,6 +146,7 @@
       <button type="button" class="subswitch-btn" data-view="fincheck" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🧭</span><span class="vl">재무진단</span><span class="vs">재무진단</span></button>
       <button type="button" class="subswitch-btn" data-view="coverage" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">🛡️</span><span class="vl">보장분석</span><span class="vs">보장분석</span></button>
       <button type="button" class="subswitch-btn" data-view="monitor" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">✅</span><span class="vl">모바일 모니터링</span><span class="vs">모니터링</span></button>
+      <button type="button" class="subswitch-btn" data-view="guide" data-group="finance" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">📚</span><span class="vl">상담자료</span><span class="vs">상담자료</span></button>
       <a class="subswitch-btn subswitch-ext" data-group="finance" href="https://docs.google.com/spreadsheets/d/1NV2rQoiy1bEhUpXXh2-0Animt839KJSiXilHpnfrYOU/edit" target="_blank" rel="noopener noreferrer" hidden><span class="sv-ico" aria-hidden="true">📊</span><span class="vl">치아 리드 DB</span><span class="vs">치아DB</span><span class="sv-ext" aria-hidden="true">↗</span></a>
 
       <button type="button" class="subswitch-btn" data-view="calc" data-calctab="twogen" data-group="retire" aria-selected="false" hidden><span class="sv-ico" aria-hidden="true">👨‍👧</span><span class="vl">2대연금</span><span class="vs">2대연금</span></button>
@@ -653,6 +654,202 @@
       <div class="cov-panel" id="covPanelReport" aria-label="보장분석"></div>
 
       <p class="footnote" id="coverageNote">권장금액은 일반적인 참고 기준이며 고객의 상황·소득·가족 구성에 따라 설계사가 조정해야 합니다. 이 도구는 상담 정리용 참고 자료이며 보험 가입 권유가 아닙니다. 입력한 고객 정보는 이 브라우저에만 저장됩니다.</p>
+
+    </section>
+
+    <!-- ── 📚 상담자료 (든든파트너스 고객상담 가이드북 통합본 99쪽 + 파트별 8종 · 2026-12-31 신규) ──
+         정적 목록(데이터 JSON 없음) · 개인 정보 없음 · ?share=guide 공유 허용 -->
+    <section class="view" id="viewGuide" hidden aria-labelledby="guideTitle">
+
+      <div class="hero-card guide-hero">
+        <p class="hero-eyebrow">든든파트너스 고객상담 가이드북 · 공통편 + PART 1~7 · 총 99쪽</p>
+        <h2 id="guideTitle">📚 상담자료</h2>
+        <p class="hero-sub">상담 현장에서 바로 꺼내 보는 고객상담 가이드북이에요. 통합본 1권으로 한 번에 열거나, 파트별로 골라서 보고 PDF로 내려받을 수 있어요.</p>
+      </div>
+
+      <!-- 통합본 1권 (99쪽 · 파트 책갈피 8개 + 슬라이드 책갈피 99개) -->
+      <article class="guide-card guide-card--all">
+        <a class="guide-thumb" href="assets/consulting-guide/ddpartners-guide-all-99p.pdf" target="_blank" rel="noopener noreferrer" aria-label="통합본 PDF 새 창으로 보기">
+          <img src="assets/consulting-guide/thumb-all.webp" alt="든든파트너스 고객상담 가이드북 통합본 표지 (8개 파트 표지)" width="1280" height="360" loading="lazy">
+          <span class="guide-thumb-tag">통합본 · 99쪽</span>
+        </a>
+        <div class="guide-body">
+          <div class="guide-head">
+            <span class="guide-badge guide-badge--all">통합본</span>
+            <span class="guide-pages">99쪽 · 8개 파트</span>
+          </div>
+          <h3 class="guide-title">든든파트너스 고객상담 가이드북 통합본</h3>
+          <p class="guide-summary">공통편(8쪽)과 PART 1~7을 순서대로 합친 한 권이에요. 파트별 상위 책갈피 8개와 슬라이드 책갈피 99개가 있어 목차에서 바로 찾아갈 수 있어요.</p>
+          <ul class="guide-points">
+            <li>공통편 8쪽 · PART 1 암 25쪽 · PART 2 뇌 11쪽 · PART 3 심장 11쪽</li>
+            <li>PART 4 수술 11쪽 · PART 5 후유장해 11쪽 · PART 6 실손의료 11쪽 · PART 7 노후·은퇴준비 11쪽</li>
+          </ul>
+          <div class="guide-actions">
+            <a class="guide-btn guide-btn--primary" href="assets/consulting-guide/ddpartners-guide-all-99p.pdf" target="_blank" rel="noopener noreferrer">📖 PDF 보기</a>
+            <a class="guide-btn" href="assets/consulting-guide/ddpartners-guide-all-99p.pdf" download>⬇ 다운로드</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- 파트별 8종 -->
+      <div class="guide-grid">
+
+        <article class="guide-card">
+          <a class="guide-thumb" href="assets/consulting-guide/ddpartners-guide-part0-common.pdf" target="_blank" rel="noopener noreferrer" aria-label="공통편 PDF 새 창으로 보기">
+            <img src="assets/consulting-guide/thumb-part0.webp" alt="든든파트너스 고객상담 가이드북 공통편 표지" width="640" height="360" loading="lazy">
+          </a>
+          <div class="guide-body">
+            <div class="guide-head">
+              <span class="guide-badge">공통편</span>
+              <span class="guide-pages">8쪽</span>
+            </div>
+            <h3 class="guide-title">공통편 — 보험 점검 6가지 핵심 기준</h3>
+            <p class="guide-summary">보험 점검 체크리스트 · 가입 우선순위 · 갱신형 vs 비갱신형 · 환급 형식 비교 · 계약 전 알릴의무(고지) · 유사보험(공제) 비교에 실제 갱신형 보험료 인상 예시까지.</p>
+            <div class="guide-actions">
+              <a class="guide-btn guide-btn--primary" href="assets/consulting-guide/ddpartners-guide-part0-common.pdf" target="_blank" rel="noopener noreferrer">📖 PDF 보기</a>
+              <a class="guide-btn" href="assets/consulting-guide/ddpartners-guide-part0-common.pdf" download>⬇ 다운로드</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="guide-card">
+          <a class="guide-thumb" href="assets/consulting-guide/ddpartners-guide-part1-cancer.pdf" target="_blank" rel="noopener noreferrer" aria-label="PART 1 암 PDF 새 창으로 보기">
+            <img src="assets/consulting-guide/thumb-part1.webp" alt="든든파트너스 고객상담 가이드북 PART 1 암 표지" width="640" height="360" loading="lazy">
+          </a>
+          <div class="guide-body">
+            <div class="guide-head">
+              <span class="guide-badge">PART 1</span>
+              <span class="guide-pages">25쪽 · 24개 주제</span>
+            </div>
+            <h3 class="guide-title">PART 1 — 암</h3>
+            <p class="guide-summary">암 발생 원인·순위·생존율과 조기 발견, 치료 프로세스, 암 담보별 역할·보장 범위, 세대별 항암제·수술·방사선, 주요치료비·비급여·10대 암 치료비까지.</p>
+            <div class="guide-actions">
+              <a class="guide-btn guide-btn--primary" href="assets/consulting-guide/ddpartners-guide-part1-cancer.pdf" target="_blank" rel="noopener noreferrer">📖 PDF 보기</a>
+              <a class="guide-btn" href="assets/consulting-guide/ddpartners-guide-part1-cancer.pdf" download>⬇ 다운로드</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="guide-card">
+          <a class="guide-thumb" href="assets/consulting-guide/ddpartners-guide-part2-brain.pdf" target="_blank" rel="noopener noreferrer" aria-label="PART 2 뇌 PDF 새 창으로 보기">
+            <img src="assets/consulting-guide/thumb-part2.webp" alt="든든파트너스 고객상담 가이드북 PART 2 뇌 표지" width="640" height="360" loading="lazy">
+          </a>
+          <div class="guide-body">
+            <div class="guide-head">
+              <span class="guide-badge">PART 2</span>
+              <span class="guide-pages">11쪽 · 10개 주제</span>
+            </div>
+            <h3 class="guide-title">PART 2 — 뇌</h3>
+            <p class="guide-summary">뇌출혈·뇌경색·뇌동맥류의 발병 원인과 현실, 후유증, 심뇌혈관질환센터 현황, 질환 분류, 진단 검사, tPA·혈전제거 치료, 수술·시술, 보장 범위.</p>
+            <div class="guide-actions">
+              <a class="guide-btn guide-btn--primary" href="assets/consulting-guide/ddpartners-guide-part2-brain.pdf" target="_blank" rel="noopener noreferrer">📖 PDF 보기</a>
+              <a class="guide-btn" href="assets/consulting-guide/ddpartners-guide-part2-brain.pdf" download>⬇ 다운로드</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="guide-card">
+          <a class="guide-thumb" href="assets/consulting-guide/ddpartners-guide-part3-heart.pdf" target="_blank" rel="noopener noreferrer" aria-label="PART 3 심장 PDF 새 창으로 보기">
+            <img src="assets/consulting-guide/thumb-part3.webp" alt="든든파트너스 고객상담 가이드북 PART 3 심장 표지" width="640" height="360" loading="lazy">
+          </a>
+          <div class="guide-body">
+            <div class="guide-head">
+              <span class="guide-badge">PART 3</span>
+              <span class="guide-pages">11쪽 · 10개 주제</span>
+            </div>
+            <h3 class="guide-title">PART 3 — 심장</h3>
+            <p class="guide-summary">심장질환 발병·분류(협심증·급성심근경색·부정맥·심부전·판막·심근병증), 허혈성심장질환 비교, 치료 프로세스, 진단 검사, 입원일당·산정특례·보장 범위.</p>
+            <div class="guide-actions">
+              <a class="guide-btn guide-btn--primary" href="assets/consulting-guide/ddpartners-guide-part3-heart.pdf" target="_blank" rel="noopener noreferrer">📖 PDF 보기</a>
+              <a class="guide-btn" href="assets/consulting-guide/ddpartners-guide-part3-heart.pdf" download>⬇ 다운로드</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="guide-card">
+          <a class="guide-thumb" href="assets/consulting-guide/ddpartners-guide-part4-surgery.pdf" target="_blank" rel="noopener noreferrer" aria-label="PART 4 수술 PDF 새 창으로 보기">
+            <img src="assets/consulting-guide/thumb-part4.webp" alt="든든파트너스 고객상담 가이드북 PART 4 수술 표지" width="640" height="360" loading="lazy">
+          </a>
+          <div class="guide-body">
+            <div class="guide-head">
+              <span class="guide-badge">PART 4</span>
+              <span class="guide-pages">11쪽 · 10개 주제</span>
+            </div>
+            <h3 class="guide-title">PART 4 — 수술</h3>
+            <p class="guide-summary">약관상 수술의 정의와 제외 항목, 주요·연령별 수술 발생 현황, 시대별 수술 종류, 수술비 특약 종류(1~5종·N대 질병수술비), 질병·상해 수술 종별 예시.</p>
+            <div class="guide-actions">
+              <a class="guide-btn guide-btn--primary" href="assets/consulting-guide/ddpartners-guide-part4-surgery.pdf" target="_blank" rel="noopener noreferrer">📖 PDF 보기</a>
+              <a class="guide-btn" href="assets/consulting-guide/ddpartners-guide-part4-surgery.pdf" download>⬇ 다운로드</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="guide-card">
+          <a class="guide-thumb" href="assets/consulting-guide/ddpartners-guide-part5-disability.pdf" target="_blank" rel="noopener noreferrer" aria-label="PART 5 후유장해 PDF 새 창으로 보기">
+            <img src="assets/consulting-guide/thumb-part5.webp" alt="든든파트너스 고객상담 가이드북 PART 5 후유장해 표지" width="640" height="360" loading="lazy">
+          </a>
+          <div class="guide-body">
+            <div class="guide-head">
+              <span class="guide-badge">PART 5</span>
+              <span class="guide-pages">11쪽 · 10개 주제</span>
+            </div>
+            <h3 class="guide-title">PART 5 — 후유장해</h3>
+            <p class="guide-summary">후유장해의 정의와 발생 원인, 3대 질병·만성질환·고혈압·상해사고와 후유장해, 지급 계산과 지급률 예시.</p>
+            <div class="guide-actions">
+              <a class="guide-btn guide-btn--primary" href="assets/consulting-guide/ddpartners-guide-part5-disability.pdf" target="_blank" rel="noopener noreferrer">📖 PDF 보기</a>
+              <a class="guide-btn" href="assets/consulting-guide/ddpartners-guide-part5-disability.pdf" download>⬇ 다운로드</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="guide-card">
+          <a class="guide-thumb" href="assets/consulting-guide/ddpartners-guide-part6-indemnity.pdf" target="_blank" rel="noopener noreferrer" aria-label="PART 6 실손의료 PDF 새 창으로 보기">
+            <img src="assets/consulting-guide/thumb-part6.webp" alt="든든파트너스 고객상담 가이드북 PART 6 실손의료 표지" width="640" height="360" loading="lazy">
+          </a>
+          <div class="guide-body">
+            <div class="guide-head">
+              <span class="guide-badge">PART 6</span>
+              <span class="guide-pages">11쪽 · 10개 주제</span>
+            </div>
+            <h3 class="guide-title">PART 6 — 실손의료</h3>
+            <p class="guide-summary">생애주기 의료비와 실손의료비보험 구조, 1~5세대 비교, 비급여 차등제, 5세대 전환 제도, 납입중지 제도, 본인부담상한제.</p>
+            <div class="guide-actions">
+              <a class="guide-btn guide-btn--primary" href="assets/consulting-guide/ddpartners-guide-part6-indemnity.pdf" target="_blank" rel="noopener noreferrer">📖 PDF 보기</a>
+              <a class="guide-btn" href="assets/consulting-guide/ddpartners-guide-part6-indemnity.pdf" download>⬇ 다운로드</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="guide-card">
+          <a class="guide-thumb" href="assets/consulting-guide/ddpartners-guide-part7-retirement.pdf" target="_blank" rel="noopener noreferrer" aria-label="PART 7 노후·은퇴준비 PDF 새 창으로 보기">
+            <img src="assets/consulting-guide/thumb-part7.webp" alt="든든파트너스 고객상담 가이드북 PART 7 노후·은퇴준비 표지" width="640" height="360" loading="lazy">
+          </a>
+          <div class="guide-body">
+            <div class="guide-head">
+              <span class="guide-badge">PART 7</span>
+              <span class="guide-pages">11쪽 · 10개 주제</span>
+            </div>
+            <h3 class="guide-title">PART 7 — 노후·은퇴준비</h3>
+            <p class="guide-summary">기대수명·고령화와 노후 적정 생활비·은퇴자금, 4층 연금 구조, 2027 국민연금 변화, DB·DC·IRP 수령 전략, 복리효과·물가·의료비 리스크, 개인연금보험 활용과 자가진단.</p>
+            <div class="guide-actions">
+              <a class="guide-btn guide-btn--primary" href="assets/consulting-guide/ddpartners-guide-part7-retirement.pdf" target="_blank" rel="noopener noreferrer">📖 PDF 보기</a>
+              <a class="guide-btn" href="assets/consulting-guide/ddpartners-guide-part7-retirement.pdf" download>⬇ 다운로드</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- 채널톡 상담 바로가기 -->
+      <div class="guide-cta">
+        <div class="guide-cta-text">
+          <p class="guide-cta-tit">이 자료를 고객과 함께 보고 싶으신가요?</p>
+          <p class="guide-cta-sub">든든파트너스 전경일대표가 카카오톡 채널에서 상담해 드려요.</p>
+        </div>
+        <a class="guide-cta-btn" href="http://pf.kakao.com/_QZdWX" target="_blank" rel="noopener noreferrer">💬 채널톡 상담 바로가기</a>
+      </div>
+
+      <p class="footnote guide-note">본 자료는 일반적인 정보 제공용이며 개별 상품의 보장·약관·조건은 보험사·상품별로 다릅니다. · 든든파트너스 전경일대표 · 채널톡 상담: <a href="http://pf.kakao.com/_QZdWX" target="_blank" rel="noopener noreferrer">http://pf.kakao.com/_QZdWX</a></p>
 
     </section>
 
@@ -1947,6 +2144,6 @@
 <script src="js/fincheck.js?v=8"></script>
 <script src="js/retire-engine.js?v=1"></script>
 <script src="js/client-profile.js?v=1"></script>
-<script src="js/app.js?v=57"></script>
+<script src="js/app.js?v=58"></script>
 </body>
 </html>
