@@ -1,24 +1,88 @@
 {
   "meta": {
-    "generated_at": "2027-01-01T03:04:57+09:00",
+    "generated_at": "2027-01-01T03:05:57+09:00",
     "generated_date": "2027-01-01",
     "owner": "R",
     "briefing": "2027-01-01 새해 첫날 · 공과금·보험료 점검 및 미팅 1건 · 치아 미착수 34명(+신규 5명)·콜백 0건 · 메가MGC 5장 오늘 만료 · 1/3 22시 젠킷 중단→하이플로우 이관",
-    "version": 52
+    "version": 53
   },
   "schedule": [
     {
-      "date": "2026-12-31",
-      "time": "03:45",
-      "title": "설계ez",
+      "date": "2027-01-01",
+      "time": "00:30",
+      "title": "고객에게 dm 보내줄 것",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2026-12-31",
+      "date": "2027-01-01",
+      "time": "01:45",
+      "title": "자동이체 체크 / 카드 실적 체크",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2027-01-01",
+      "time": "02:15",
+      "title": "보험 이체 누락건 이체",
+      "category": "finance",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2027-01-01",
+      "time": "02:45",
+      "title": "공과금 체크",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2027-01-01",
+      "time": "05:30",
+      "title": "블로그 글 쓰기",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2027-01-01",
+      "time": "06:30",
+      "title": "광고 세팅",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2027-01-01",
       "time": "09:00",
-      "title": "원수사 수납 (토스)",
+      "title": "YAT1 - 9.7 (1)",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2027-01-01",
+      "time": "10:45",
+      "title": "zdeer",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2027-01-01",
+      "time": "20:00",
+      "title": "공과금 (월세, 전기, 가스, 수도, 관리비)",
+      "category": "life",
+      "place": "",
+      "note": ""
+    },
+    {
+      "date": "2027-01-01",
+      "time": "20:30",
+      "title": "보험료 (라이나, 흥화, 농손, 흥생, 동양 / 메리츠, DB)",
       "category": "finance",
       "place": "",
       "note": ""
