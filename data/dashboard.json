@@ -1,89 +1,25 @@
 {
   "meta": {
-    "generated_at": "2027-01-02T03:05:10+09:00",
+    "generated_at": "2027-01-02T03:05:52+09:00",
     "generated_date": "2027-01-02",
     "owner": "R",
     "briefing": "1/2(토) 허나원 떡 07:30 · YAT1 09:00 | 치아 DB 미착수 34명·오늘 콜백 0건 | 썸 개인정보 유출 안내(스팸함)·메리츠 납입 여부 확인 필요 | 내일 22:00 젠킷 중단",
-    "version": 54
+    "version": 55
   },
   "schedule": [
     {
-      "date": "2027-01-01",
-      "time": "00:30",
-      "title": "고객에게 dm 보내줄 것",
+      "date": "2027-01-02",
+      "time": "07:30",
+      "title": "허나원 떡 네이버 돌돌이",
       "category": "life",
       "place": "",
       "note": ""
     },
     {
-      "date": "2027-01-01",
-      "time": "01:45",
-      "title": "자동이체 체크 / 카드 실적 체크",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2027-01-01",
-      "time": "02:15",
-      "title": "보험 이체 누락건 이체",
-      "category": "finance",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2027-01-01",
-      "time": "02:45",
-      "title": "공과금 체크",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2027-01-01",
-      "time": "05:30",
-      "title": "블로그 글 쓰기",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2027-01-01",
-      "time": "06:30",
-      "title": "광고 세팅",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2027-01-01",
+      "date": "2027-01-02",
       "time": "09:00",
-      "title": "YAT1 - 9.7 (1)",
+      "title": "YAT1 - 9.7 (2)",
       "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2027-01-01",
-      "time": "10:45",
-      "title": "zdeer",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2027-01-01",
-      "time": "20:00",
-      "title": "공과금 (월세, 전기, 가스, 수도, 관리비)",
-      "category": "life",
-      "place": "",
-      "note": ""
-    },
-    {
-      "date": "2027-01-01",
-      "time": "20:30",
-      "title": "보험료 (라이나, 흥화, 농손, 흥생, 동양 / 메리츠, DB)",
-      "category": "finance",
       "place": "",
       "note": ""
     }
